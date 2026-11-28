@@ -75,6 +75,7 @@ php tests/install-package-discovery.php
 php tests/install-destination.php
 php tests/install-review-record.php
 php tests/install-review-storage.php
+php tests/install-review-service.php
 php tests/unsupported-environment.php wordpress
 git diff --check
 ```
@@ -203,3 +204,8 @@ A native metadata-only check identified the existing test release's `wordpress-s
 `php tests/install-review-storage.php` uses real release/ZIP identity inputs with option/cache/DB/actor/clock doubles. Covers fresh issue, replacement invalidating the old token, restored token removal, wrong-token/session/user/scope rejection, verified single consumption/replay absence, lazy expiry, expiry during deletion, non-autoloaded writes, malformed/scalar/unsupported state preservation, write/delete failure, busy/nested locks, ownership loss and release failure withholding an already-consumed review. Network storage is doubled, not native Multisite.
 
 The full standalone suite passed PHP8.5.4 before the final post-operation expiry check; its targeted race/expiry test passed afterward. A separate native single-site process fixture issued a real non-autoloaded option with a synthetic validated ZIP identity, then raced two independent PHP consumers under actual advisory locks. Exactly one returned a record, the contender failed busy/missing, and a later replay found no review. Fixture option/token file/ZIP were removed and actual registry/activation/auto choices were unchanged. Actor/session parsing used process-local current-user/cookie fixtures, not authenticated browser requests or a newly created real login session. Native concurrency ran before the additional final expiry check; the delayed-expiry condition was exercised offline. No real Multisite/persistent-cache/failover or installation authorization evidence is claimed.
+
+
+### Composed installation review service
+
+`php tests/install-review-service.php` runs production cache/reader/selector/downloader/ZIP/package/preflight/review storage with deterministic HTTP/database/options/admin/nonce/session/clock doubles and real temporary ZIPs. Covers authorization before HTTP/writes, token-bound nonce, preview issue and path-free confirmation, forced scan/download, replay/session rejection before HTTP, changed release rejected before asset download, same-sized valid ZIP republishing detected by actual hash, new destination collision, capability loss during work, expiry during metadata retrieval, server cooldown honored after consumption, doubled network context/capability routing, no installation/registration output and all temporary-file cleanup. Shared handoff fixtures add optional HTTP observers/capability overrides without changing other tests' defaults. Full standalone suite and lint/diff checks passed PHP8.5.4; no native authenticated HTTP/nonce/browser, real Multisite/minimum-version or installation evidence added by this unhooked service checkpoint.

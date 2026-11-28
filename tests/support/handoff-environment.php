@@ -18,7 +18,7 @@ class Handoff_DB extends Lock_Database_Double {
 	}
 }
 $wpdb = new Handoff_DB();
-function current_user_can( $cap ) { return true; }
+function current_user_can( $cap ) { return $GLOBALS['handoff_permissions'][$cap] ?? true; }
 function wp_cache_delete( $key, $group ) {}
 function get_current_network_id() { return $GLOBALS['network_id'] ?? 1; }
 function get_current_blog_id() { return 1; }
@@ -33,6 +33,7 @@ function wp_remote_retrieve_header( $response, $name ) { return $response['heade
 function wp_remote_retrieve_body( $response ) { return $response['body'] ?? ''; }
 function wp_safe_remote_get( $url, $args ) {
 	$GLOBALS['http'][] = $url;
+	if ( isset( $GLOBALS['handoff_http_observer'] ) ) { ( $GLOBALS['handoff_http_observer'] )( $url, $args ); }
 	if ( ! empty( $args['stream'] ) ) { file_put_contents( $args['filename'], $GLOBALS['zip_body'] ); return array( 'response'=>array('code'=>200), 'headers'=>array() ); }
 	if ( str_contains( $url, '/releases?' ) ) { parse_str( parse_url( $url, PHP_URL_QUERY ), $query ); $data = '1' === $query['page'] ? array( $GLOBALS['release'] ) : array(); }
 	else { $data = array('full_name'=>'owner/repository','private'=>false); }
