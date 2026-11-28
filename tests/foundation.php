@@ -6,7 +6,7 @@
  */
 
 if ( ! isset( $argv[1] ) ) {
-	foreach ( array( 'single', 'network', 'site-only', 'old-wordpress', 'unauthorized', 'versions' ) as $scenario ) {
+	foreach ( array( 'single', 'admin', 'network', 'site-only', 'old-wordpress', 'unauthorized', 'versions' ) as $scenario ) {
 		passthru( escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __FILE__ ) . ' ' . escapeshellarg( $scenario ), $status );
 		if ( 0 !== $status ) {
 			exit( $status );
@@ -23,7 +23,7 @@ $GLOBALS['wp_version'] = in_array( $scenario, array( 'old-wordpress', 'unauthori
 function __( $text, $domain ) { return $text; }
 function esc_html( $text ) { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
 function esc_html__( $text, $domain ) { return esc_html( $text ); }
-function is_admin() { return false; }
+function is_admin() { return 'admin' === $GLOBALS['scenario']; }
 function is_multisite() { return in_array( $GLOBALS['scenario'], array( 'network', 'site-only' ), true ); }
 function current_user_can( $capability ) { return 'unauthorized' !== $GLOBALS['scenario']; }
 function plugin_basename( $file ) { return basename( dirname( $file ) ) . '/' . basename( $file ); }
@@ -49,6 +49,7 @@ foreach ( $hooks['plugins_loaded'] ?? array() as $callback ) {
 
 $should_load = ! in_array( $scenario, array( 'site-only', 'old-wordpress', 'unauthorized' ), true );
 check( class_exists( 'TenT\\GitHubUpdater\\Plugin', false ) === $should_load, 'Coordinator loading: ' . $scenario );
+check( isset( $hooks['plugins_api'] ) === ( 'admin' === $scenario ), 'Native details load only in supported admin context: ' . $scenario );
 check( isset( $hooks['update_plugins_github.com'] ) === $should_load, 'Metadata hook loads outside admin: ' . $scenario );
 check( isset( $hooks['upgrader_pre_download'] ) === $should_load, 'Upgrade guard loads outside admin: ' . $scenario );
 

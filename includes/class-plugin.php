@@ -46,6 +46,9 @@ final class Plugin {
 		if ( ! is_admin() ) {
 			return;
 		}
+		require_once __DIR__ . '/updates/class-plugin-information.php';
+		$information = new Updates\Plugin_Information();
+		$information->register_hooks();
 		require_once __DIR__ . '/admin/class-registry-page.php';
 		$page = new Admin\Registry_Page();
 		$page->register_hooks();
