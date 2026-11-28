@@ -5,6 +5,7 @@ use TenT\GitHubUpdater\Registry\Registry;
 
 require __DIR__ . '/support/registry-environment.php';
 require dirname(__DIR__) . '/includes/admin/class-registry-page.php';
+function wp_safe_remote_get(...$args) { throw new RuntimeException('Registry view attempted HTTP'); }
 function is_admin() { return $GLOBALS['admin_context']; }
 function is_network_admin() { return $GLOBALS['network_context']; }
 function wp_unslash($value) { return stripslashes($value); }
@@ -17,6 +18,7 @@ function add_action($hook, $callback) { $GLOBALS['hooks'][$hook][] = $callback; 
 function add_plugins_page(...$arguments) { $GLOBALS['menus'][] = $arguments; }
 function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
 function network_admin_url($path) { return 'https://example.test/wp-admin/network/' . $path; }
+function get_current_blog_id() { return 1; }
 function get_current_user_id() { return 17; }
 function get_site_transient($key) { return $GLOBALS['notices'][$key] ?? false; }
 function delete_site_transient($key) { unset($GLOBALS['notices'][$key]); }
@@ -79,6 +81,41 @@ foreach (array(false, true) as $multisite) {
     check_registry(1 === preg_match('/<input[^>]+name="allow_pending"[^>]*>/', $html, $pending_input) && !preg_match('/\schecked(?:[\s=>])/', $pending_input[0]), 'Pending checkbox defaults unchecked');
     check_registry(str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_register' : 'admin-post.php'), 'Form uses correct native endpoint');
     check_registry(!isset($notices['10t_gu_notice_17']), 'Notice consumed once');
+    // Current local headers plus cache-only release information; never trust native update transients.
+    $plugins['fixture/main.php']['Version'] = '1.0';
+    $plugins['fixture/main.php']['UpdateURI'] = 'https://github.com/owner/fixture';
+    $scope = $multisite ? 'network:' . $network : 'site:1';
+    $cache_key = '10t_gu_releases_v2_' . hash('sha256', $scope . ':2022-11-28:5:100:https://github.com/owner/fixture');
+    $release = array('id'=>1,'tag_name'=>'v2.0','draft'=>false,'prerelease'=>false,'published_at'=>'2026-11-28T12:00:00Z','assets'=>array(array('id'=>10,'name'=>'fixture.zip','state'=>'uploaded','size'=>100,'url'=>'https://api.github.com/repos/owner/fixture/releases/assets/10','browser_download_url'=>'https://github.com/owner/fixture/releases/download/v2.0/fixture.zip')));
+    $before_writes = $writes;
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'No current cached check') && !str_contains($html, 'No newer stable release'), 'Cold state never claims no update');
+    $success_cache = array('schema_version'=>2,'repository_url'=>'https://github.com/owner/fixture','created_at'=>time(),'expires_at'=>time()+43200,'kind'=>'success','releases'=>array($release));
+    $notices[$cache_key] = $success_cache;
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'Newer release in cached metadata:') && str_contains($html, '2.0</strong>') && !str_contains($html, 'releases/assets/10') && !str_contains($html, '/download/v2.0/'), 'Cached newer version shown without package URLs/install controls');
+    $plugins['fixture/main.php']['Version'] = '2.0.0';
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'No newer stable release'), 'Fresh installed headers recompute cached comparison');
+    $notices[$cache_key]['releases'] = array();
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'No stable releases') && !str_contains($html, 'No newer stable release'), 'Completed empty result distinct from no-update');
+    $notices[$cache_key] = $success_cache; $notices[$cache_key]['releases'][0]['published_at'] = 'bad';
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'No current cached check'), 'Corrupt cache not shown as healthy');
+    unset($notices[$cache_key]);
+    $notices[$cache_key . '_cooldown'] = array('created_at'=>time(),'until'=>time()+120,'error'=>array('code'=>'github_updater_api_rate_limited','message'=>'REMOTE_SECRET <script>','data'=>array('retry_at'=>time()+120)));
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'GitHub cooldown') && str_contains($html, 'Retry no earlier than:') && !str_contains($html, 'REMOTE_SECRET') && !str_contains($html, '<script>'), 'Cooldown-only safe fixed guidance and bounded retry shown');
+    unset($notices[$cache_key . '_cooldown']);
+    $notices[$cache_key] = array('schema_version'=>2,'repository_url'=>'https://github.com/owner/fixture','created_at'=>time(),'expires_at'=>time()+300,'kind'=>'error','error'=>array('code'=>'github_updater_api_timeout','message'=>'REMOTE_SECRET timeout','data'=>array()));
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'GitHub request timed out') && !str_contains($html, 'REMOTE_SECRET') && !str_contains($html, 'No newer stable release'), 'Ordinary cached failure is safe and never healthy');
+    $plugins['fixture/main.php']['Version'] = 'unknown';
+    ob_start(); $page->render(); $html = ob_get_clean();
+    check_registry(str_contains($html, 'Unsupported installed version') && !str_contains($html, 'GitHub request timed out'), 'Current local version failure takes precedence over cached remote result');
+    check_registry($writes === $before_writes, 'Status rendering never writes registrations');
+    unset($notices[$cache_key], $notices[$cache_key . '_cooldown']);
     $remove = array('plugin_basename' => 'fixture/main.php', '_wpnonce' => 'nonce:10t_gu_remove_other/main.php');
     expect_registry_error($page->process_request('remove', $remove, 'POST'), 'github_updater_invalid_nonce');
     $remove['_wpnonce'] = 'nonce:10t_gu_remove_fixture/main.php';

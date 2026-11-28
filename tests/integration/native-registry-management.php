@@ -65,6 +65,25 @@ try {
  if ( ! preg_match( '/<select[^>]+id="10t-gu-plugin"[^>]*>(.*?)<\/select>/s', $html, $select ) ) { throw new RuntimeException( 'Missing registration choices.' ); }
  foreach ( array( 'shared/one.php', 'shared/two.php', 'ORPHAN/different.php', 'legacy.php' ) as $basename ) { if ( ! str_contains( $select[1], 'value="' . $basename . '" disabled' ) ) { throw new RuntimeException( 'Unsafe choice enabled.' ); } }
  foreach ( $hashes as $path => $hash ) { if ( ! is_file( $path ) || hash_file( 'sha256', $path ) !== $hash ) { throw new RuntimeException( 'Rendering changed plugin files.' ); } }
+ // Metadata status reads process-local native site-transient cache only, never HTTP.
+ $cache_key = '10t_gu_releases_v2_' . hash( 'sha256', 'site:' . get_current_blog_id() . ':2022-11-28:5:100:' . $registration->repository_url );
+ $release = array( 'id'=>1, 'tag_name'=>'v2.0', 'draft'=>false, 'prerelease'=>false, 'published_at'=>'2026-11-28T12:00:00Z', 'assets'=>array( array( 'id'=>10, 'name'=>'fixture.zip', 'state'=>'uploaded', 'size'=>100, 'url'=>'https://api.github.com/repos/owner/fixture/releases/assets/10', 'browser_download_url'=>'https://github.com/owner/fixture/releases/download/v2.0/fixture.zip' ) ) );
+ $success = array( 'schema_version'=>2, 'repository_url'=>$registration->repository_url, 'created_at'=>time(), 'expires_at'=>time()+43200, 'kind'=>'success', 'releases'=>array( $release ) );
+ foreach ( array( 'newer', 'empty', 'cooldown', 'expired' ) as $state ) {
+  wp_cache_delete( $cache_key, 'site-transient' ); wp_cache_delete( $cache_key . '_cooldown', 'site-transient' );
+  $entry = $success;
+  if ( 'empty' === $state ) { $entry['releases'] = array(); }
+  if ( 'expired' === $state ) { $entry['created_at'] = time()-43200; $entry['expires_at'] = time(); }
+  if ( 'cooldown' === $state ) {
+   $entry = array( 'created_at'=>time(), 'until'=>time()+120, 'error'=>array( 'code'=>'github_updater_api_rate_limited', 'message'=>'REMOTE_SECRET <script>', 'data'=>array( 'retry_at'=>time()+120 ) ) );
+   wp_cache_set( $cache_key . '_cooldown', $entry, 'site-transient' );
+  } else { wp_cache_set( $cache_key, $entry, 'site-transient' ); }
+  ob_start();
+  try { ( new TenT\GitHubUpdater\Admin\Registry_Page() )->render(); $status_html = ob_get_contents(); } finally { ob_end_clean(); }
+  $expected = array( 'newer'=>'Newer release in cached metadata:', 'empty'=>'No stable releases', 'cooldown'=>'Retry no earlier than:', 'expired'=>'No current cached check' )[$state];
+  if ( ! str_contains( $status_html, $expected ) || str_contains( $status_html, 'REMOTE_SECRET' ) || str_contains( $status_html, '/releases/assets/10' ) || str_contains( $status_html, '/download/v2.0/' ) ) { throw new RuntimeException( 'Native cache-only status failure: ' . $state ); }
+ }
+ wp_cache_delete( $cache_key, 'site-transient' ); wp_cache_delete( $cache_key . '_cooldown', 'site-transient' );
  // A second fixture snapshot has only an unsupported standalone plugin.
  foreach ( $hashes as $path => $hash ) { if ( WP_PLUGIN_DIR . '/legacy.php' !== $path ) { unlink( $path ); } }
  wp_clean_plugins_cache( false );

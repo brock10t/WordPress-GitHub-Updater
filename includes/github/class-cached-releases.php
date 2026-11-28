@@ -101,6 +101,19 @@ final class Cached_Releases {
 	}
 
 	/**
+	 * Read validated current cache only; null means missing/expired/corrupt.
+	 * Never fetch, lock, invalidate or schedule a retry. Native transient reads
+	 * may perform their usual expired-record cleanup. Not a fresh remote check.
+	 *
+	 * @return array<int, array<string, mixed>>|WP_Error|null
+	 */
+	public function peek( Repository $repository ): array|WP_Error|null {
+		$key    = $this->key( $repository );
+		$cached = $this->cached_result( $key, $repository, false );
+		return null !== $cached ? $cached : $this->read_cooldown( $key );
+	}
+
+	/**
 	 * Remove this repository's metadata/error cache, preserving active cooldowns.
 	 *
 	 * Uses the refresh lock so an in-flight fetch cannot repopulate after success.

@@ -7,6 +7,9 @@
 
 namespace TenT\GitHubUpdater\Admin;
 
+use TenT\GitHubUpdater\GitHub\Check_State;
+use TenT\GitHubUpdater\GitHub\Release_Candidate;
+use TenT\GitHubUpdater\GitHub\Release_Check;
 use TenT\GitHubUpdater\Registry\Installed_Plugins;
 use TenT\GitHubUpdater\Registry\Registration;
 use TenT\GitHubUpdater\Registry\Registry;
@@ -117,7 +120,7 @@ final class Registry_Page {
 		}
 		$plugins = $this->installed->all();
 		echo '<h2>' . esc_html__( 'Registered plugins', 'wordpress-github-updater' ) . '</h2><table class="widefat striped"><thead><tr>';
-		foreach ( array( __( 'Plugin', 'wordpress-github-updater' ), __( 'Installed version', 'wordpress-github-updater' ), __( 'Repository', 'wordpress-github-updater' ), __( 'Header status', 'wordpress-github-updater' ), __( 'Action', 'wordpress-github-updater' ) ) as $heading ) {
+		foreach ( array( __( 'Plugin', 'wordpress-github-updater' ), __( 'Installed version', 'wordpress-github-updater' ), __( 'Repository', 'wordpress-github-updater' ), __( 'Header status', 'wordpress-github-updater' ), __( 'Update information', 'wordpress-github-updater' ), __( 'Action', 'wordpress-github-updater' ) ) as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
@@ -137,6 +140,8 @@ final class Registry_Page {
 			} else {
 				echo esc_html__( 'Compatible Update URI header. Use WordPress’s Plugins screen for update offers.', 'wordpress-github-updater' );
 			}
+			echo '</td><td>';
+			$this->release_status( $record, $status );
 			echo '</td><td><form method="post" action="' . esc_url( $this->action_url( 'remove' ) ) . '">';
 			$this->action_fields( 'remove', $basename );
 			echo '<input type="hidden" name="plugin_basename" value="' . esc_attr( $basename ) . '">';
@@ -144,9 +149,10 @@ final class Registry_Page {
 			echo '</form></td></tr>';
 		}
 		if ( array() === $records ) {
-			echo '<tr><td colspan="5">' . esc_html__( 'No plugins are registered.', 'wordpress-github-updater' ) . '</td></tr>';
+			echo '<tr><td colspan="6">' . esc_html__( 'No plugins are registered.', 'wordpress-github-updater' ) . '</td></tr>';
 		}
 		echo '</tbody></table><p>' . esc_html__( 'Removing a registration does not uninstall or deactivate the plugin. To change its repository, remove the registration and register the installed plugin again.', 'wordpress-github-updater' ) . '</p>';
+		echo '<p>' . esc_html__( 'Update information combines current installed headers with unexpired cached GitHub metadata. Opening this page does not refresh GitHub. A newer release still requires package validation during updating.', 'wordpress-github-updater' ) . '</p>';
 		$this->registration_form( $plugins, $records );
 		echo '</div>';
 	}
@@ -193,6 +199,37 @@ final class Registry_Page {
 		}
 		submit_button( __( 'Register plugin', 'wordpress-github-updater' ), 'primary', 'submit', true, 0 === $eligible ? array( 'disabled' => 'disabled' ) : array() );
 		echo '</form>';
+	}
+
+	/** Render safe metadata-only information; never expose a package pointer. */
+	private function release_status( Registration $record, true|WP_Error $ready ): void {
+		$this->load_metadata();
+		$result = $ready instanceof WP_Error ? $ready : ( new Release_Check() )->peek( $record );
+		if ( null === $result ) {
+			echo esc_html__( 'No current cached check. Use WordPress’s Plugins screen to check for updates.', 'wordpress-github-updater' );
+			return;
+		}
+		if ( $result instanceof Release_Candidate ) {
+			echo '<strong>' . esc_html__( 'Newer release in cached metadata:', 'wordpress-github-updater' ) . ' ' . esc_html( $result->version ) . '</strong><br>';
+			echo esc_html__( 'Use WordPress’s Plugins screen for update offers. Package validation is still required.', 'wordpress-github-updater' );
+			return;
+		}
+		$state = $result instanceof WP_Error ? Check_State::from_error( $result ) : $result;
+		echo '<strong>' . esc_html( $state->title ) . '</strong><br>' . esc_html( $state->message ) . '<br>' . esc_html( $state->guidance );
+		if ( null !== $state->retry_at ) {
+			echo '<br>' . esc_html__( 'Retry no earlier than:', 'wordpress-github-updater' ) . ' ' . esc_html( gmdate( 'Y-m-d H:i:s', $state->retry_at ) . ' UTC' );
+		}
+	}
+
+	/** Concrete metadata classes only; loading them performs no retrieval. */
+	private function load_metadata(): void {
+		foreach ( array(
+			'github/class-api-client.php', 'github/class-stable-releases.php', 'github/class-cached-releases.php',
+			'github/class-release-tag.php', 'github/class-version-comparison.php', 'github/class-release-asset.php',
+			'github/class-release-candidate.php', 'github/class-release-selector.php', 'github/class-check-state.php', 'github/class-release-check.php',
+		) as $file ) {
+			require_once dirname( __DIR__ ) . '/' . $file;
+		}
 	}
 
 	/** Link to existing native workflows without duplicating activation/update controls. */

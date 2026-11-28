@@ -168,5 +168,22 @@ $reader->get($other);$before=count($requests);
 $reader->invalidate($repository);$reader->get($other);
 check_cache(count($requests)===$before,'Invalidation does not clear another repository');
 check_cache(count($forced_cache_reads)>0&&$forced_cache_reads[0][2]===true,'Force backend cache read after lock acquisition');
+// Cache-only presentation never requests, locks, refetches or rewrites even on a miss.
+$multisite=false;$external=false;$blog=1;$cache=array();$mode='success';$empty=false;
+$requests_before=count($requests);$queries_before=count($wpdb->queries);
+check_cache(null===$reader->peek($repository),'Cold peek stays unknown');
+check_cache($requests_before===count($requests)&&$queries_before===count($wpdb->queries)&&array()===$cache,'Cold peek does no HTTP/locking/cache writes');
+$reader->get($repository);$success_cache=$cache;$requests_before=count($requests);$queries_before=count($wpdb->queries);
+check_cache(3===$reader->peek($repository)[0]['id'],'Warm peek returns validated completed scan');
+check_cache($success_cache===$cache&&$requests_before===count($requests)&&$queries_before===count($wpdb->queries),'Warm peek is read-only');
+$cache[$key]['releases'][0]['published_at']='bad';
+check_cache(null===$reader->peek($repository),'Corrupt scan is unknown, never healthy or fetched');
+$cache=$success_cache;$now+=Cached_Releases::SUCCESS_TTL;
+check_cache(null===$reader->peek($repository),'Expired scan is unknown');
+$cache=array();$mode='rate';$reader->get($repository);unset($cache[$key]);
+$requests_before=count($requests);$queries_before=count($wpdb->queries);$before_cache=$cache;
+cache_error($reader->peek($repository),'github_updater_api_rate_limited');
+check_cache($before_cache===$cache&&$requests_before===count($requests)&&$queries_before===count($wpdb->queries),'Separate server cooldown displayed without fetch/lock/write');
+$now+=3600;check_cache(null===$reader->peek($repository),'Expired cooldown is unknown');
 echo "PASS: release cache TTLs, empty/error records, force/invalidate, corruption, locks and shared/isolated network scopes\n";
 }
