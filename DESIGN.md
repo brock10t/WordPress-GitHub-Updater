@@ -1,6 +1,6 @@
 # Installation design
 
-This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates.
+This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. The first unhooked metadata-only discovery component is implemented; the preview, package-identity discovery and actual installation flow remain planned.
 
 ## Scope and user flow
 
@@ -22,11 +22,11 @@ The first implementation will be a metadata-only discovery component, followed b
 
 Reuse `Repository`, `Cached_Releases`, completed-scan validation, stable numeric tag normalization and numeric comparison. New installation has no installed version: do not feed a fabricated `0.0` baseline to `Release_Check` or `Release_Selector`.
 
-A separate pure installation selector will choose the highest numeric stable version, including a legitimate `0.0` release. Retain the existing conservative policies: any unsupported stable tag blocks selection, equivalent highest versions across releases are ambiguous, and a bad highest release never falls back to an older release. Publication order is not version priority.
+`Installation\Release_Discovery::select($completed_releases, $repository)` now chooses the highest numeric stable version, including a legitimate `0.0` release. Retain the existing conservative policies: any unsupported stable tag blocks selection, equivalent highest versions across releases are ambiguous, and a bad highest release never falls back to an older release. Publication order is not version priority.
 
 Proposed v1 asset policy: select only when the chosen release contains exactly one eligible portable `slug.zip` uploaded asset. Ignore clearly non-ZIP supporting assets; malformed asset metadata, duplicate ZIP names or multiple plausible ZIP assets block discovery. Do not download several archives to guess which one the user intended. An ambiguity error should explain how to publish one unambiguous WordPress-ready asset. Support for explicitly choosing among several plugin packages can be designed later.
 
-The ZIP filename provides an expected root name, not proof of archive identity. Bind repository, original tag, asset ID, exact filename, API/browser endpoints and declared size using the existing endpoint rules. Enforce the download size cap before requesting payload bytes. `Release_Asset::select()` currently requires a `Registration`; extract a shared strict identity validator for repository/tag/filename inputs rather than constructing a fake main-file registration. Keep installed-update behavior and error contracts covered by regressions.
+The ZIP filename provides an expected root name, not proof of archive identity. Bind repository, original tag, asset ID, exact filename, API/browser endpoints and declared size using the existing endpoint rules. Enforce the download size cap before requesting payload bytes. `Release_Asset::select()` currently requires a `Registration`; the shared private exact-name validator now serves installed selection and `Release_Asset::discover($release, $repository)` without constructing a fake main-file registration. Keep installed-update behavior and error contracts covered by regressions.
 
 ## Discover identity before extraction
 
@@ -84,7 +84,7 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
 | 6 | Separate activation and composed acceptance | Native activation choice, offline failures, disposable native single-site/Multisite installation |
 
-All M5 installation acceptance criteria remain unchecked. No installation component or HTTP action is implemented by this design checkpoint.
+All M5 installation acceptance criteria remain unchecked. The metadata-only `Release_Discovery` component now implements checkpoint 1 and remains unhooked. No package discovery, preview/confirmation, installation or HTTP action is implemented.
 
 ## Documentation checkpoint
 
@@ -99,3 +99,11 @@ No separate `TECHNICAL.md` is needed initially. Preserve meaningful constraints 
 ## Native source references
 
 Reviewed [WordPress 6.6 Plugin_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-plugin-upgrader.php) for install options and [WP_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-upgrader.php) for extraction/copy/cleanup ordering. Native overwrite-disabled installation and source selection alone do not provide the earlier raw archive validation or registry transaction this design requires. Installed source inspection and existing component signatures inform the proposed reuse; minimum-version runtime and full M5 behavior remain unverified.
+
+## Implemented discovery boundary
+
+`Release_Discovery` returns an immutable metadata pointer (canonical repository, selected release ID/tag/version, `Release_Asset`) or a fixed diagnostic. It performs no HTTP/cache/discovery/options/filesystem work; callers must retrieve a completed public scan first. It never invents an installed version or a main-file basename. A real0.0 release is eligible metadata. Empty scan is an explicit no-releases error, not an up-to-date state.
+
+New-install ZIP names require exact lowercase `.zip`, a 1–100-byte ASCII root starting alphanumeric and continuing with letters/digits/dots/underscores/hyphens, no trailing dot or Windows device alias. Preserve case and never repair input. Plausible malformed ZIP names (including uppercase suffix/trailing whitespace) block discovery rather than being silently ignored. Selected declared size is at most50MiB. All listed assets require well-formed uploaded identity/endpoints, including supporting assets; duplicate IDs/names block selection. These stricter new-install discovery rules do not alter existing registered asset selection. Filename root is only an expectation for future archive inspection.
+
+Run `php tests/install-release-discovery.php` plus release-asset/selection and composed metadata regressions after discovery changes. No real ZIP safety, extraction, installation, runtime compatibility, confirmation or new public-native evidence follows from this pure selector.
