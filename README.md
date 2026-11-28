@@ -32,7 +32,7 @@ Update URI: https://github.com/example/plugin-repository
 
 The pending-registration checkbox is unchecked by default. Use it only to save an association while its author adds a missing Update URI. Pending entries receive no updates until their headers are compatible. Explicitly disabled, invalid or conflicting headers must be corrected before registration; this updater never edits source to repair them. Registration alone does not confirm public existence or release availability.
 
-The registry table shows the installed version, exact basename, repository link and header/conflict diagnostics. **Remove registration** removes only the association, including an orphaned record. It does not uninstall or deactivate the plugin.
+The registry table distinguishes installed plugins from retained registrations whose plugin is missing, and shows the installed version, exact basename, repository link and header/conflict diagnostics. Unavailable registration choices explain standalone-file, shared-directory or existing-registration restrictions. **Remove registration** removes only the association, including an orphaned record. It does not uninstall or deactivate the plugin. To change a repository, remove the registration and register the installed plugin again. Use **Manage installed plugins** for WordPress’s normal controls or **Install from GitHub** to add a new plugin; links appear when permitted.
 
 ## Use WordPress updates
 

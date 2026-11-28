@@ -1,6 +1,6 @@
 <?php
 /**
- * Initial native administration controls for explicit registrations.
+ * Native management controls for explicit registrations.
  *
  * @package TenTGitHubUpdater
  */
@@ -107,7 +107,8 @@ final class Registry_Page {
 		if ( is_array( $notice ) && isset( $notice['message'] ) && is_string( $notice['message'] ) ) {
 			$this->notice( $notice['message'], isset( $notice['type'] ) && 'success' === $notice['type'] ? 'success' : 'error' );
 		}
-		echo '<p>' . esc_html__( 'Associate installed plugins with public GitHub repositories. Repository availability and release checks will be added later.', 'wordpress-github-updater' ) . '</p>';
+		echo '<p>' . esc_html__( 'Manage explicit GitHub associations for installed plugins. Use WordPress’s Plugins screen for activation, updates, automatic-update choices and deletion.', 'wordpress-github-updater' ) . '</p>';
+		$this->navigation();
 		$records = $this->registry->all();
 		if ( $records instanceof WP_Error ) {
 			$this->notice( $records->get_error_message(), 'error' );
@@ -123,7 +124,9 @@ final class Registry_Page {
 		foreach ( $records as $basename => $record ) {
 			$headers = $plugins[ $basename ] ?? array();
 			$status  = $this->registry->check_update_uri( $basename );
-			echo '<tr><td><strong>' . esc_html( $headers['Name'] ?? $basename ) . '</strong><br><code>' . esc_html( $basename ) . '</code></td><td>' . esc_html( $headers['Version'] ?? '—' ) . '</td>';
+			echo '<tr><td><strong>' . esc_html( $headers['Name'] ?? $basename ) . '</strong><br><code>' . esc_html( $basename ) . '</code><br>';
+			echo esc_html( isset( $plugins[ $basename ] ) ? __( 'Installed', 'wordpress-github-updater' ) : __( 'Not installed — registration retained', 'wordpress-github-updater' ) );
+			echo '</td><td>' . esc_html( $headers['Version'] ?? '—' ) . '</td>';
 			echo '<td><a href="' . esc_url( $record->repository_url ) . '">' . esc_html( $record->repository_url ) . '</a></td><td>';
 			if ( $status instanceof WP_Error ) {
 				echo esc_html( $status->get_error_message() );
@@ -132,7 +135,7 @@ final class Registry_Page {
 					echo '<br><code>' . esc_html( 'Update URI: ' . $data['expected_update_uri'] ) . '</code>';
 				}
 			} else {
-				echo esc_html__( 'Compatible header; release checks are not available yet.', 'wordpress-github-updater' );
+				echo esc_html__( 'Compatible Update URI header. Use WordPress’s Plugins screen for update offers.', 'wordpress-github-updater' );
 			}
 			echo '</td><td><form method="post" action="' . esc_url( $this->action_url( 'remove' ) ) . '">';
 			$this->action_fields( 'remove', $basename );
@@ -143,7 +146,7 @@ final class Registry_Page {
 		if ( array() === $records ) {
 			echo '<tr><td colspan="5">' . esc_html__( 'No plugins are registered.', 'wordpress-github-updater' ) . '</td></tr>';
 		}
-		echo '</tbody></table><p>' . esc_html__( 'Removing a registration does not uninstall or deactivate the plugin.', 'wordpress-github-updater' ) . '</p>';
+		echo '</tbody></table><p>' . esc_html__( 'Removing a registration does not uninstall or deactivate the plugin. To change its repository, remove the registration and register the installed plugin again.', 'wordpress-github-updater' ) . '</p>';
 		$this->registration_form( $plugins, $records );
 		echo '</div>';
 	}
@@ -174,21 +177,77 @@ final class Registry_Page {
 	private function registration_form( array $plugins, array $records ): void {
 		echo '<h2>' . esc_html__( 'Register an installed plugin', 'wordpress-github-updater' ) . '</h2><form method="post" action="' . esc_url( $this->action_url( 'register' ) ) . '">';
 		$this->action_fields( 'register', '' );
-		echo '<p><label for="10t-gu-plugin">' . esc_html__( 'Installed plugin', 'wordpress-github-updater' ) . '</label><br><select id="10t-gu-plugin" name="plugin_basename" required><option value="">' . esc_html__( 'Select a plugin', 'wordpress-github-updater' ) . '</option>';
-		$updater = plugin_basename( dirname( __DIR__, 2 ) . '/wordpress-github-updater.php' );
-		foreach ( $plugins as $basename => $headers ) {
-			if ( isset( $records[ $basename ] ) || strtolower( dirname( $basename ) ) === strtolower( dirname( $updater ) ) ) {
-				continue;
-			}
-			$supported = Registration::is_supported_basename( $basename );
-			$label     = ( $headers['Name'] ?? $basename ) . ' (' . $basename . ')' . ( $supported ? '' : ' — ' . __( 'unsupported standalone file or path', 'wordpress-github-updater' ) );
-			echo '<option value="' . esc_attr( $basename ) . '"' . ( $supported ? '' : ' disabled' ) . '>' . esc_html( $label ) . '</option>';
+		$choices  = $this->registration_choices( $plugins, $records );
+		$eligible = count( array_filter( $choices, static fn( array $choice ): bool => '' === $choice['reason'] ) );
+		echo '<p><label for="10t-gu-plugin">' . esc_html__( 'Installed plugin', 'wordpress-github-updater' ) . '</label><br><select id="10t-gu-plugin" name="plugin_basename" aria-describedby="10t-gu-eligibility" required' . ( 0 === $eligible ? ' disabled' : '' ) . '><option value="">' . esc_html__( 'Select a plugin', 'wordpress-github-updater' ) . '</option>';
+		foreach ( $choices as $basename => $choice ) {
+			$label = $choice['name'] . ' (' . $basename . ')' . ( '' === $choice['reason'] ? '' : ' — ' . $choice['reason'] );
+			echo '<option value="' . esc_attr( $basename ) . '"' . ( '' === $choice['reason'] ? '' : ' disabled' ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></p><p><label for="10t-gu-repository">' . esc_html__( 'GitHub repository URL', 'wordpress-github-updater' ) . '</label><br><input class="regular-text" id="10t-gu-repository" type="url" name="repository_url" placeholder="https://github.com/owner/repository" required></p>';
 		echo '<p><label><input type="checkbox" name="allow_pending" value="1"> ' . esc_html__( 'If the Update URI header is missing, save a pending registration. GitHub updates remain blocked until the header is corrected.', 'wordpress-github-updater' ) . '</label></p>';
 		echo '<p>' . esc_html__( 'Plugins must use their own directory. Explicitly disabled or conflicting Update URI headers must be corrected by the plugin author before registration.', 'wordpress-github-updater' ) . '</p>';
-		submit_button( __( 'Register plugin', 'wordpress-github-updater' ) );
+		echo '<p id="10t-gu-eligibility">' . esc_html__( 'Unavailable choices explain their restriction. Each managed plugin must have its own directory with one plugin entry point. Registration is checked again when submitted.', 'wordpress-github-updater' ) . '</p>';
+		if ( 0 === $eligible ) {
+			echo '<p>' . esc_html__( 'No eligible installed plugins are available to register.', 'wordpress-github-updater' ) . '</p>';
+		}
+		submit_button( __( 'Register plugin', 'wordpress-github-updater' ), 'primary', 'submit', true, 0 === $eligible ? array( 'disabled' => 'disabled' ) : array() );
 		echo '</form>';
+	}
+
+	/** Link to existing native workflows without duplicating activation/update controls. */
+	private function navigation(): void {
+		$links = array();
+		if ( current_user_can( 'activate_plugins' ) ) {
+			$url     = is_multisite() ? network_admin_url( 'plugins.php' ) : admin_url( 'plugins.php' );
+			$links[] = '<a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Manage installed plugins', 'wordpress-github-updater' ) . '</a>';
+		}
+		if ( current_user_can( 'install_plugins' ) ) {
+			$path    = 'plugins.php?page=wordpress-github-updater-install';
+			$url     = is_multisite() ? network_admin_url( $path ) : admin_url( $path );
+			$links[] = '<a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Install from GitHub', 'wordpress-github-updater' ) . '</a>';
+		}
+		if ( array() !== $links ) {
+			echo '<p>' . implode( ' ', $links ) . '</p>';
+		}
+	}
+
+	/**
+	 * Presentation hints only; Registry remains authoritative at submission time.
+	 * No repository identity is fabricated to check directory eligibility.
+	 *
+	 * @param array<string, array<string, mixed>> $plugins Installed headers.
+	 * @param array<string, Registration>        $records Current registrations.
+	 * @return array<string, array{name: string, reason: string}>
+	 */
+	private function registration_choices( array $plugins, array $records ): array {
+		$directories = array();
+		$managed     = array();
+		foreach ( $plugins as $basename => $headers ) {
+			$directory = strtolower( dirname( $basename ) );
+			$directories[ $directory ] = ( $directories[ $directory ] ?? 0 ) + 1;
+		}
+		foreach ( $records as $record ) {
+			$managed[ strtolower( $record->plugin_slug ) ] = true;
+		}
+		$updater = strtolower( dirname( plugin_basename( dirname( __DIR__, 2 ) . '/wordpress-github-updater.php' ) ) );
+		$choices = array();
+		foreach ( $plugins as $basename => $headers ) {
+			$directory = strtolower( dirname( $basename ) );
+			if ( isset( $records[ $basename ] ) || $directory === $updater ) {
+				continue;
+			}
+			$reason = '';
+			if ( ! Registration::is_supported_basename( $basename ) ) {
+				$reason = __( 'unsupported standalone file or path', 'wordpress-github-updater' );
+			} elseif ( isset( $managed[ $directory ] ) ) {
+				$reason = __( 'another registration manages this directory', 'wordpress-github-updater' );
+			} elseif ( $directories[ $directory ] > 1 ) {
+				$reason = __( 'multiple plugin entry points share this directory or a case alias', 'wordpress-github-updater' );
+			}
+			$choices[ $basename ] = array( 'name' => $headers['Name'] ?? $basename, 'reason' => $reason );
+		}
+		return $choices;
 	}
 
 	/** @param string $operation Register or remove. @return string */

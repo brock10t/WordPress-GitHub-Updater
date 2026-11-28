@@ -258,3 +258,16 @@ Malformed-preview supplies a real ZIP with agreeing local/central CRC declaratio
 Every native failed-install scenario now asserts cold-cache fixture registry contents and the exact number of attempted registry writes. All ordinary pre-registration failures make zero attempts; failed registration makes one unsuccessful attempt and leaves the original empty registry. Deliberately corrupt readback remains unreadable and is retained with the destination, without treating it as a valid registration. Separately, install-registry-coordination proves an error after an actual valid save preserves that registration. Error does not mean rollback.
 
 The full41 standalone suite passes (unsupported-environment wordpress only). Together with user-reported public browser installation, review, registration and explicit activation, this completes M5's recorded acceptance scope. HTTP and actor/session remain doubled in native negative cases; real Multisite, minimum runtimes, browser negative/accessibility interactions and crash/failover recovery are not certified. The user's additional installation is untouched by these tests. No production behavior changed in this acceptance checkpoint.
+
+
+## M6 registry management interface
+
+`php tests/admin.php` now checks installed versus orphaned records, retained orphan removal, fixed context/capability-gated native workflow links, escaped disabled-choice reasons, updater/exact-record exclusion, shared/case-aliased directories, orphaned directory reservations and the disabled no-eligible state. It also retains existing POST/nonces/context, explicit pending consent and mutation checks. The pending-default assertion targets the checkbox itself rather than unrelated prose. Single-site and Network Admin use doubles here, not real Multisite.
+
+```sh
+php tests/integration/native-registry-management.php /absolute/path/to/disposable-wordpress
+```
+
+This opt-in single-site fixture boots a temporary shadow core/content/plugin tree and selects an existing administrator only in process. Registry reads use a process-local valid envelope; any registry update or HTTP request throws. Real WordPress discovery, raw headers, escaping, links, nonce fields and submit-button disabled attributes are exercised. An installed record and orphan are shown; conflict/standalone choices are disabled, a separate plugin stays eligible, and a second snapshot with only a standalone plugin disables registration without blocking removal. Fixture source hashes and actual registry/activation/automatic-update snapshots are checked; no options, users, capabilities, installed production code or GitHub state are changed. Temporary files are removed.
+
+Passed WordPress7.1.5/PHP8.5.4. Changed PHP lint, admin/registry/registry-lock/foundation/install-page/installed-plugins checks and diff checks pass. No real Multisite, authenticated browser/accessibility or minimum-runtime execution was added. WordPress6.6 Plugins capability and submit helper source were reviewed; source review is not runtime proof. Metadata/status retrieval and manual update-check controls remain the next M6 tasks; rendering itself stays free of HTTP.
