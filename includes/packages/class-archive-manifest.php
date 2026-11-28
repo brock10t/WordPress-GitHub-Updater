@@ -44,6 +44,16 @@ final class Archive_Manifest {
 	 * @return true|WP_Error Manifest policy passed, or a fixed safe diagnostic.
 	 */
 	public static function check( array $entries, Registration $registration ): true|WP_Error {
+		return self::validate( $entries, $registration->plugin_slug, $registration->plugin_basename );
+	}
+
+	/** Root-only discovery policy; does NOT establish a main file or package approval. */
+	public static function check_root( array $entries, string $root ): true|WP_Error {
+		return self::validate( $entries, $root, null );
+	}
+
+	/** Shared complete path/type/resource policy; known identities still require their main. */
+	private static function validate( array $entries, string $root, ?string $main ): true|WP_Error {
 		if ( ! array_is_list( $entries ) || array() === $entries || count( $entries ) > self::MAX_ENTRIES ) {
 			return self::error( 'limits', __( 'The package has an empty, invalid or excessive archive entry list.', 'wordpress-github-updater' ) );
 		}
@@ -85,8 +95,8 @@ final class Archive_Manifest {
 					return self::unsafe_path();
 				}
 			}
-			if ( $parts[0] !== $registration->plugin_slug || ( 1 === count( $parts ) && ! $directory ) ) {
-				return self::error( 'identity', __( 'The archive must contain only the exact registered plugin directory.', 'wordpress-github-updater' ) );
+			if ( $parts[0] !== $root || ( 1 === count( $parts ) && ! $directory ) ) {
+				return self::error( 'identity', __( 'The archive must contain only the exact expected plugin directory.', 'wordpress-github-updater' ) );
 			}
 			if ( $directory && 0 !== $entry['size'] ) {
 				return self::error( 'metadata', __( 'An archive directory contains unexpected file data.', 'wordpress-github-updater' ) );
@@ -117,11 +127,11 @@ final class Archive_Manifest {
 				}
 				$nodes[ $key ] = array( 'path' => $prefix, 'type' => $type, 'explicit' => $leaf || ( $known['explicit'] ?? false ) );
 			}
-			if ( $path === $registration->plugin_basename && ! $directory && $size > 0 ) {
+			if ( $path === $main && ! $directory && $size > 0 ) {
 				$main_found = true;
 			}
 		}
-		if ( ! $main_found ) {
+		if ( null !== $main && ! $main_found ) {
 			return self::error( 'main_file', __( 'The archive is missing the nonempty registered main plugin file.', 'wordpress-github-updater' ) );
 		}
 		return true;

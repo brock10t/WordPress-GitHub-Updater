@@ -45,6 +45,11 @@ final class Zip_Contents {
 		return $this->validate( $path, $registration, true );
 	}
 
+	/** Full payload integrity before returning root PHP prefixes for unknown-main discovery. */
+	public function discovery_prefixes( string $path, string $root ): array|WP_Error {
+		return $this->validate( $path, $root, true );
+	}
+
 	/**
 	 * Hash each validated payload without buffering it or exposing its contents.
 	 * @param string $path Protected ZIP. @param Registration $registration Identity.
@@ -55,9 +60,9 @@ final class Zip_Contents {
 	}
 
 	/** @return true|array<string, string>|WP_Error */
-	private function validate( string $path, Registration $registration, bool $capture, bool $fingerprints = false ): true|array|WP_Error {
+	private function validate( string $path, Registration|string $identity, bool $capture, bool $fingerprints = false ): true|array|WP_Error {
 		$deadline = hrtime( true ) / 1000000000 + self::MAX_SECONDS;
-		return $this->inspector->with_entries( $path, $registration, function ( $stream, array $entries ) use ( $deadline, $capture, $fingerprints ) {
+		$consume = function ( $stream, array $entries ) use ( $deadline, $capture, $fingerprints ) {
 			$total    = 0;
 			$prefixes = array();
 			$digests  = array();
@@ -80,7 +85,10 @@ final class Zip_Contents {
 				}
 			}
 			return $fingerprints ? $digests : ( $capture ? $prefixes : true );
-		} );
+		};
+		return $identity instanceof Registration
+			? $this->inspector->with_entries( $path, $identity, $consume )
+			: $this->inspector->with_root_entries( $path, $identity, $consume );
 	}
 
 	/** @param resource $stream Inspected read-only stream. @return true|WP_Error */

@@ -48,6 +48,11 @@ final readonly class Release_Asset {
 		if ( $repository instanceof WP_Error ) {
 			return $repository;
 		}
+		return self::select_named( $release, $repository, $registration->asset_name );
+	}
+
+	/** Shared exact-name metadata/endpoint validation, independent of installed identity. */
+	private static function select_named( array $release, Repository $repository, string $filename ): self|WP_Error {
 		if ( ! isset( $release['tag_name'], $release['assets'] ) || ! is_string( $release['tag_name'] ) || ! is_array( $release['assets'] ) || ! array_is_list( $release['assets'] ) ) {
 			return self::invalid_metadata();
 		}
@@ -61,7 +66,7 @@ final readonly class Release_Asset {
 			if ( ! is_array( $asset ) || ! isset( $asset['name'] ) || ! is_string( $asset['name'] ) ) {
 				return self::invalid_metadata();
 			}
-			if ( $registration->asset_name === $asset['name'] ) {
+			if ( $filename === $asset['name'] ) {
 				$matches[] = $asset;
 			}
 		}
@@ -71,7 +76,7 @@ final readonly class Release_Asset {
 				array() === $matches
 					? __( 'The release is missing the required uploaded plugin ZIP. Automatically generated source archives are not supported.', 'wordpress-github-updater' )
 					: __( 'The release contains multiple assets with the required filename. The plugin ZIP cannot be selected safely.', 'wordpress-github-updater' ),
-				array( 'expected_asset_name' => $registration->asset_name )
+				array( 'expected_asset_name' => $filename )
 			);
 		}
 		$asset = $matches[0];
@@ -85,15 +90,64 @@ final readonly class Release_Asset {
 			return self::invalid_metadata();
 		}
 
-		$download_path = '/releases/download/' . rawurlencode( $release['tag_name'] ) . '/' . rawurlencode( $registration->asset_name );
+		$download_path = '/releases/download/' . rawurlencode( $release['tag_name'] ) . '/' . rawurlencode( $filename );
 		if (
 			! self::matches_url( $asset['url'], 'api.github.com', $repository, '/releases/assets/' . $asset['id'] )
 			|| ! self::matches_url( $asset['browser_download_url'], 'github.com', $repository, $download_path )
 		) {
-			return new WP_Error( 'github_updater_release_asset_url_mismatch', __( 'The ZIP asset URLs do not match the registered repository and release. No package was downloaded.', 'wordpress-github-updater' ) );
+			return new WP_Error( 'github_updater_release_asset_url_mismatch', __( 'The ZIP asset URLs do not match the selected repository and release. No package was downloaded.', 'wordpress-github-updater' ) );
 		}
 
 		return new self( $asset['id'], $asset['name'], $asset['size'], $asset['url'], $asset['browser_download_url'] );
+	}
+
+	/**
+	 * Discover one uploaded ZIP without inventing a main file/registration.
+	 * Supporting assets are also checked for malformed identity/endpoints.
+	 * The filename root is a hint only; no archive identity is established.
+	 */
+	public static function discover( array $release, Repository $repository ): self|WP_Error {
+		if ( ! isset( $release['tag_name'], $release['assets'] ) || ! is_string( $release['tag_name'] ) || ! is_array( $release['assets'] ) || ! array_is_list( $release['assets'] ) ) {
+			return self::invalid_metadata();
+		}
+		$version = Release_Tag::normalize( $release['tag_name'] );
+		if ( $version instanceof WP_Error ) {
+			return $version;
+		}
+		$matches = array();
+		$ids = array();
+		$names = array();
+		foreach ( $release['assets'] as $asset ) {
+			if ( ! is_array( $asset ) || ! isset( $asset['name'] ) || ! is_string( $asset['name'] ) || '' === $asset['name'] ) {
+				return self::invalid_metadata();
+			}
+			$checked = self::select_named( array( 'tag_name' => $release['tag_name'], 'assets' => array( $asset ) ), $repository, $asset['name'] );
+			if ( $checked instanceof WP_Error ) {
+				return $checked;
+			}
+			if ( isset( $ids[ $checked->id ] ) || isset( $names[ $checked->name ] ) ) {
+				return self::discovery_error( 'ambiguous' );
+			}
+			$ids[ $checked->id ] = true;
+			$names[ $checked->name ] = true;
+			if ( ! preg_match( '/\.zip[.\s]*\z/i', $checked->name ) ) {
+				continue;
+			}
+			// Exact lowercase suffix, 1..100 ASCII root bytes, no Windows aliases.
+			if ( ! preg_match( '/\A([A-Za-z0-9][A-Za-z0-9._-]{0,99})\.zip\z/', $checked->name, $parts ) || str_ends_with( $parts[1], '.' ) || preg_match( '/\A(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|\z)/i', $parts[1] ) ) {
+				return self::discovery_error( 'filename' );
+			}
+			if ( $checked->size > 52428800 ) {
+				return self::discovery_error( 'size' );
+			}
+			$matches[] = $checked;
+		}
+		return 1 === count( $matches ) ? $matches[0] : self::discovery_error( array() === $matches ? 'missing' : 'ambiguous' );
+	}
+
+	/** Fixed diagnostics without untrusted filenames/URLs. */
+	private static function discovery_error( string $code ): WP_Error {
+		return new WP_Error( 'github_updater_install_asset_' . $code, __( 'The selected release must contain one unambiguous uploaded plugin ZIP with a portable filename and a declared size no greater than 50 MiB. No older release or source archive was selected.', 'wordpress-github-updater' ) );
 	}
 
 	/**

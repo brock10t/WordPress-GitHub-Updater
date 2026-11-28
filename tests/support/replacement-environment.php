@@ -29,7 +29,10 @@ function is_multisite() { return $GLOBALS['multisite']; }
 function get_plugins() { return $GLOBALS['plugins']; }
 function get_option( $name, $default = false ) { return $GLOBALS['options'][ $name ] ?? $default; }
 function get_site_option( $name, $default = false ) { return get_option( $name, $default ); }
-function update_option( $name, $value, $autoload = null ) { $GLOBALS['options'][ $name ] = $value; return true; }
+function update_option( $name, $value, $autoload = null ) {
+	if ( isset( $GLOBALS['replacement_option_write'] ) ) { return ( $GLOBALS['replacement_option_write'] )( $name, $value, $autoload ); }
+	$GLOBALS['options'][ $name ] = $value; return true;
+}
 function update_site_option( $name, $value ) { return update_option( $name, $value ); }
 function wp_clean_plugins_cache( $clear_updates = true ) { $GLOBALS['clean_calls'][] = $clear_updates; }
 function replacement_error( $result, string $code ): void { assert_zip( $result instanceof WP_Error && $result->code === $code, 'Expected ' . $code . ', got ' . ( $result instanceof WP_Error ? $result->code : 'success' ) ); }
