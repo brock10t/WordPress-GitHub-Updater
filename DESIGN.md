@@ -1,6 +1,6 @@
 # Installation design
 
-This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; destination preflight, preview and actual installation remain planned.
+This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; read-only destination preflight is also implemented; preview and actual installation remain planned.
 
 ## Scope and user flow
 
@@ -118,3 +118,14 @@ Run `php tests/install-release-discovery.php` plus release-asset/selection and c
 Exactly one root PHP file must declare a nonempty Plugin Name in the first8KiB. Hidden root PHP files are inspected conservatively for ambiguity but cannot be the discovered main: native `get_plugins()` skips dotfiles. Nested PHP names never establish the root entry point. Discovery then constructs the exact basename identity and runs the full `Packaged_Plugin` checks in a second bounded pass, including selected version, matching required Update URI, runtime requirements and dependency rejection. Each pass retains its existing limits/deadline (up to30seconds per payload pass); no persistent ZIP path or reusable approval is returned. Raw names/header values must be escaped in future views.
 
 `php tests/install-package-discovery.php` tests real stored/deflated ZIPs, arbitrary visible main names, missing/ambiguous/hidden entry points, non-main CRC corruption, wrong/unsafe paths/types/collisions,64-prefix/8KiB bounds and existing identity/runtime gates. The full standalone suite plus native mixed-source and active-fatal rollback regressions passed after sharing internals. A read-only native public v1.0.1 download discovered the exact test-plugin basename, passed runtime checks and cleaned its temp without changing installed code/preferences. Minimum runtimes and real Multisite remain unverified; no new-plugin installation acceptance follows from discovery alone.
+
+
+## Implemented destination preflight boundary
+
+`Registry::check_new_registration($identity)` reads current storage, including orphan records, and reuses the existing repository/basename/directory conflict policy. It rejects reserved updater identity and exact existing records without installed-plugin prerequisites or mutation. It is availability information only; its caller owns fresh discovery, filesystem checks and later coordinated registration.
+
+`Installation\Destination_Check::check($discovered_registration)` composes that availability check with fresh native installed-plugin keys and bounded local destination inspection. It refreshes plugin discovery without clearing native update offers, rejects any matching installed basename/directory regardless of registration or activation, and requires initialized direct WordPress filesystem access. The canonical, nonlinked plugin root must be writable and inspectable. At most5000 root entries are enumerated without following child links; any exact/case alias of the proposed slug rejects, including files, empty directories and dangling links. Root identity is checked again and the target's absence rechecked after listing.
+
+No files/options/activation preferences are written and no target is reserved. Races outside cooperative ownership remain possible; repeat every gate under physical/registry leases immediately before an overwrite-disabled native installation. This component does not approve arbitrary `Registration` objects as safe packages; the future install flow must obtain identity through validated package discovery first.
+
+`php tests/install-destination.php` covers real temporary filesystem conflicts/limits and registry/network-storage doubles. The full standalone suite passes. Native read-only inspection verified actual registry rejection and fail-closed root writability: the CLI user cannot write the real plugins root, even with a process-local direct filesystem instance. No permissions/configuration were changed; successful web-runtime installation and real Multisite remain unverified.

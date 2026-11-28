@@ -58,6 +58,26 @@ final class Registry {
 	}
 
 	/**
+	 * Read-only availability for a prospective identity; no installation approval.
+	 * Includes orphan registrations. Caller owns fresh installed/disk inspection,
+	 * capabilities and repeating this check under coordination before mutation.
+	 */
+	public function check_new_registration( Registration $candidate ): true|WP_Error {
+		$updater = plugin_basename( dirname( __DIR__, 2 ) . '/wordpress-github-updater.php' );
+		if ( strtolower( $candidate->plugin_slug ) === strtolower( dirname( $updater ) ) ) {
+			return new WP_Error( 'github_updater_self_registration_reserved', __( 'GitHub Updater uses separate built-in self-update registration when its repository is configured.', 'wordpress-github-updater' ) );
+		}
+		$records = $this->all();
+		if ( $records instanceof WP_Error ) {
+			return $records;
+		}
+		if ( isset( $records[ $candidate->plugin_basename ] ) ) {
+			return new WP_Error( 'github_updater_plugin_already_registered', __( 'This plugin is already registered. Remove its registration explicitly before associating it again.', 'wordpress-github-updater' ) );
+		}
+		return $this->find_conflict( $candidate, $records );
+	}
+
+	/**
 	 * Explicitly associate an installed plugin with a validated repository URL.
 	 *
 	 * Missing headers permit a pending record; all other incompatibilities fail.
