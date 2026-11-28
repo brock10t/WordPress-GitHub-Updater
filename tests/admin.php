@@ -19,6 +19,7 @@ function add_plugins_page(...$arguments) { $GLOBALS['menus'][] = $arguments; }
 function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
 function network_admin_url($path) { return 'https://example.test/wp-admin/network/' . $path; }
 function get_current_blog_id() { return 1; }
+function wp_get_session_token() { return $GLOBALS['admin_session'] ?? 'admin-fixture-session'; }
 function get_current_user_id() { return 17; }
 function get_site_transient($key) { return $GLOBALS['notices'][$key] ?? false; }
 function delete_site_transient($key) { unset($GLOBALS['notices'][$key]); }
@@ -37,8 +38,14 @@ foreach (array(false, true) as $multisite) {
     );
     $hooks = array(); $menus = array(); $notices = array();
     $page = new Registry_Page();
+    $notice_key = (new ReflectionMethod($page, 'notice_key'))->invoke($page);
+    $admin_session='other-session';
+    check_registry($notice_key !== (new ReflectionMethod($page, 'notice_key'))->invoke($page), 'Notice key isolates sessions');
+    unset($admin_session);
+    if ($multisite) { $network=2; check_registry($notice_key !== (new ReflectionMethod($page, 'notice_key'))->invoke($page), 'Notice key isolates networks'); $network=1; }
     $page->register_hooks();
     check_registry(isset($hooks[$multisite ? 'network_admin_menu' : 'admin_menu']), 'Menu hook in correct context');
+    check_registry(isset($hooks[($multisite ? 'network_admin_edit_' : 'admin_post_') . '10t_gu_check']), 'Authenticated manual-check route');
     check_registry(isset($hooks[($multisite ? 'network_admin_edit_' : 'admin_post_') . '10t_gu_register']), 'Correct authenticated mutation route');
     check_registry(!isset($hooks['admin_post_nopriv_10t_gu_register']), 'No anonymous write route');
     $page->add_menu();
@@ -70,17 +77,22 @@ foreach (array(false, true) as $multisite) {
         expect_registry_error($page->process_request('register', $post, 'POST'), 'github_updater_admin_forbidden');
         $permissions['manage_network_plugins'] = true;
     }
+    $check = array('plugin_basename'=>'fixture/main.php','_wpnonce'=>'nonce:10t_gu_check_other/main.php');
+    expect_registry_error($page->process_request('check', $check, 'POST'), 'github_updater_invalid_nonce');
+    expect_registry_error($page->process_request('check', $check, 'GET'), 'github_updater_invalid_request_method');
+    $bad_check=$check; $bad_check['plugin_basename']=array(); expect_registry_error($page->process_request('check', $bad_check, 'POST'), 'github_updater_invalid_admin_input');
     $post['allow_pending'] = '1';
     check_registry($page->process_request('register', $post, 'POST') instanceof TenT\GitHubUpdater\Registry\Registration, 'Explicit pending opt-in succeeds');
-    $notices['10t_gu_notice_17'] = array('message' => '<script>notice</script>', 'type' => 'success" onclick="bad');
+    $notices[$notice_key] = array('message' => '<script>notice</script>', 'type' => 'success" onclick="bad');
     ob_start(); $page->render(); $html = ob_get_clean();
     check_registry(!str_contains($html, '<script>') && str_contains($html, '&lt;script&gt;fixture'), 'Escape plugin header and notice output');
     check_registry(str_contains($html, '<br>Installed</td>'), 'Registered installed status visible');
     check_registry(str_contains($html, '&lt;unsafe&gt;') && str_contains($html, 'Update URI: https://github.com/owner/fixture'), 'Escaped version and pending correction visible');
+    check_registry(str_contains($html, 'nonce:10t_gu_check_fixture/main.php') && str_contains($html, 'Check now') && str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_check' : 'value="10t_gu_check"'), 'Check form uses basename nonce and correct endpoint');
     check_registry(str_contains($html, 'legacy.php') && str_contains($html, ' disabled'), 'Standalone entries visible but disabled');
     check_registry(1 === preg_match('/<input[^>]+name="allow_pending"[^>]*>/', $html, $pending_input) && !preg_match('/\schecked(?:[\s=>])/', $pending_input[0]), 'Pending checkbox defaults unchecked');
     check_registry(str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_register' : 'admin-post.php'), 'Form uses correct native endpoint');
-    check_registry(!isset($notices['10t_gu_notice_17']), 'Notice consumed once');
+    check_registry(!isset($notices[$notice_key]), 'Notice consumed once');
     // Current local headers plus cache-only release information; never trust native update transients.
     $plugins['fixture/main.php']['Version'] = '1.0';
     $plugins['fixture/main.php']['UpdateURI'] = 'https://github.com/owner/fixture';

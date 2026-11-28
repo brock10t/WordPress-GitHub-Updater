@@ -280,3 +280,18 @@ The management page now displays current repository/version/header state plus a 
 The native registry-management fixture additionally seeds only process-local site-transient cache: newer metadata, completed empty scan, separate cooldown and expired metadata. Actual WordPress rendering shows the expected safe states while the HTTP/registry-write guards remain active. Source hashes, actual registry/activation/automatic-choice snapshots and owned temporary cleanup remain checked. No GitHub requests, installed code changes or real network cache/Multisite proof are added.
 
 All41 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final ordinary-error/downstream-asset extensions passed targeted admin/selection checks afterward. The native fixture passed WordPress7.1.5/PHP8.5.4. Minimum runtimes, real Multisite and browser/accessibility coverage remain open. Peek is not a manual refresh; a cached newer candidate is not an approved archive or new update offer. The manual-check handler and native update-cache refresh are the next task.
+
+
+## M6 explicit manual-check verification
+
+`php tests/manual-check.php` composes production force/cache/selection with registry, HTTP, native-cache and capability doubles. It checks warm-cache bypass for exactly one repository, no asset requests/registry writes, server cooldown preservation, native whole-update-cache invalidation on success and failure, denied/missing registrations without invalidation, local header failure without HTTP, failed invalidation, installed/registry changes and newly conflicting registrations, lost capability and retrieval exceptions with cleanup. Network authorization is doubled.
+
+Admin checks verify authenticated check routes, exact-basename nonce/forms, POST/type rejection, one-time notices and login-session/network key isolation. Existing registration/removal checks remain. Native verification:
+
+```sh
+php tests/integration/native-registry-management.php /absolute/path/to/disposable-wordpress check
+```
+
+The check mode adds the actual handler/native nonce, selected-repository metadata force (three mocked requests), fixed303 redirect, one-time success notice, native update_plugins invalidation, then cooldown refusal without further HTTP and a safe failure notice. It leaves the HTTP denial guard active for rendering. All caches/registry fixtures are process-local in a shadow tree; actual registry/activation/automatic preferences and source hashes stay unchanged. No actual browser authentication, live GitHub throttling or real Multisite/cache backend is established, and this fixture verifies invalidation rather than a subsequent core rebuild in another HTTP request.
+
+All42 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final fresh-readiness-conflict/session-isolation extensions passed targeted manual/admin checks afterward. Native check mode passed WordPress7.1.5/PHP8.5.4. WordPress6.6 invalidation source was reviewed, not executed. Minimum runtimes, real Multisite, broader permission audit and browser/accessibility checks remain open. No version bump is needed.

@@ -6,8 +6,9 @@
  *
  * @package TenTGitHubUpdater
  */
+$mode = $argv[2] ?? 'render';
 $wordpress_root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
-if ( false === $wordpress_root || ! is_file( $wordpress_root . '/wp-load.php' ) || ! is_file( $wordpress_root . '/wp-config.php' ) ) {
+if ( ! in_array( $mode, array( 'render', 'check' ), true ) || false === $wordpress_root || ! is_file( $wordpress_root . '/wp-load.php' ) || ! is_file( $wordpress_root . '/wp-config.php' ) ) {
  fwrite( STDERR, "Usage: php tests/integration/native-registry-management.php /absolute/disposable/wp\n" );
  exit( 2 );
 }
@@ -84,6 +85,45 @@ try {
   if ( ! str_contains( $status_html, $expected ) || str_contains( $status_html, 'REMOTE_SECRET' ) || str_contains( $status_html, '/releases/assets/10' ) || str_contains( $status_html, '/download/v2.0/' ) ) { throw new RuntimeException( 'Native cache-only status failure: ' . $state ); }
  }
  wp_cache_delete( $cache_key, 'site-transient' ); wp_cache_delete( $cache_key . '_cooldown', 'site-transient' );
+ if ( 'check' === $mode ) {
+  // Only process-local caches change; HTTP is mocked and no installed code is executed.
+  remove_filter( 'pre_http_request', $deny_http );
+  $manual_requests = array();
+  $http = static function ( $pre, $args, $url ) use ( &$manual_requests, $release ) {
+   $manual_requests[] = $url;
+   if ( ! empty( $args['stream'] ) ) { throw new RuntimeException( 'Manual check downloaded an asset.' ); }
+   if ( 'https://api.github.com/repos/owner/fixture' === $url ) { $body = array( 'full_name'=>'owner/fixture', 'private'=>false ); }
+   elseif ( str_starts_with( $url, 'https://api.github.com/repos/owner/fixture/releases?' ) ) { parse_str( parse_url( $url, PHP_URL_QUERY ), $query ); $body = '1' === $query['page'] ? array( $release ) : array(); }
+   else { throw new RuntimeException( 'Unexpected provider check: ' . $url ); }
+   return array( 'response'=>array( 'code'=>200 ), 'headers'=>array( 'content-type'=>'application/json' ), 'body'=>json_encode( $body ) );
+  };
+  add_filter( 'pre_http_request', $http, 10, 3 );
+  $page = new TenT\GitHubUpdater\Admin\Registry_Page();
+  $_SERVER['REQUEST_METHOD'] = 'POST';
+  $_POST = array( 'plugin_basename'=>'fixture/main.php', '_wpnonce'=>wp_create_nonce( '10t_gu_check_fixture/main.php' ), 'package'=>'https://evil.test/ignored.zip' );
+  $redirect = static function ( $url, $status ) { $GLOBALS['management_redirect'] = array( $url, $status ); throw new RuntimeException( 'fixture_redirect' ); };
+  add_filter( 'wp_redirect', $redirect, 10, 2 );
+  try {
+   foreach ( array( 'success', 'cooldown' ) as $check_mode ) {
+    wp_cache_set( 'update_plugins', (object) array( 'response'=>array( 'other/main.php'=>(object) array( 'package'=>'https://example.test/old.zip' ) ) ), 'site-transient' );
+    if ( 'cooldown' === $check_mode ) {
+     wp_cache_delete( $cache_key, 'site-transient' );
+     wp_cache_set( $cache_key . '_cooldown', array( 'created_at'=>time(), 'until'=>time()+120, 'error'=>array( 'code'=>'github_updater_api_rate_limited', 'message'=>'REMOTE_SECRET', 'data'=>array( 'retry_at'=>time()+120 ) ) ), 'site-transient' );
+    }
+    $before_requests = count( $manual_requests );
+    try { $page->handle_check(); } catch ( RuntimeException $error ) { if ( 'fixture_redirect' !== $error->getMessage() ) { throw $error; } }
+    if ( array( admin_url( 'plugins.php?page=wordpress-github-updater' ), 303 ) !== ( $GLOBALS['management_redirect'] ?? null ) || false !== get_site_transient( 'update_plugins' ) || count( $manual_requests ) !== $before_requests + ( 'success' === $check_mode ? 3 : 0 ) ) { throw new RuntimeException( 'Manual handler redirect/cache/HTTP failed: ' . $check_mode ); }
+    add_filter( 'pre_http_request', $deny_http );
+    ob_start();
+    try { $page->render(); $checked_html = ob_get_contents(); } finally { ob_end_clean(); remove_filter( 'pre_http_request', $deny_http ); }
+    if ( ! str_contains( $checked_html, 'success' === $check_mode ? 'GitHub check completed.' : 'GitHub cooldown' ) || str_contains( $checked_html, 'REMOTE_SECRET' ) ) { throw new RuntimeException( 'Unsafe or missing manual check notice.' ); }
+    ob_start();
+    try { $page->render(); $again = ob_get_contents(); } finally { ob_end_clean(); }
+    if ( str_contains( $again, 'notice-success' ) || str_contains( $again, 'notice-error' ) ) { throw new RuntimeException( 'Manual notice replayed.' ); }
+   }
+  } finally { remove_filter( 'wp_redirect', $redirect, 10 ); remove_filter( 'pre_http_request', $http, 10 ); add_filter( 'pre_http_request', $deny_http ); }
+  wp_cache_delete( $cache_key, 'site-transient' ); wp_cache_delete( $cache_key . '_cooldown', 'site-transient' );
+ }
  // A second fixture snapshot has only an unsupported standalone plugin.
  foreach ( $hashes as $path => $hash ) { if ( WP_PLUGIN_DIR . '/legacy.php' !== $path ) { unlink( $path ); } }
  wp_clean_plugins_cache( false );
@@ -91,7 +131,7 @@ try {
  try { ( new TenT\GitHubUpdater\Admin\Registry_Page() )->render(); $empty_html = ob_get_contents(); } finally { ob_end_clean(); }
  if ( ! str_contains( $empty_html, 'No eligible installed plugins' ) || ! preg_match( '/<input[^>]+value="Register plugin"[^>]+disabled="disabled"/', $empty_html ) || ! preg_match( '/<select[^>]+id="10t-gu-plugin"[^>]+ disabled/', $empty_html ) ) { throw new RuntimeException( 'Native empty-state controls not disabled.' ); }
  if ( ! str_contains( $empty_html, 'Remove registration' ) || hash_file( 'sha256', WP_PLUGIN_DIR . '/legacy.php' ) !== $hashes[WP_PLUGIN_DIR . '/legacy.php'] ) { throw new RuntimeException( 'Empty state blocked removal or changed files.' ); }
- echo "PASS: native registry management rendering, installed/orphan distinction, scoped native links, conflict reasons, escaped headers, no HTTP/registry/source writes (isolated tree, process-local registry/actor).\n";
+ echo "PASS: native registry management rendering, installed/orphan distinction, scoped native links, conflict reasons, escaped headers, no registry/source writes, renderer HTTP denied; optional check mode verifies forced metadata/nonce/redirect/cooldown/core-cache invalidation (isolated tree, process-local registry/actor).\n";
 } finally {
  remove_filter( 'pre_option_wordpress_github_updater_registry', $registry_read );
  remove_filter( 'pre_update_option_wordpress_github_updater_registry', $deny_write );
