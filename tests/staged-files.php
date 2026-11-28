@@ -29,6 +29,13 @@ namespace {
 		file_put_contents($zip,zip_bytes($entries));
 		$before=hash_file('sha256',$zip);
 		assert_zip(true===$checker->check($zip,$working,$record),'Exact tree with implicit directories and empty/binary files');
+		rename($working.'/fixture',WP_PLUGIN_DIR.'/fixture');
+		try {
+			assert_zip(true===$checker->check_installed($zip,$record),'Installed subtree explicitly verifies exact ZIP bytes');
+			stage_error($checker->check($zip,WP_PLUGIN_DIR,$record),'root');
+			file_put_contents(WP_PLUGIN_DIR.'/fixture/foreign','preserve');stage_error($checker->check_installed($zip,$record),'mismatch');unlink(WP_PLUGIN_DIR.'/fixture/foreign');
+			file_put_contents(WP_PLUGIN_DIR.'/fixture/main.php','changed');stage_error($checker->check_installed($zip,$record),'type');file_put_contents(WP_PLUGIN_DIR.'/fixture/main.php',$source);
+		} finally { rename(WP_PLUGIN_DIR.'/fixture',$working.'/fixture'); }
 		$fingerprints=(new Zip_Contents())->fingerprints($zip,$record);
 		assert_zip(hash('sha256',$binary)===$fingerprints['fixture/sub/data']['sha256']&&strlen($binary)===$fingerprints['fixture/sub/data']['size'],'Fingerprints hash actual complete payload bytes');
 		assert_zip(hash('sha256','')===$fingerprints['fixture/empty']['sha256'],'Empty file digest');

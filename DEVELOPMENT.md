@@ -12,7 +12,7 @@ Contributor workflow, tests, verification limits and release packaging. See [REA
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
-| New installation | Pure release discovery, real ZIP identity discovery, read-only destination conflicts; public ZIP inspected without extraction | Preview/confirmation, coordinated native install/registration, optional activation and composed failure recovery |
+| New installation | Pure release discovery, real ZIP identity discovery, read-only destination conflicts; public ZIP inspected without extraction | Administration preview/confirmation workflow, optional activation and full public/browser/runtime acceptance |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. Web-runtime filesystem behavior remains unverified.
 
@@ -215,3 +215,18 @@ The full standalone suite passed PHP8.5.4 before the final post-operation expiry
 ### Registry installation coordination
 
 `php tests/install-registry-coordination.php` uses temporary files and DB/options/native-discovery doubles. Covers a real typed physical lease plus registry lease, strict completion without nested reacquisition, current version/Update URI/capabilities, one-attempt and expired callbacks, rejection before consumer entry for installed identities, no completion, caller verification failure, lost ownership, consumer exceptions, persistence failure vs corrupt readback, saved-state classification and post-save errors without erasing a potentially valid registration. The copy is simulated by the fixture; there is no native installation or safe-cleanup proof here. Shared replacement fixtures add an optional write-fault observer with unchanged defaults. The full standalone suite, changed PHP lint and diff checks passed PHP8.5.4. No native registry install roundtrip, minimum-version or real Multisite execution was added at this coordination-only checkpoint.
+
+
+## Native confirmed-install verification
+
+```sh
+php tests/integration/native-install.php /absolute/path/to/disposable-wordpress all
+```
+
+Requires a disposable single-site installation with standard config/admin identity. Fifteen native scenarios: success, post-failure, tamper, registration-failure, uncertain-registration, foreign-target, ownership-loss, post-tamper, replaced-target, bad-options, wrong-token, replay, partial-copy, fresh-filesystem, http-exception. All passed on WordPress7.1.5/PHP8.5.4. Metadata/package/loopback HTTP is mocked; actual core copying, real advisory locks, token-bound native nonce functions and review-option persistence run. Actor/session uses a process-local current-user/cookie fixture, not authenticated browser login.
+
+Random private content/plugin/temp plus shadow core isolate replacements and cleanup. Registry read/write filters redirect to a distinct real non-autoloaded fixture option and return the unchanged value to avoid writing the actual registry. Cold-cache readback verifies persisted fixture registrations; fixture review/registry options and files are removed. Existing review state aborts before use; cleanup only targets owned fixture state. Actual registry/activation/auto-update options stay unchanged. The real managed test plugin is never removed/downgraded/updated by this harness.
+
+Success copies exact fixture bytes, registers the expected basename and stays inactive. Post-copy or registration failures remove only a complete matching owned target; partial-copy, changed bytes/replaced inode, lost ownership and uncertain registration retain targets. Bad source staging/options/tokens fail before unsafe copying; replay is rejected; filesystem initialization does not depend on preview globals. Unexpected retrieval exceptions return fixed errors. No ZIP/stage leaks on tested paths. Source safety is cooperative, not protection against arbitrary privileged PHP.
+
+The standalone suite and extended Staged_Files tests passed, including separate installed-subtree verification without weakening working-root exclusions. Focused existing native bulk-sandwich and active-fatal rollback regressions also passed. Minimum runtimes, real Multisite, real public new-plugin installation, browser interactions, actual authenticated HTTP actions, crashes/failover and automatic activation are not established. No new-install UI is exposed yet.

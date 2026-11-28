@@ -28,6 +28,15 @@ final class Staged_Files {
 	 * @return true|WP_Error No extraction, modification, execution or approval token.
 	 */
 	public function check( string $zip, string $working, Registration $registration ): true|WP_Error {
+		return $this->validate( $zip, $working, $registration, false );
+	}
+
+	/** Verify precisely the installed subtree; caller must additionally prove ownership before cleanup. */
+	public function check_installed( string $zip, Registration $registration ): true|WP_Error {
+		return $this->validate( $zip, rtrim( WP_PLUGIN_DIR, '/' ) . '/' . $registration->plugin_slug, $registration, true );
+	}
+
+	private function validate( string $zip, string $working, Registration $registration, bool $installed ): true|WP_Error {
 		$deadline = hrtime( true ) / 1000000000 + self::MAX_SECONDS;
 		$root = rtrim( $working, '/' );
 		clearstatcache();
@@ -35,7 +44,7 @@ final class Staged_Files {
 			return $this->error( 'root' );
 		}
 		$plugins = defined( 'WP_PLUGIN_DIR' ) ? realpath( WP_PLUGIN_DIR ) : false;
-		if ( false !== $plugins && ( $root === $plugins || str_starts_with( $root, $plugins . '/' ) || str_starts_with( $plugins, $root . '/' ) ) ) {
+		if ( $installed ? ( false === $plugins || is_link( WP_PLUGIN_DIR ) || $plugins !== rtrim( WP_PLUGIN_DIR, '/' ) || $root !== $plugins . '/' . $registration->plugin_slug ) : ( false !== $plugins && ( $root === $plugins || str_starts_with( $root, $plugins . '/' ) || str_starts_with( $plugins, $root . '/' ) ) ) ) {
 			return $this->error( 'root' );
 		}
 		$payloads = $this->contents->fingerprints( $zip, $registration );
@@ -54,6 +63,14 @@ final class Staged_Files {
 					return $this->error( 'limits' );
 				}
 			}
+		}
+		if ( $installed ) {
+			unset( $expected[ $registration->plugin_slug ] );
+			$relative = array();
+			foreach ( $expected as $name => $payload ) {
+				$relative[ substr( $name, strlen( $registration->plugin_slug ) + 1 ) ] = $payload;
+			}
+			$expected = $relative;
 		}
 		$count = 0;
 		$result = $this->walk( $root, '', $expected, $count, $deadline );

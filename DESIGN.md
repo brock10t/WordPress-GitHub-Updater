@@ -1,6 +1,6 @@
 # Installation design
 
-This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; read-only destination preflight is also implemented; preview and actual installation remain planned.
+This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; read-only destination preflight and unhooked review/native-install primitives are implemented; the administration workflow and separate activation offer remain planned.
 
 ## Scope and user flow
 
@@ -61,7 +61,7 @@ Before installation and again at mutation, reject:
 
 Retain the current initialized direct-filesystem, canonical-path and stable-primary-DB restrictions initially. Acquire the physical plugin-root lease first, then the registry lease, and hold both across protected validation, private staging, native copying, installed verification, registration and cleanup. Registry mutations must remain owned by `Registry`; do not save raw `Option_Storage` snapshots or recursively reacquire `Registry_Lock` through public `register()` while it is already held.
 
-A [Registry-owned completion scope](ARCHITECTURE.md#registry-owned-installation-completion-scope) now implements the coordination API, without native installation: authorize and acquire its lease, invoke the bounded installation callback, then call its existing private strict registration checks without another lock acquisition. The operation must account for verification/cleanup and uncertain storage outcomes before releasing scopes. The implemented callback API requires physical ownership and an expiring strict completion operation; native copying, owned cleanup and full installation orchestration are still pending, not permission to bypass mutation ownership.
+A [Registry-owned completion scope](ARCHITECTURE.md#registry-owned-installation-completion-scope) now implements the coordination API, without native installation: authorize and acquire its lease, invoke the bounded installation callback, then call its existing private strict registration checks without another lock acquisition. The operation must account for verification/cleanup and uncertain storage outcomes before releasing scopes. The implemented callback API requires physical ownership and an expiring strict completion operation; the separate native session now implements copying/verification/conservative owned cleanup under that scope. Administration wiring is pending; this is not permission to bypass mutation ownership.
 
 Native session approval must be separately bound to new-install phase, exact fresh upgrader instance, protected ZIP, private working/source paths and absent target. Use native install/copy with overwrite disabled; never grant an installed-update token to a new install. Existing upload/install routes do not protect raw extraction early enough for this purpose. Reuse staged payload fingerprints and recheck before native copying; verify the newly created tree and exact main-file discovery afterward without executing plugin PHP.
 
@@ -84,7 +84,7 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
 | 6 | Separate activation and composed acceptance | Native activation choice, offline failures, disposable native single-site/Multisite installation |
 
-All M5 end-to-end installation acceptance criteria remain unchecked. Read-only components for checkpoints 1–3 are implemented and unhooked; their API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). Preview/confirmation validation is composed as an unhooked service; coordinated native installation, UI and HTTP actions remain unimplemented.
+All M5 end-to-end installation acceptance criteria remain unchecked. Read-only components for checkpoints 1–3 are implemented and unhooked; their API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). Preview/confirmation validation and [confirmed native installation](ARCHITECTURE.md#confirmed-native-new-install-session) are implemented as unhooked APIs. UI, HTTP actions, separate activation offer and end-to-end administration acceptance remain pending.
 
 ## Documentation checkpoint
 
