@@ -1,6 +1,6 @@
 # Installation design
 
-This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. The first unhooked metadata-only discovery component is implemented; the preview, package-identity discovery and actual installation flow remain planned.
+This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; destination preflight, preview and actual installation remain planned.
 
 ## Scope and user flow
 
@@ -78,7 +78,7 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | Order | Checkpoint | Required evidence before proceeding |
 | --- | --- | --- |
 | 1 | Pure new-install release/asset discovery | Numeric selection without installed state, malformed/ambiguous assets, no fallback; existing metadata regressions |
-| 2 | Unknown main-file package discovery | Real malicious ZIPs, bounded full integrity, exact single entry point, no extraction; installed-update regressions |
+| 2 | Unknown main-file package discovery (read-only component implemented) | Real malicious ZIPs, bounded full integrity, exact single entry point, no extraction; installed-update regressions |
 | 3 | Read-only destination/registry preflight | Existing/aliased/orphan/duplicate identities rejected without mutation |
 | 4 | Preview and bound single-use confirmation | Capabilities/nonces/context, safe views, expiry/replay/change/cooldown races, no persistent ZIP paths |
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
@@ -107,3 +107,14 @@ Reviewed [WordPress 6.6 Plugin_Upgrader](https://raw.githubusercontent.com/WordP
 New-install ZIP names require exact lowercase `.zip`, a 1–100-byte ASCII root starting alphanumeric and continuing with letters/digits/dots/underscores/hyphens, no trailing dot or Windows device alias. Preserve case and never repair input. Plausible malformed ZIP names (including uppercase suffix/trailing whitespace) block discovery rather than being silently ignored. Selected declared size is at most50MiB. All listed assets require well-formed uploaded identity/endpoints, including supporting assets; duplicate IDs/names block selection. These stricter new-install discovery rules do not alter existing registered asset selection. Filename root is only an expectation for future archive inspection.
 
 Run `php tests/install-release-discovery.php` plus release-asset/selection and composed metadata regressions after discovery changes. No real ZIP safety, extraction, installation, runtime compatibility, confirmation or new public-native evidence follows from this pure selector.
+
+
+## Implemented package discovery boundary
+
+`Installation\Package_Discovery::check($protected_local_zip, $release_discovery)` validates and discovers the exact basename without extracting or executing code. It returns an immutable result containing an immutable `Registration` identity and raw headers, or `WP_Error`. The result is not a saved registration, destination-conflict check or install permit. Callers must use the bounded downloader and retain the same protected stable bytes through all checks; metadata asset size/authenticated retrieval and later confirmation/staging ownership remain separate gates.
+
+`Archive_Manifest::check_root`, `Zip_Inspector::with_root_entries` and `Zip_Contents::discovery_prefixes` share the existing strict raw-record/path/type/resource and actual payload validation internals. They omit only the not-yet-known main-file assertion. Public known-identity methods retain their `Registration` signatures and exact nonempty main-file requirement. Prefixes are returned only after all payloads, including non-PHP files, pass CRC/size/stream limits. The root comes from the selected ZIP filename and must match every entry exactly.
+
+Exactly one root PHP file must declare a nonempty Plugin Name in the first8KiB. Hidden root PHP files are inspected conservatively for ambiguity but cannot be the discovered main: native `get_plugins()` skips dotfiles. Nested PHP names never establish the root entry point. Discovery then constructs the exact basename identity and runs the full `Packaged_Plugin` checks in a second bounded pass, including selected version, matching required Update URI, runtime requirements and dependency rejection. Each pass retains its existing limits/deadline (up to30seconds per payload pass); no persistent ZIP path or reusable approval is returned. Raw names/header values must be escaped in future views.
+
+`php tests/install-package-discovery.php` tests real stored/deflated ZIPs, arbitrary visible main names, missing/ambiguous/hidden entry points, non-main CRC corruption, wrong/unsafe paths/types/collisions,64-prefix/8KiB bounds and existing identity/runtime gates. The full standalone suite plus native mixed-source and active-fatal rollback regressions passed after sharing internals. A read-only native public v1.0.1 download discovered the exact test-plugin basename, passed runtime checks and cleaned its temp without changing installed code/preferences. Minimum runtimes and real Multisite remain unverified; no new-plugin installation acceptance follows from discovery alone.

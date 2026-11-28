@@ -46,6 +46,16 @@ final class Zip_Inspector {
 	 * @return mixed Callback result or WP_Error before consumption.
 	 */
 	public function with_entries( string $path, Registration $registration, callable $consume ): mixed {
+		return $this->read_entries( $path, $registration, $consume );
+	}
+
+	/** Discovery only: same strict records/manifest, no established main-file identity. */
+	public function with_root_entries( string $path, string $root, callable $consume ): mixed {
+		return $this->read_entries( $path, $root, $consume );
+	}
+
+	/** Same protected stream for validated records and payload consumer. */
+	private function read_entries( string $path, Registration|string $identity, callable $consume ): mixed {
 		if ( PHP_INT_SIZE < 8 ) {
 			return $this->error( 'unsupported', __( 'ZIP inspection requires a 64-bit PHP runtime.', 'wordpress-github-updater' ) );
 		}
@@ -65,7 +75,7 @@ final class Zip_Inspector {
 			if ( $result instanceof WP_Error ) {
 				return $result;
 			}
-			$check = Archive_Manifest::check( $result, $registration );
+			$check = $identity instanceof Registration ? Archive_Manifest::check( $result, $identity ) : Archive_Manifest::check_root( $result, $identity );
 			return $check instanceof WP_Error ? $check : $consume( $stream, $result );
 		} finally {
 			fclose( $stream );
