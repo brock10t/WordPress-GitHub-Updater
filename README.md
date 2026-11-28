@@ -424,6 +424,16 @@ All nine scenarios passed on WordPress 7.1.5 / PHP 8.5.4. Native opt-out/global 
 
 This covers `WP_Automatic_Updater::should_update()` and `update()` using generated native offers. It does not execute fixture plugin PHP, create a real fatal page, test browser toggle persistence, make real health-check loopbacks or run cron scheduling/email aggregation through `run()`. Real Multisite, minimum-version runtimes, non-direct filesystems and connection-loss/crash recovery remain outside this evidence. Eligibility and core health-check behavior were reviewed against [WordPress 6.6 automatic updater source](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-automatic-updater.php).
 
+## Mixed-source native bulk verification
+
+```sh
+php tests/integration/native-bulk.php /absolute/path/to/disposable-wordpress all
+```
+
+This opt-in single-site harness uses the same temporary content/shadow-core isolation, standard-config requirement, native database connection and process-local preferences/transients as the automatic harness. All HTTP is mocked; actual installed plugins and site registry/activation choices stay unchanged. Ten scenarios cover managed-first/unrelated-first batches, managed download/invalid-ZIP/post-install failures, unrelated download/post-install failures, an unrelated update between two managed updates, another updater using `update_plugins_github.com`, and an unrelated-only batch.
+
+All ten passed on WordPress 7.1.5 / PHP 8.5.4. Native `wp_update_plugins()` composed offers and `Plugin_Upgrader::bulk_upgrade()` preserved per-basename results and batch order. Exact download order/source and resulting files matched expectations, including restoration of failed installs without corrupting successful items. Unregistered plugins kept their normal native download path, including responses supplied by another updater sharing the GitHub hostname hook. Cooperative scopes stayed owned through the managed batch; native shutdown restoration/backup deletion and staging/temp/maintenance/lock cleanup passed. Browser bulk UI, Multisite, minimum versions, custom filesystems and uncooperative writers remain separate release coverage. No production code changes were needed.
+
 ## Release and trust boundaries
 
 Future releases accept explicitly registered public repositories and uploaded WordPress-ready `plugin-slug.zip` assets. GitHub repository ownership is a trust decision: identity checks and HTTPS cannot establish that plugin code is safe. Package validation must precede any installable update integration. Private repositories and themes are deferred.
