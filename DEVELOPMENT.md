@@ -73,6 +73,7 @@ php tests/plugin-information.php
 php tests/install-release-discovery.php
 php tests/install-package-discovery.php
 php tests/install-destination.php
+php tests/install-review-record.php
 php tests/unsupported-environment.php wordpress
 git diff --check
 ```
@@ -189,3 +190,8 @@ The user supplied [wordpress-schedule-post-updates](https://github.com/brock10t/
 ### Initial asset metadata check
 
 A native metadata-only check identified the existing test release's `wordpress-schedule-post-updates.zip` (declared 10,987 bytes) using an explicit in-memory test registration. It did not infer or register an installed main-file basename, download the archive, or validate its contents. That was an early metadata-only check; the public repository and actual local test installation subsequently reached v1.0.1, and isolated public upgrading is verified above. No local downgrade is required.
+
+
+### Installation review identity model
+
+`php tests/install-review-record.php` composes real ZIP package/release discovery with actor/session/network/clock doubles. It covers plain schema roundtrip, field-order canonicalization, missing/extra/unsupported fields, typed and nested identity corruption, exact asset endpoint/registration/byte/release/basename comparison, distinct issued tokens, absence of raw tokens/sessions/paths in plain data, exclusive15minute expiry, future timestamps, anonymous/missing session rejection and cross-actor/session/site/network isolation. Network scope across blogs is doubled, not real Multisite. Shared real-ZIP fixture definitions live in `tests/support/install-package-environment.php`; test runners remain independent. The full standalone suite passed PHP8.5.4 before final canonical-map handling, which passed targeted review tests afterward. No native authenticated HTTP session, storage write, replay consumption or install action is tested or implemented at this model checkpoint.
