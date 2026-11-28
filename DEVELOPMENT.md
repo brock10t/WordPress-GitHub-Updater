@@ -74,6 +74,7 @@ php tests/install-release-discovery.php
 php tests/install-package-discovery.php
 php tests/install-destination.php
 php tests/install-review-record.php
+php tests/install-review-storage.php
 php tests/unsupported-environment.php wordpress
 git diff --check
 ```
@@ -195,3 +196,10 @@ A native metadata-only check identified the existing test release's `wordpress-s
 ### Installation review identity model
 
 `php tests/install-review-record.php` composes real ZIP package/release discovery with actor/session/network/clock doubles. It covers plain schema roundtrip, field-order canonicalization, missing/extra/unsupported fields, typed and nested identity corruption, exact asset endpoint/registration/byte/release/basename comparison, distinct issued tokens, absence of raw tokens/sessions/paths in plain data, exclusive15minute expiry, future timestamps, anonymous/missing session rejection and cross-actor/session/site/network isolation. Network scope across blogs is doubled, not real Multisite. Shared real-ZIP fixture definitions live in `tests/support/install-package-environment.php`; test runners remain independent. The full standalone suite passed PHP8.5.4 before final canonical-map handling, which passed targeted review tests afterward. No native authenticated HTTP session, storage write, replay consumption or install action is tested or implemented at this model checkpoint.
+
+
+### Installation review storage
+
+`php tests/install-review-storage.php` uses real release/ZIP identity inputs with option/cache/DB/actor/clock doubles. Covers fresh issue, replacement invalidating the old token, restored token removal, wrong-token/session/user/scope rejection, verified single consumption/replay absence, lazy expiry, expiry during deletion, non-autoloaded writes, malformed/scalar/unsupported state preservation, write/delete failure, busy/nested locks, ownership loss and release failure withholding an already-consumed review. Network storage is doubled, not native Multisite.
+
+The full standalone suite passed PHP8.5.4 before the final post-operation expiry check; its targeted race/expiry test passed afterward. A separate native single-site process fixture issued a real non-autoloaded option with a synthetic validated ZIP identity, then raced two independent PHP consumers under actual advisory locks. Exactly one returned a record, the contender failed busy/missing, and a later replay found no review. Fixture option/token file/ZIP were removed and actual registry/activation/auto choices were unchanged. Actor/session parsing used process-local current-user/cookie fixtures, not authenticated browser requests or a newly created real login session. Native concurrency ran before the additional final expiry check; the delayed-expiry condition was exercised offline. No real Multisite/persistent-cache/failover or installation authorization evidence is claimed.
