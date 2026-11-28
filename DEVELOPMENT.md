@@ -76,6 +76,7 @@ php tests/install-destination.php
 php tests/install-review-record.php
 php tests/install-review-storage.php
 php tests/install-review-service.php
+php tests/install-registry-coordination.php
 php tests/unsupported-environment.php wordpress
 git diff --check
 ```
@@ -209,3 +210,8 @@ The full standalone suite passed PHP8.5.4 before the final post-operation expiry
 ### Composed installation review service
 
 `php tests/install-review-service.php` runs production cache/reader/selector/downloader/ZIP/package/preflight/review storage with deterministic HTTP/database/options/admin/nonce/session/clock doubles and real temporary ZIPs. Covers authorization before HTTP/writes, token-bound nonce, preview issue and path-free confirmation, forced scan/download, replay/session rejection before HTTP, changed release rejected before asset download, same-sized valid ZIP republishing detected by actual hash, new destination collision, capability loss during work, expiry during metadata retrieval, server cooldown honored after consumption, doubled network context/capability routing, no installation/registration output and all temporary-file cleanup. Shared handoff fixtures add optional HTTP observers/capability overrides without changing other tests' defaults. Full standalone suite and lint/diff checks passed PHP8.5.4; no native authenticated HTTP/nonce/browser, real Multisite/minimum-version or installation evidence added by this unhooked service checkpoint.
+
+
+### Registry installation coordination
+
+`php tests/install-registry-coordination.php` uses temporary files and DB/options/native-discovery doubles. Covers a real typed physical lease plus registry lease, strict completion without nested reacquisition, current version/Update URI/capabilities, one-attempt and expired callbacks, rejection before consumer entry for installed identities, no completion, caller verification failure, lost ownership, consumer exceptions, persistence failure vs corrupt readback, saved-state classification and post-save errors without erasing a potentially valid registration. The copy is simulated by the fixture; there is no native installation or safe-cleanup proof here. Shared replacement fixtures add an optional write-fault observer with unchanged defaults. The full standalone suite, changed PHP lint and diff checks passed PHP8.5.4. No native registry install roundtrip, minimum-version or real Multisite execution was added at this coordination-only checkpoint.
