@@ -11,7 +11,7 @@
  * @package TenTGitHubUpdater
  */
 $wordpress_root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
-$modes = array( 'admin', 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
+$modes = array( 'duplicate-installed', 'duplicate-empty', 'duplicate-case', 'duplicate-registered', 'malformed-preview', 'malformed-confirm', 'admin', 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
 $scenario = $argv[2] ?? '';
 if ( false === $wordpress_root || ! is_file( $wordpress_root . '/wp-config.php' ) || ! is_file( $wordpress_root . '/wp-load.php' ) || ! in_array( $scenario, array_merge( $modes, array( 'all' ) ), true ) ) {
 	fwrite( STDERR, "Usage: php tests/integration/native-install.php /absolute/wordpress/root all|scenario\n" );
@@ -48,7 +48,7 @@ $local=pack('VvvvvvVVVvv',0x04034b50,20,0,8,0,0,$crc,strlen($payload),strlen($ne
 $central=pack('VvvvvvvVVVvvvvvVV',0x02014b50,788,20,0,8,0,0,$crc,strlen($payload),strlen($new),strlen($name),0,0,0,0,0100644<<16,0).$name;
 $bytes=$local.$central.pack('VvvvvVVv',0x06054b50,0,0,1,1,strlen($central),strlen($local),0);
 $api='https://api.github.com/repos/owner/native-session-fixture';$release=array('id'=>1,'tag_name'=>'v1.2','draft'=>false,'prerelease'=>false,'published_at'=>'2026-11-28T12:00:00Z','assets'=>array(array('id'=>10,'name'=>'fixture.zip','state'=>'uploaded','size'=>strlen($bytes),'url'=>$api.'/releases/assets/10','browser_download_url'=>$record->repository_url.'/releases/download/v1.2/fixture.zip')));
-add_filter('pre_http_request',function($pre,$args,$url)use($bytes,$api,$release,$mode,&$package_requests,&$loopbacks){
+add_filter('pre_http_request',function($pre,$args,$url)use(&$bytes,$api,$release,$mode,&$package_requests,&$loopbacks){
  parse_str(parse_url($url,PHP_URL_QUERY)??'', $scrape);
  if(isset($scrape['wp_scrape_key'])){
   ++$loopbacks;assert_auto_ownership();
@@ -74,16 +74,35 @@ $admins=get_users(array('role'=>'administrator','number'=>1));if(!$admins){throw
 $_COOKIE[LOGGED_IN_COOKIE]=$admins[0]->user_login.'|'.(time()+3600).'|native-install-fixture-session|unused-signature';
 $review_key='10t_gu_review_v1_site_'.get_current_blog_id().'_user_'.$admins[0]->ID;
 $missing=new stdClass();if(get_option($review_key,$missing)!==$missing){throw new RuntimeException('Existing review preserved; fixture aborted');}
-$registry_writer=function($value,$previous)use($mode){
+$registry_write_attempts=0;
+$registry_writer=function($value,$previous)use($mode,&$registry_write_attempts){
+ ++$registry_write_attempts;
  if($mode==='uncertain-registration'){$GLOBALS['fixture_registry']=array('schema_version'=>99);}
  elseif($mode!=='registration-failure'){$GLOBALS['fixture_registry']=$value;}
  if($mode!=='registration-failure'){update_option($GLOBALS['fixture_registry_option'],$GLOBALS['fixture_registry'],false);}
  return $previous; // Exact unchanged value prevents writes to the actual registry option.
 };add_filter('pre_update_option_wordpress_github_updater_registry',$registry_writer,10,2);
 function erase_route_fixture($path){if(is_link($path)||!is_dir($path)){if(file_exists($path)||is_link($path)){unlink($path);}return;}foreach(scandir($path)as$name){if($name!=='.'&&$name!=='..'){erase_route_fixture($path.'/'.$name);}}rmdir($path);}
+// Actual payload mismatch while local/central CRC declarations still agree; size/metadata unchanged.
+function corrupt_route_crc(string $bytes): string {
+ $crc=unpack('Vvalue',substr($bytes,14,4))['value']^1;
+ $central=strpos($bytes,pack('V',0x02014b50));
+ if(false===$central){throw new RuntimeException('Missing fixture central record');}
+ $bytes=substr_replace($bytes,pack('V',$crc),14,4);
+ return substr_replace($bytes,pack('V',$crc),$central+16,4);
+}
+$extractions=0;
+add_filter('pre_unzip_file',function($value)use(&$extractions){++$extractions;return $value;});
 $fixture_registry_created=false;
 try{
  $fixture_registry_created=add_option($fixture_registry_option,$fixture_registry,'',false);if(!$fixture_registry_created){throw new RuntimeException('Fixture registry option collision');}
+ $early_modes=array('duplicate-installed','duplicate-empty','duplicate-case','duplicate-registered','malformed-preview');
+ if($mode==='duplicate-installed'){mkdir(WP_PLUGIN_DIR.'/fixture');file_put_contents(WP_PLUGIN_DIR.'/fixture/main.php',$old);}
+ if($mode==='duplicate-empty'){mkdir(WP_PLUGIN_DIR.'/fixture');}
+ if($mode==='duplicate-case'){mkdir(WP_PLUGIN_DIR.'/FiXtUrE');file_put_contents(WP_PLUGIN_DIR.'/FiXtUrE/foreign','preserve');}
+ if($mode==='duplicate-registered'){$fixture_registry['registrations'][$record->plugin_basename]=$record->to_array();update_option($fixture_registry_option,$fixture_registry,false);}
+ if($mode==='malformed-preview'){$bytes=corrupt_route_crc($bytes);}
+ $before_registry=get_option($fixture_registry_option);
  $review_service=new TenT\GitHubUpdater\Installation\Review_Service();
  $page=new TenT\GitHubUpdater\Admin\Install_Page();
  $preview_post=array('_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::PREVIEW_NONCE),'repository_url'=>$record->repository_url);
@@ -91,7 +110,20 @@ try{
   $wp_filesystem=null; // A fresh inspection request has no initialized filesystem singleton.
   $_SERVER['REQUEST_METHOD']='POST';$_POST=$preview_post;$page->inspect_request();
   $preview=(new ReflectionProperty($page,'preview'))->getValue($page);
- }else{$preview=$review_service->preview($record->repository_url,$preview_post['_wpnonce']);}
+ }else{$preview=in_array($mode,$early_modes,true)?$page->process_request('inspect',$preview_post,'POST'):$review_service->preview($record->repository_url,$preview_post['_wpnonce']);}
+ if(in_array($mode,$early_modes,true)){
+  $codes=array('duplicate-installed'=>'github_updater_install_destination_installed','duplicate-empty'=>'github_updater_install_destination_exists','duplicate-case'=>'github_updater_install_destination_exists','duplicate-registered'=>'github_updater_plugin_already_registered','malformed-preview'=>'github_updater_zip_content_crc');
+  if(!is_wp_error($preview)||$preview->get_error_code()!==$codes[$mode]){throw new RuntimeException('Wrong early rejection: '.(is_wp_error($preview)?$preview->get_error_code():'success'));}
+  wp_cache_delete($fixture_registry_option,'options');wp_cache_delete('alloptions','options');
+  if(get_option($fixture_registry_option)!==$before_registry||$registry_write_attempts!==0||$extractions!==0||get_option($review_key,false)!==false){throw new RuntimeException('Rejected preview extracted, registered or issued review');}
+  if($mode==='duplicate-installed'&&file_get_contents(WP_PLUGIN_DIR.'/fixture/main.php')!==$old){throw new RuntimeException('Existing plugin overwritten');}
+  if($mode==='duplicate-empty'&&scandir(WP_PLUGIN_DIR.'/fixture')!==array('.','..')){throw new RuntimeException('Foreign empty directory populated');}
+  if($mode==='duplicate-case'&&file_get_contents(WP_PLUGIN_DIR.'/FiXtUrE/foreign')!=='preserve'){throw new RuntimeException('Case alias modified');}
+  if(in_array($mode,array('duplicate-case','duplicate-registered','malformed-preview'),true)&&file_exists(WP_PLUGIN_DIR.'/fixture')){throw new RuntimeException('Rejected preview created destination');}
+  if(get_option('active_plugins')!==array()||get_option('auto_update_plugins')!==array()||glob(WP_TEMP_DIR.'/*')){throw new RuntimeException('Rejected preview changed preferences or leaked files');}
+  echo 'PASS: native negative preview '.$mode.', exact rejection, no extraction/review/registration, existing state preserved and no ZIP leak (isolated tree, mocked HTTP).' . "\n";
+  return; // finally still removes only owned fixture options/tree and verifies actual preferences.
+ }
  if(is_wp_error($preview)){throw new RuntimeException('Preview: '.$preview->get_error_code());}
  if($mode==='admin'){
   require_once ABSPATH.'wp-admin/includes/template.php';
@@ -99,6 +131,7 @@ try{
   $_SERVER['REQUEST_METHOD']='GET';
   if(!str_contains($review_html,'name="review_token" value="'.$preview->review->token.'"')||!str_contains($review_html,'fixture/main.php')||!str_contains($review_html,'fixture.zip')||str_contains($review_html,'?review_token=')){throw new RuntimeException('Native review render identity/token failure');}
  }
+ if($mode==='malformed-confirm'){$bytes=corrupt_route_crc($bytes);}
  if($mode==='http-exception'){add_filter('pre_http_request',function(){throw new RuntimeException('Injected HTTP callback exception');},1);}
  if($mode==='fresh-filesystem'){$wp_filesystem=null;}
  if($mode==='bad-options'){add_filter('upgrader_package_options',function($options){$options['clear_destination']=true;return $options;});}
@@ -133,6 +166,12 @@ try{
   if(is_wp_error($result)||file_get_contents($target.'/main.php')!==$new||!isset($fixture_registry['registrations']['fixture/main.php'])||get_option($fixture_registry_option)!==$fixture_registry){throw new RuntimeException('Install/register failed: '.(is_wp_error($result)?$result->get_error_code():'state'));}
  }else{
   if(!is_wp_error($result)){throw new RuntimeException('Expected failure');}
+  if($mode==='malformed-confirm'&&($result->get_error_code()!=='github_updater_zip_content_crc'||$package_requests!==2||$extractions!==0)){throw new RuntimeException('Changed malformed payload was not rejected by raw content gate before extraction');}
+  $saved=get_option($fixture_registry_option);
+  if($mode==='uncertain-registration'){
+   if($saved!==array('schema_version'=>99)||$registry_write_attempts!==1){throw new RuntimeException('Uncertain fixture state did not remain unreadable/preserved');}
+  }elseif($saved!==$before_registry||$registry_write_attempts!==($mode==='registration-failure'?1:0)){throw new RuntimeException('Failed installation unexpectedly changed registrations');}
+
   if(in_array($mode,array('uncertain-registration','ownership-loss','post-tamper','partial-copy'),true)){if(!is_file($target.'/main.php')){throw new RuntimeException('Uncertain target removed');}}
   elseif(in_array($mode,array('foreign-target','replaced-target'),true)){if(file_get_contents($target.'/foreign')!=='preserve'){throw new RuntimeException('Foreign target changed');}}
   elseif(file_exists($target)){throw new RuntimeException('Owned safe failed install not cleaned: '.$result->get_error_code());}

@@ -1,6 +1,6 @@
 # Installation design
 
-This document records M5 design and remaining acceptance work. Repository URL inspection, escaped review, confirmed native installation/registration and a separate native activation link are implemented. Existing update gates remain unchanged. Isolated native administration tests pass; live public new-install, authenticated browser, real Multisite and minimum-runtime acceptance remain open. See [implemented administration](ARCHITECTURE.md#installation-administration).
+This document records the completed M5 design and broader verification gaps. Repository URL inspection, escaped review, confirmed native installation/registration and a separate native activation link are implemented. Existing update gates remain unchanged. Isolated native administration tests pass, and the user reports successful public URL installation, review, registration and separate activation in a browser. Negative acceptance now passes isolated native and offline tests. Broader browser, real Multisite and minimum-runtime checks remain open. See [implemented administration](ARCHITECTURE.md#installation-administration).
 
 ## Scope and user flow
 
@@ -84,7 +84,7 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
 | 6 | Separate activation and composed acceptance | Native activation choice, offline failures, disposable native single-site/Multisite installation |
 
-All M5 end-to-end installation acceptance criteria remain unchecked pending composed live-public/admin acceptance. Components for checkpoints1–5 and the separate activation offer are implemented; API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). The [administration adapter](ARCHITECTURE.md#installation-administration) now wires preview and [native installation](ARCHITECTURE.md#confirmed-native-new-install-session). Offline boundaries and isolated native copying/registration/redirect/notices/link rendering pass; authenticated browser, real Multisite, actual activation choice and live public new-install checks remain open.
+The positive M5 URL-installation, automatic-registration and explicit-activation acceptance criteria now have user-reported public browser evidence. Negative acceptance now passes the22-case native matrix and supporting offline gates. Components for checkpoints1–5 and the separate activation offer are implemented; API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). The [administration adapter](ARCHITECTURE.md#installation-administration) now wires preview and [native installation](ARCHITECTURE.md#confirmed-native-new-install-session). Offline boundaries and isolated native copying/registration/redirect/notices/link rendering pass; the user has since verified public installation and explicit activation through the browser; broader browser negative/accessibility interactions, real Multisite and minimum-runtime checks remain open.
 
 ## Documentation checkpoint
 
@@ -98,7 +98,7 @@ No separate `TECHNICAL.md` is needed initially. Preserve meaningful constraints 
 
 ## Native source references
 
-Reviewed [WordPress 6.6 Plugin_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-plugin-upgrader.php) for install options and [WP_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-upgrader.php) for extraction/copy/cleanup ordering. Native overwrite-disabled installation and source selection alone do not provide the earlier raw archive validation or registry transaction this design requires. Installed source inspection and existing component signatures inform the proposed reuse; minimum-version runtime and full M5 behavior remain unverified.
+Reviewed [WordPress 6.6 Plugin_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-plugin-upgrader.php) for install options and [WP_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-upgrader.php) for extraction/copy/cleanup ordering. Native overwrite-disabled installation and source selection alone do not provide the earlier raw archive validation or registry transaction this design requires. Installed source inspection and existing component signatures inform the proposed reuse; minimum-version runtime remains unverified; M5 acceptance is complete under the documented user-reported public browser and isolated native/offline scope.
 
 ## Implemented discovery boundary
 
@@ -111,3 +111,8 @@ See [the implemented component](ARCHITECTURE.md#new-install-package-discovery) f
 ## Implemented destination preflight boundary
 
 See [the implemented component](ARCHITECTURE.md#new-install-destination-preflight) for its API, constraints and verification boundary.
+
+
+## Acceptance checkpoint
+
+M5 is complete under the evidence boundaries in [Development](DEVELOPMENT.md#final-new-install-negative-acceptance). Public browser success is user-reported; duplicate, corrupt package and failure/registration acceptance combines real native isolated copying/options/locks with mocked HTTP and offline malicious ZIP/identity/runtime tests. M6 administration and real Multisite work is next. Completion does not certify broader runtimes, browser negative/accessibility interactions, crash recovery or the full release matrix.

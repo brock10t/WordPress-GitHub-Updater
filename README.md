@@ -52,7 +52,7 @@ A successful installation stays inactive. Use the separate **Activate plugin** l
 
 ## Current scope
 
-The installation flow passes isolated native tests; live public installation, authenticated browser use, real Multisite and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.
+Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, real Multisite and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.
 
 ## Documentation
 
