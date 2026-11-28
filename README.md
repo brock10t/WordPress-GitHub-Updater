@@ -410,6 +410,20 @@ Managed details show an escaped installed plugin name, the checked selected/curr
 
 `php tests/plugin-information.php` covers identity, escaped rendering, current/selected versions, cached retrieval, failed-check fallback prevention, deregistration and unrelated lookup preservation without downloads or option writes. Foundation checks cover administration-only registration. An isolated installed-core check used real public v1.0.0/v1.0.1 metadata and native `wp_plugin_update_row()`, `plugins_api()` and the full `install_plugin_information()` renderer. The row contained the correct version and update link; the modal rendered the GitHub releases link without a new-install action. Fixture cleanup and unchanged actual registry/activation/auto-update options passed. This verifies native server-rendered HTML, not browser interaction. Contract source: [WordPress 6.6 plugin information API](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/plugin-install.php).
 
+## Native automatic-update verification
+
+The integration harness runs against an explicitly supplied disposable **single-site** WordPress installation with a standard `wp-config.php`:
+
+```sh
+php tests/integration/native-automatic.php /absolute/path/to/disposable-wordpress all
+```
+
+It uses that installation's native core and database connection for read-only preference snapshots and advisory locks. Random temporary plugin/content directories and a shadow core confine replacements and maintenance files. Registry, activation and auto-update choices are process-local read fixtures; native update/scrape transients use memory and all HTTP is mocked. No real managed plugin is updated. Individual scenarios can replace `all`: `optout`, `disabled`, `vcs`, `filter-deny`, `inactive`, `active-success`, `active-fatal`, `loopback-error`, `install-failure`.
+
+All nine scenarios passed on WordPress 7.1.5 / PHP 8.5.4. Native opt-out/global disabling/VCS protection/policy denial prevented package downloads. Opted-in inactive and active updates installed exact fixture bytes. Active health checks ran core's real scrape-response parsing with mocked healthy/fatal/transport responses; fatal and loopback failures restored old bytes and reported core's rollback result. Post-install failure restored the old files through core's deferred backup handling. Maintenance mode, ZIP/staging/backup files and both advisory locks cleaned up, while activation/automatic-update choices and actual site options stayed unchanged. Both scopes remained owned at the native health check and after the automatic operation until shutdown.
+
+This covers `WP_Automatic_Updater::should_update()` and `update()` using generated native offers. It does not execute fixture plugin PHP, create a real fatal page, test browser toggle persistence, make real health-check loopbacks or run cron scheduling/email aggregation through `run()`. Real Multisite, minimum-version runtimes, non-direct filesystems and connection-loss/crash recovery remain outside this evidence. Eligibility and core health-check behavior were reviewed against [WordPress 6.6 automatic updater source](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-automatic-updater.php).
+
 ## Release and trust boundaries
 
 Future releases accept explicitly registered public repositories and uploaded WordPress-ready `plugin-slug.zip` assets. GitHub repository ownership is a trust decision: identity checks and HTTPS cannot establish that plugin code is safe. Package validation must precede any installable update integration. Private repositories and themes are deferred.
