@@ -5,7 +5,7 @@ Manage updates for explicitly registered WordPress plugins hosted in public GitH
 ## Requirements
 
 - WordPress 6.6+ and PHP 8.2+. ZIP validation requires 64-bit PHP; deflated ZIPs require streaming zlib functions.
-- Direct WordPress filesystem access for updates and a stable MySQL/MariaDB connection supporting advisory locks.
+- Direct WordPress filesystem access for installation and updates and a stable MySQL/MariaDB connection supporting advisory locks.
 - On Multisite, network activation and Network Admin management.
 
 No mandatory third-party dependencies or production Composer installation. Real Multisite, minimum-version runtimes and browser interactions still need broader release testing; see [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps).
@@ -44,9 +44,15 @@ Updates require a supported stable numeric release tag and an uploaded `installe
 
 Packages are checked again during upgrading. Existing foreign staging contents, unsafe paths, incompatible requirements or destination conflicts stop the update. FTP/SSH filesystem transports are not supported by the current replacement gate. If an operation reports uncertain completion or retained backups, inspect its outcome before retrying. Repository identity and HTTPS do not establish that plugin code is safe.
 
+## Install from GitHub
+
+Open **Plugins → Install from GitHub** (Network Admin on Multisite), enter a public repository URL and select **Inspect repository**. Review the discovered plugin, version and destination, then select **Install and register**. Reviews expire after 15 minutes; installation downloads and validates the package again. Existing directories are never overwritten.
+
+A successful installation stays inactive. Use the separate **Activate plugin** link when ready. Only install code you trust. If completion is uncertain, inspect the registry, Plugins screen and retained destination before retrying with a new review.
+
 ## Current scope
 
-Repository URL installation of a **new** plugin is still in development. Its read-only discovery and conflict-check components do not expose an installation or activation action. Private repositories, themes and updater self-updates are not configured/supported yet.
+The installation flow passes isolated native tests; live public installation, authenticated browser use, real Multisite and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.
 
 ## Documentation
 

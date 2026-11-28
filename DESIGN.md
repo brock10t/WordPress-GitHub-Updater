@@ -1,12 +1,12 @@
 # Installation design
 
-This document describes planned M5 behavior. Repository URL installation is **not implemented**. Existing registered-plugin updates remain governed by their current package and native-upgrader gates. Unhooked metadata selection and read-only ZIP package identity discovery are implemented; read-only destination preflight and unhooked review/native-install primitives are implemented; the administration workflow and separate activation offer remain planned.
+This document records M5 design and remaining acceptance work. Repository URL inspection, escaped review, confirmed native installation/registration and a separate native activation link are implemented. Existing update gates remain unchanged. Isolated native administration tests pass; live public new-install, authenticated browser, real Multisite and minimum-runtime acceptance remain open. See [implemented administration](ARCHITECTURE.md#installation-administration).
 
 ## Scope and user flow
 
 V1 accepts a public `https://github.com/owner/repository` URL. It installs one directory-based plugin from a stable published release with an uploaded ZIP, then registers its exact installed basename. Repository, ZIP directory and main PHP filename are separate identities. Source archives, private repositories, themes, monorepo packages and overwriting existing directories are outside this flow.
 
-The proposed administration flow is:
+The administration flow is:
 
 1. Submit a repository URL for inspection. Validate context, permissions, nonce and strict URL identity before network requests.
 2. Find the highest supported numeric stable release from a completed validated release scan. Identify one uploaded portable `slug.zip` candidate, validate its endpoints and download it within existing limits.
@@ -61,7 +61,7 @@ Before installation and again at mutation, reject:
 
 Retain the current initialized direct-filesystem, canonical-path and stable-primary-DB restrictions initially. Acquire the physical plugin-root lease first, then the registry lease, and hold both across protected validation, private staging, native copying, installed verification, registration and cleanup. Registry mutations must remain owned by `Registry`; do not save raw `Option_Storage` snapshots or recursively reacquire `Registry_Lock` through public `register()` while it is already held.
 
-A [Registry-owned completion scope](ARCHITECTURE.md#registry-owned-installation-completion-scope) now implements the coordination API, without native installation: authorize and acquire its lease, invoke the bounded installation callback, then call its existing private strict registration checks without another lock acquisition. The operation must account for verification/cleanup and uncertain storage outcomes before releasing scopes. The implemented callback API requires physical ownership and an expiring strict completion operation; the separate native session now implements copying/verification/conservative owned cleanup under that scope. Administration wiring is pending; this is not permission to bypass mutation ownership.
+A [Registry-owned completion scope](ARCHITECTURE.md#registry-owned-installation-completion-scope) now implements the coordination API, without native installation: authorize and acquire its lease, invoke the bounded installation callback, then call its existing private strict registration checks without another lock acquisition. The operation must account for verification/cleanup and uncertain storage outcomes before releasing scopes. The implemented callback API requires physical ownership and an expiring strict completion operation; the separate native session now implements copying/verification/conservative owned cleanup under that scope. Administration now uses that session; this is not permission to bypass mutation ownership.
 
 Native session approval must be separately bound to new-install phase, exact fresh upgrader instance, protected ZIP, private working/source paths and absent target. Use native install/copy with overwrite disabled; never grant an installed-update token to a new install. Existing upload/install routes do not protect raw extraction early enough for this purpose. Reuse staged payload fingerprints and recheck before native copying; verify the newly created tree and exact main-file discovery afterward without executing plugin PHP.
 
@@ -71,7 +71,7 @@ Filesystem copying and option persistence cannot be one atomic transaction. A no
 
 Before mutation, failure leaves no destination or registry record. After a partial copy or failed registration, cleanup may remove only the directory created by this operation, while ownership and original identity/content observations still justify doing so. Never recursively delete an unrelated or changed target. Registry readback must distinguish confirmed unsaved state from a save which succeeded before an error; do not delete files underneath a possibly valid saved registration.
 
-If ownership is lost, state cannot be established or cleanup fails, report incomplete/uncertain completion and retain diagnostic identity for inspection. Do not claim rollback, retry blindly, register partial code or activate anything. Routine cleanup/registration outcomes and connection-loss/interruption handling need explicit tests; cross-request recovery policy is still an implementation blocker before enabling installs.
+If ownership is lost, state cannot be established or cleanup fails, report incomplete/uncertain completion and retain diagnostic identity for inspection. Do not claim rollback, retry blindly, register partial code or activate anything. Routine cleanup/registration outcomes and connection-loss/interruption handling need explicit tests; cross-request recovery remains manual inspection of the registry, Plugins screen and retained target before a new review; no automatic crash recovery is promised.
 
 ## Implementation checkpoints
 
@@ -84,7 +84,7 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
 | 6 | Separate activation and composed acceptance | Native activation choice, offline failures, disposable native single-site/Multisite installation |
 
-All M5 end-to-end installation acceptance criteria remain unchecked. Read-only components for checkpoints 1–3 are implemented and unhooked; their API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). Preview/confirmation validation and [confirmed native installation](ARCHITECTURE.md#confirmed-native-new-install-session) are implemented as unhooked APIs. UI, HTTP actions, separate activation offer and end-to-end administration acceptance remain pending.
+All M5 end-to-end installation acceptance criteria remain unchecked pending composed live-public/admin acceptance. Components for checkpoints1–5 and the separate activation offer are implemented; API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). The [administration adapter](ARCHITECTURE.md#installation-administration) now wires preview and [native installation](ARCHITECTURE.md#confirmed-native-new-install-session). Offline boundaries and isolated native copying/registration/redirect/notices/link rendering pass; authenticated browser, real Multisite, actual activation choice and live public new-install checks remain open.
 
 ## Documentation checkpoint
 

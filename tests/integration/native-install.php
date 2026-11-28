@@ -11,7 +11,7 @@
  * @package TenTGitHubUpdater
  */
 $wordpress_root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
-$modes = array( 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
+$modes = array( 'admin', 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
 $scenario = $argv[2] ?? '';
 if ( false === $wordpress_root || ! is_file( $wordpress_root . '/wp-config.php' ) || ! is_file( $wordpress_root . '/wp-load.php' ) || ! in_array( $scenario, array_merge( $modes, array( 'all' ) ), true ) ) {
 	fwrite( STDERR, "Usage: php tests/integration/native-install.php /absolute/wordpress/root all|scenario\n" );
@@ -37,6 +37,7 @@ require_once ABSPATH.'wp-admin/includes/file.php';require_once ABSPATH.'wp-admin
 $root=dirname(__DIR__,2).'/';
 foreach(array('github/class-repository.php','registry/class-registration.php','registry/class-option-storage.php','registry/class-installed-plugins.php','registry/class-update-uri.php','registry/class-registry-lock.php','registry/class-registry.php','github/class-api-client.php','github/class-stable-releases.php','github/class-cached-releases.php','github/class-release-tag.php','github/class-version-comparison.php','github/class-release-asset.php','github/class-release-candidate.php','github/class-release-selector.php','github/class-check-state.php','github/class-release-check.php','packages/class-archive-manifest.php','packages/class-zip-inspector.php','packages/class-zip-contents.php','packages/class-plugin-headers.php','packages/class-packaged-plugin.php','packages/class-staged-files.php','packages/class-replacement-check.php','packages/class-asset-downloader.php','updates/class-upgrade-lock.php','updates/class-validated-handoff.php','updates/class-native-session.php','updates/class-upgrade-guard.php','updates/class-request-handoff.php','updates/class-native-router.php','updates/class-update-metadata.php','installation/class-release-discovery.php','installation/class-package-discovery.php','installation/class-destination-check.php','installation/class-review-record.php','installation/class-review-storage.php','installation/class-review-result.php','installation/class-review-service.php','installation/class-install-session.php')as$f){require_once $root.'includes/'.$f;}
 require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
+require_once $root.'includes/admin/class-install-page.php';
 $actual=array(get_option('active_plugins'),get_option('auto_update_plugins'),get_option('wordpress_github_updater_registry'));
 $record=new TenT\GitHubUpdater\Registry\Registration('fixture/main.php','owner','native-session-fixture');
 $fixture_registry=array('schema_version'=>1,'registrations'=>array());$fixture_registry_option='10t_gu_install_fixture_'.bin2hex(random_bytes(8));$registry_filter=fn()=>get_option($GLOBALS['fixture_registry_option'],$GLOBALS['fixture_registry']);add_filter('pre_option_wordpress_github_updater_registry',$registry_filter);
@@ -84,8 +85,19 @@ $fixture_registry_created=false;
 try{
  $fixture_registry_created=add_option($fixture_registry_option,$fixture_registry,'',false);if(!$fixture_registry_created){throw new RuntimeException('Fixture registry option collision');}
  $review_service=new TenT\GitHubUpdater\Installation\Review_Service();
- $preview=$review_service->preview($record->repository_url,wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::PREVIEW_NONCE));
+ $page=new TenT\GitHubUpdater\Admin\Install_Page();
+ $preview_post=array('_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::PREVIEW_NONCE),'repository_url'=>$record->repository_url);
+ if($mode==='admin'){
+  $_SERVER['REQUEST_METHOD']='POST';$_POST=$preview_post;$page->inspect_request();
+  $preview=(new ReflectionProperty($page,'preview'))->getValue($page);
+ }else{$preview=$review_service->preview($record->repository_url,$preview_post['_wpnonce']);}
  if(is_wp_error($preview)){throw new RuntimeException('Preview: '.$preview->get_error_code());}
+ if($mode==='admin'){
+  require_once ABSPATH.'wp-admin/includes/template.php';
+  ob_start();$page->render();$review_html=ob_get_clean();
+  $_SERVER['REQUEST_METHOD']='GET';
+  if(!str_contains($review_html,'name="review_token" value="'.$preview->review->token.'"')||!str_contains($review_html,'fixture/main.php')||!str_contains($review_html,'fixture.zip')||str_contains($review_html,'?review_token=')){throw new RuntimeException('Native review render identity/token failure');}
+ }
  if($mode==='http-exception'){add_filter('pre_http_request',function(){throw new RuntimeException('Injected HTTP callback exception');},1);}
  if($mode==='fresh-filesystem'){$wp_filesystem=null;}
  if($mode==='bad-options'){add_filter('upgrader_package_options',function($options){$options['clear_destination']=true;return $options;});}
@@ -100,10 +112,23 @@ try{
  if($mode==='tamper'){add_filter('upgrader_source_selection',function($source,$working){file_put_contents(rtrim($source,'/').'/main.php','changed');return $source;},999,2);}
  if($mode==='foreign-target'){mkdir(WP_PLUGIN_DIR.'/fixture');file_put_contents(WP_PLUGIN_DIR.'/fixture/foreign','preserve');}
  if($mode==='ownership-loss'){add_filter('upgrader_post_install',function($value){global $wpdb;$name='10t-gu-upgrade:'.substr(hash('sha256',realpath(WP_PLUGIN_DIR)),0,48);$wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$name));return $value;},99);}
+ if($mode==='admin'){
+  // Trap redirect after the actual handler finishes; no handler exit or HTTP headers needed in CLI.
+  $_SERVER['REQUEST_METHOD']='POST';$_POST=array('review_token'=>$preview->review->token,'_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::confirmation_action($preview->review->token)),'basename'=>'foreign/main.php','package'=>'https://evil.test/untrusted.zip');
+  $redirect_filter=function($url,$status){$GLOBALS['admin_redirect']=array($url,$status);throw new RuntimeException('fixture_redirect');};add_filter('wp_redirect',$redirect_filter,10,2);
+  try{$page->handle_install();}catch(RuntimeException $exception){if($exception->getMessage()!=='fixture_redirect'){throw $exception;}}finally{remove_filter('wp_redirect',$redirect_filter,10);}
+  if(($admin_redirect??null)!==array(admin_url('plugins.php?page='.TenT\GitHubUpdater\Admin\Install_Page::SLUG),303)){throw new RuntimeException('Native handler fixed redirect failed');}
+  $_SERVER['REQUEST_METHOD']='GET';$page=new TenT\GitHubUpdater\Admin\Install_Page();
+  ob_start();$page->render();$success_html=ob_get_clean();
+  if(!str_contains($success_html,'notice-success')||!str_contains(html_entity_decode($success_html,ENT_QUOTES),'action=activate&plugin=fixture%2Fmain.php')||!str_contains($success_html,'_wpnonce=')){throw new RuntimeException('Native success notice/activation link missing');}
+  ob_start();$page->render();$again_html=ob_get_clean();if(str_contains($again_html,'notice-success')){throw new RuntimeException('Native success notice replayed');}
+  $result=(new TenT\GitHubUpdater\Registry\Registry())->get('fixture/main.php');
+ }else{
  $result=(new TenT\GitHubUpdater\Installation\Install_Session())->run($preview->review->token,wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::confirmation_action($preview->review->token)),new Automatic_Upgrader_Skin());
+ }
  $target=WP_PLUGIN_DIR.'/fixture';
  wp_cache_delete($fixture_registry_option,'options');wp_cache_delete('alloptions','options');
- if(in_array($mode,array('success','replay','fresh-filesystem'),true)){
+ if(in_array($mode,array('admin','success','replay','fresh-filesystem'),true)){
   if(is_wp_error($result)||file_get_contents($target.'/main.php')!==$new||!isset($fixture_registry['registrations']['fixture/main.php'])||get_option($fixture_registry_option)!==$fixture_registry){throw new RuntimeException('Install/register failed: '.(is_wp_error($result)?$result->get_error_code():'state'));}
  }else{
   if(!is_wp_error($result)){throw new RuntimeException('Expected failure');}

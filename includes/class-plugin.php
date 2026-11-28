@@ -52,5 +52,8 @@ final class Plugin {
 		require_once __DIR__ . '/admin/class-registry-page.php';
 		$page = new Admin\Registry_Page();
 		$page->register_hooks();
+		require_once __DIR__ . '/admin/class-install-page.php';
+		$installer = new Admin\Install_Page();
+		$installer->register_hooks();
 	}
 }
