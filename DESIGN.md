@@ -84,17 +84,17 @@ If ownership is lost, state cannot be established or cleanup fails, report incom
 | 5 | Native installation and registry-owned completion | Absent-target binding, staged/installed hashes, registration failure/uncertainty and owned cleanup |
 | 6 | Separate activation and composed acceptance | Native activation choice, offline failures, disposable native single-site/Multisite installation |
 
-All M5 installation acceptance criteria remain unchecked. The metadata-only `Release_Discovery` component now implements checkpoint 1 and remains unhooked. No package discovery, preview/confirmation, installation or HTTP action is implemented.
+All M5 end-to-end installation acceptance criteria remain unchecked. Read-only components for checkpoints 1–3 are implemented and unhooked; their API contracts live in [Architecture](ARCHITECTURE.md#new-install-release-discovery). Preview/confirmation, coordinated installation and HTTP actions remain unimplemented.
 
 ## Documentation checkpoint
 
-Keep README focused on purpose, requirements, supported behavior, setup and usage. Split the accumulated internals at the M5 design/preview checkpoint, before the new installation workflow adds substantial user documentation:
+Keep README focused on purpose, requirements, supported behavior, setup and usage. The M5 design/preview documentation split is complete. Keep this ownership when extending documentation:
 
 - `ARCHITECTURE.md`: implemented components, runtime hooks, data ownership, coordination and security boundaries.
 - `DEVELOPMENT.md`: test commands, fixtures, evidence limits, contribution and release packaging workflow.
 - `DESIGN.md`: planned behavior and decisions still awaiting implementation, clearly separate from shipped architecture.
 
-No separate `TECHNICAL.md` is needed initially. Preserve meaningful constraints and local-only planning exclusions when moving existing content; fix links and avoid copying local ROADMAP/AGENTS history into public docs. This file starts the planned-design destination; migration of existing README content is scheduled, not completed here.
+No separate `TECHNICAL.md` is needed initially. Preserve meaningful constraints and local-only planning exclusions when moving existing content; fix links and avoid copying local ROADMAP/AGENTS history into public docs. This file starts the planned-design destination; existing README content has now moved into the linked architecture and development documents.
 
 ## Native source references
 
@@ -102,30 +102,12 @@ Reviewed [WordPress 6.6 Plugin_Upgrader](https://raw.githubusercontent.com/WordP
 
 ## Implemented discovery boundary
 
-`Release_Discovery` returns an immutable metadata pointer (canonical repository, selected release ID/tag/version, `Release_Asset`) or a fixed diagnostic. It performs no HTTP/cache/discovery/options/filesystem work; callers must retrieve a completed public scan first. It never invents an installed version or a main-file basename. A real0.0 release is eligible metadata. Empty scan is an explicit no-releases error, not an up-to-date state.
-
-New-install ZIP names require exact lowercase `.zip`, a 1–100-byte ASCII root starting alphanumeric and continuing with letters/digits/dots/underscores/hyphens, no trailing dot or Windows device alias. Preserve case and never repair input. Plausible malformed ZIP names (including uppercase suffix/trailing whitespace) block discovery rather than being silently ignored. Selected declared size is at most50MiB. All listed assets require well-formed uploaded identity/endpoints, including supporting assets; duplicate IDs/names block selection. These stricter new-install discovery rules do not alter existing registered asset selection. Filename root is only an expectation for future archive inspection.
-
-Run `php tests/install-release-discovery.php` plus release-asset/selection and composed metadata regressions after discovery changes. No real ZIP safety, extraction, installation, runtime compatibility, confirmation or new public-native evidence follows from this pure selector.
-
+See [the implemented component](ARCHITECTURE.md#new-install-release-discovery) for its API, constraints and verification boundary.
 
 ## Implemented package discovery boundary
 
-`Installation\Package_Discovery::check($protected_local_zip, $release_discovery)` validates and discovers the exact basename without extracting or executing code. It returns an immutable result containing an immutable `Registration` identity and raw headers, or `WP_Error`. The result is not a saved registration, destination-conflict check or install permit. Callers must use the bounded downloader and retain the same protected stable bytes through all checks; metadata asset size/authenticated retrieval and later confirmation/staging ownership remain separate gates.
-
-`Archive_Manifest::check_root`, `Zip_Inspector::with_root_entries` and `Zip_Contents::discovery_prefixes` share the existing strict raw-record/path/type/resource and actual payload validation internals. They omit only the not-yet-known main-file assertion. Public known-identity methods retain their `Registration` signatures and exact nonempty main-file requirement. Prefixes are returned only after all payloads, including non-PHP files, pass CRC/size/stream limits. The root comes from the selected ZIP filename and must match every entry exactly.
-
-Exactly one root PHP file must declare a nonempty Plugin Name in the first8KiB. Hidden root PHP files are inspected conservatively for ambiguity but cannot be the discovered main: native `get_plugins()` skips dotfiles. Nested PHP names never establish the root entry point. Discovery then constructs the exact basename identity and runs the full `Packaged_Plugin` checks in a second bounded pass, including selected version, matching required Update URI, runtime requirements and dependency rejection. Each pass retains its existing limits/deadline (up to30seconds per payload pass); no persistent ZIP path or reusable approval is returned. Raw names/header values must be escaped in future views.
-
-`php tests/install-package-discovery.php` tests real stored/deflated ZIPs, arbitrary visible main names, missing/ambiguous/hidden entry points, non-main CRC corruption, wrong/unsafe paths/types/collisions,64-prefix/8KiB bounds and existing identity/runtime gates. The full standalone suite plus native mixed-source and active-fatal rollback regressions passed after sharing internals. A read-only native public v1.0.1 download discovered the exact test-plugin basename, passed runtime checks and cleaned its temp without changing installed code/preferences. Minimum runtimes and real Multisite remain unverified; no new-plugin installation acceptance follows from discovery alone.
-
+See [the implemented component](ARCHITECTURE.md#new-install-package-discovery) for its API, constraints and verification boundary.
 
 ## Implemented destination preflight boundary
 
-`Registry::check_new_registration($identity)` reads current storage, including orphan records, and reuses the existing repository/basename/directory conflict policy. It rejects reserved updater identity and exact existing records without installed-plugin prerequisites or mutation. It is availability information only; its caller owns fresh discovery, filesystem checks and later coordinated registration.
-
-`Installation\Destination_Check::check($discovered_registration)` composes that availability check with fresh native installed-plugin keys and bounded local destination inspection. It refreshes plugin discovery without clearing native update offers, rejects any matching installed basename/directory regardless of registration or activation, and requires initialized direct WordPress filesystem access. The canonical, nonlinked plugin root must be writable and inspectable. At most5000 root entries are enumerated without following child links; any exact/case alias of the proposed slug rejects, including files, empty directories and dangling links. Root identity is checked again and the target's absence rechecked after listing.
-
-No files/options/activation preferences are written and no target is reserved. Races outside cooperative ownership remain possible; repeat every gate under physical/registry leases immediately before an overwrite-disabled native installation. This component does not approve arbitrary `Registration` objects as safe packages; the future install flow must obtain identity through validated package discovery first.
-
-`php tests/install-destination.php` covers real temporary filesystem conflicts/limits and registry/network-storage doubles. The full standalone suite passes. Native read-only inspection verified actual registry rejection and fail-closed root writability: the CLI user cannot write the real plugins root, even with a process-local direct filesystem instance. No permissions/configuration were changed; successful web-runtime installation and real Multisite remain unverified.
+See [the implemented component](ARCHITECTURE.md#new-install-destination-preflight) for its API, constraints and verification boundary.

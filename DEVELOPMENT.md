@@ -1,0 +1,191 @@
+# Development
+
+Contributor workflow, tests, verification limits and release packaging. See [README](README.md) for usage, [Architecture](ARCHITECTURE.md) for implemented internals and [Design](DESIGN.md) for planned installation behavior.
+
+## Verification status and release gaps
+
+| Area | Recorded evidence | Still required |
+| --- | --- | --- |
+| Recognition and safeguards | Native single-site activation on WordPress 7.1.5 / PHP 8.5.4; earlier real PHP 8.1.34 with WordPress doubles and process-local native activation version override | Actual WordPress 6.6 / PHP 8.2 and full unsupported-runtime matrix |
+| Registry administration | Native single-site handlers, rendering, nonce/redirect/persistence checks; user-reported manual control verification | Real Multisite shared-registry/database behavior and broader browser/accessibility checks |
+| Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
+| Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
+| Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
+| Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
+| New installation | Pure release discovery, real ZIP identity discovery, read-only destination conflicts; public ZIP inspected without extraction | Preview/confirmation, coordinated native install/registration, optional activation and composed failure recovery |
+
+The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. Web-runtime filesystem behavior remains unverified.
+
+Existing integration results assume a stable primary database and cooperative writers. They do not prove crash-safe atomicity, failover recovery or correctness against privileged uncoordinated PHP. The shared-registry Multisite acceptance criterion remains unverified. Do not treat simulated network storage or source review as real Multisite/minimum-version execution.
+
+## Contribution workflow
+
+Use explicit requires, the `TenT\GitHubUpdater` namespace, WordPress-style filenames and readable components. Production must not require Composer. Keep changes scoped and run tests appropriate to the component; use the existing fixture environments for offline logic and mock HTTP failures. Integration harnesses require explicit disposable single-site roots and should run sequentially because registry locks intentionally coordinate participating processes.
+
+When reporting verification, distinguish offline doubles, native APIs with mocked responses, public HTTP, server rendering and actual browser/runtime testing. Record limitations and partial/uncertain filesystem outcomes. Do not commit or push without the maintainer's instruction.
+
+Local planning documents must remain untracked and excluded through `.git/info/exclude`, rather than committed `.gitignore` rules. Verify with `git ls-files -- ROADMAP.md AGENTS.md` (no output expected) and `git check-ignore ROADMAP.md AGENTS.md`. Do not include those local files or Git metadata in release ZIPs. Public documentation belongs in the four linked Markdown files; avoid duplicating changing status across them.
+
+## Manual registry checks
+
+Manual browser checks: register a test directory-based plugin using its actual public repository; try unchecked/checked pending registration, an invalid URL and conflicting header; refresh after submission; remove only its registration and verify the plugin remains installed/active as before. On a disposable Multisite installation, repeat from Network Admin and confirm site-admin/unauthorized attempts fail and a second site sees the same network registry. The user reported verifying the single-site registration controls; detailed browser/runtime attributes were not recorded. Real Multisite shared-registry checks remain pending; the native single-site integration verified menus, handlers, nonce checks, redirects, rendering, cross-request persistence and cleanup programmatically.
+
+## Development checks
+
+Run from the plugin directory:
+
+```sh
+php -l wordpress-github-updater.php
+php -l includes/class-environment.php
+php -l includes/class-plugin.php
+php tests/foundation.php
+php tests/registration.php
+php tests/option-storage.php
+php tests/installed-plugins.php
+php tests/repository.php
+php tests/update-uri.php
+php tests/registry.php
+php tests/registry-lock.php
+php tests/admin.php
+php tests/api-client.php
+php tests/api-resilience.php
+php tests/api-response-matrix.php
+php tests/release-selection.php
+php tests/archive-manifest.php
+php tests/zip-inspector.php
+php tests/zip-contents.php
+php tests/packaged-plugin.php
+php tests/replacement-check.php
+php tests/upgrade-guard.php
+php tests/validated-handoff.php
+php tests/native-session.php
+php tests/staged-files.php
+php tests/asset-downloader.php
+php tests/check-state.php
+php tests/stable-releases.php
+php tests/release-tag.php
+php tests/version-comparison.php
+php tests/release-asset.php
+php tests/cached-releases.php
+php tests/native-router.php
+php tests/update-metadata.php
+php tests/plugin-information.php
+php tests/install-release-discovery.php
+php tests/install-package-discovery.php
+php tests/install-destination.php
+php tests/unsupported-environment.php wordpress
+git diff --check
+```
+
+The offline API matrix runs real components together with deterministic HTTP, transient, clock and database doubles. It sends no network requests and does not boot WordPress:
+
+| Boundary | Coverage |
+| --- | --- |
+| HTTP transport and response parsing | `api-client.php`, `api-resilience.php`: fixed endpoints, request bounds, JSON/media/root/size errors, status and retry-hint handling |
+| Complete release retrieval | `stable-releases.php`: flags, dates, IDs, short pages, duplicates, ordering and scan limit |
+| Cache and coordination | `cached-releases.php`: success/error lifetimes, bypass/invalidation, cooldown preservation, corruption, lock failures and scope isolation |
+| Downstream metadata gates | `release-tag.php`, `version-comparison.php`, `release-asset.php`, `update-uri.php`: version/header/ZIP identity validation |
+| Safe presentation | `check-state.php`: known/unknown errors, fixed guidance, retry hints and explicit healthy outcomes |
+| Cross-component regressions | `api-response-matrix.php`: 44 staged failures through retrieval/cache/presentation, identity and pagination failures, warm-cache downstream rejection, forced-refresh failure and recovery |
+
+The response matrix invokes downstream validators directly; `release-selection.php` separately exercises the production selector and composed checker through real retrieval/cache logic with offline doubles. Neither test establishes ZIP safety or installability.
+
+The foundation checks use WordPress function doubles and separate PHP processes to exercise loading, activation guards and notices. They do not establish real WordPress activation or old-PHP runtime compatibility. Use WordPress Coding Standards when development tooling is available; no standards runner is bundled yet.
+
+The unsupported-environment checks fail on PHP warnings and verify early return, activation rejection, escaped diagnostics and permission checks in both admin contexts. The `wordpress` scenario injects WordPress 6.5.9. Run `tests/unsupported-environment.php php` and `tests/unsupported-environment.php both` with a real PHP interpreter below 8.2 to exercise the PHP gate; these scenarios refuse to run on supported PHP. For example:
+
+```sh
+php8.1 tests/unsupported-environment.php php
+php8.1 tests/unsupported-environment.php both
+```
+
+These isolated checks do not boot an older WordPress installation. Never downgrade the active site's PHP or WordPress files to perform compatibility checks.
+
+In disposable WordPress environments, verify:
+
+1. On WordPress 6.6 with PHP 8.2 and on current supported versions, confirm the Plugins screen recognizes the name, version and requirements; activate and reload the administration and front end without errors.
+2. On an unsupported WordPress/PHP version, confirm native activation rejection. For an already-active plugin after an environment downgrade, confirm a useful diagnostic for authorized administrators and no coordinator loading or fatal error.
+3. On Multisite, confirm network-only activation, successful Network Admin activation, and rejection of programmatic site-only activation. An incorrectly site-active copy must not initialize the coordinator.
+4. Confirm registry page rendering/registration do not themselves fetch GitHub or perform updates, and that plugin initialization and a read-only page view do not create registry records. Test admin registration/removal separately with fixture cleanup.
+
+Offline logic tests cover repository normalization, versions, releases, registry validation and package identity with mocked HTTP. Installation, replacement, rollback and self-updates require disposable single-site and Multisite integration environments. Never test destructive update behavior on production.
+
+## Native automatic-update verification
+
+The integration harness runs against an explicitly supplied disposable **single-site** WordPress installation with a standard `wp-config.php`:
+
+```sh
+php tests/integration/native-automatic.php /absolute/path/to/disposable-wordpress all
+```
+
+It uses that installation's native core and database connection for read-only preference snapshots and advisory locks. Random temporary plugin/content directories and a shadow core confine replacements and maintenance files. Registry, activation and auto-update choices are process-local read fixtures; native update/scrape transients use memory and all HTTP is mocked. No real managed plugin is updated. Individual scenarios can replace `all`: `optout`, `disabled`, `vcs`, `filter-deny`, `inactive`, `active-success`, `active-fatal`, `loopback-error`, `install-failure`.
+
+All nine scenarios passed on WordPress 7.1.5 / PHP 8.5.4. Native opt-out/global disabling/VCS protection/policy denial prevented package downloads. Opted-in inactive and active updates installed exact fixture bytes. Active health checks ran core's real scrape-response parsing with mocked healthy/fatal/transport responses; fatal and loopback failures restored old bytes and reported core's rollback result. Post-install failure restored the old files through core's deferred backup handling. Maintenance mode, ZIP/staging/backup files and both advisory locks cleaned up, while activation/automatic-update choices and actual site options stayed unchanged. Both scopes remained owned at the native health check and after the automatic operation until shutdown.
+
+This covers `WP_Automatic_Updater::should_update()` and `update()` using generated native offers. It does not execute fixture plugin PHP, create a real fatal page, test browser toggle persistence, make real health-check loopbacks or run cron scheduling/email aggregation through `run()`. Real Multisite, minimum-version runtimes, non-direct filesystems and connection-loss/crash recovery remain outside this evidence. Eligibility and core health-check behavior were reviewed against [WordPress 6.6 automatic updater source](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-automatic-updater.php).
+
+## Mixed-source native bulk verification
+
+```sh
+php tests/integration/native-bulk.php /absolute/path/to/disposable-wordpress all
+```
+
+This opt-in single-site harness uses the same temporary content/shadow-core isolation, standard-config requirement, native database connection and process-local preferences/transients as the automatic harness. All HTTP is mocked; actual installed plugins and site registry/activation choices stay unchanged. Ten scenarios cover managed-first/unrelated-first batches, managed download/invalid-ZIP/post-install failures, unrelated download/post-install failures, an unrelated update between two managed updates, another updater using `update_plugins_github.com`, and an unrelated-only batch.
+
+All ten passed on WordPress 7.1.5 / PHP 8.5.4. Native `wp_update_plugins()` composed offers and `Plugin_Upgrader::bulk_upgrade()` preserved per-basename results and batch order. Exact download order/source and resulting files matched expectations, including restoration of failed installs without corrupting successful items. Unregistered plugins kept their normal native download path, including responses supplied by another updater sharing the GitHub hostname hook. Cooperative scopes stayed owned through the managed batch; native shutdown restoration/backup deletion and staging/temp/maintenance/lock cleanup passed. Browser bulk UI, Multisite, minimum versions, custom filesystems and uncooperative writers remain separate release coverage. No production code changes were needed.
+
+## Release packaging
+
+Release ZIPs must contain the `wordpress-github-updater/` root directory and runtime files. Omit Git metadata, development tests and local planning documents (`ROADMAP.md` and `AGENTS.md`). Those planning documents are locally excluded from Git and must never be committed. No release packaging automation exists yet.
+
+## Component verification notes
+
+These notes describe scoped checks, including historical incremental checks. Later automatic/bulk evidence above extends earlier manual-only coverage; real Multisite/minimum-runtime/browser coverage is not implied.
+
+### HTTP failures, timeouts and rate limits
+
+All failure scenarios are tested with mocked responses; tests do not deliberately exhaust GitHub limits or require a new managed-plugin version. Safe error-state presentation and native metadata composition have separate component regressions.
+
+### ZIP record inspection
+
+`php tests/zip-inspector.php` uses actual temporary ZIP bytes, independently written Python ZIP vectors, hostile record mutations, truncation at every byte of a small archive, descriptors, overlap checks, path/type/extra-field failures and an oversized sparse file. Fixture creation uses test-only zlib; Python is not needed to run the embedded vectors. Temporary files are cleaned up. No archive is extracted.
+
+### ZIP payload integrity
+
+`php tests/zip-contents.php` covers real ZIP payload corruption, CRC and size mismatches, truncated/extra/concatenated deflate data, stored/deflated and descriptor cases, empty files/directories, an actual file-size overflow, exact size boundaries, deadlines, missing-zlib behavior and stream/error-handler cleanup. A subprocess validates 100 MiB of expanded content with PHP `memory_limit=16M`. No archive is extracted. The optional `plugin_prefixes()` API retains only the first 8 KiB of up to 64 top-level PHP files and returns them only after every payload passes; ordinary `check()` still returns only an integrity result. `Packaged_Plugin` consumes these prefixes. The read-only `Replacement_Check` preflight adds destination/activation-requirement checks; coordinated native upgrades enforce these gates before replacement; the downloader callback retains cleanup ownership throughout validation.
+
+### Scoped validated handoff (not native approval)
+
+`php tests/validated-handoff.php` covers fresh selection, real ZIP/preflight checks with HTTP/DB doubles, nested mutation denial, tampering/installed changes, expired callbacks, legacy single-lock behavior, connection ownership loss, strict candidate identity and cleanup on return/error/exception. Simulated network scopes share the physical lock; this is not real Multisite coverage. Native DB verification used a synthetic package and mocked HTTP, confirmed independent-connection contention for both scopes and checked temporary/cache cleanup plus unchanged plugin/options.
+
+### Staged-file verification
+
+`php tests/staged-files.php` uses disposable real trees for exact binary/empty/multi-chunk contents, changed/missing/extra/case/type/link/permission failures, explicit/implicit directories, invalid ZIP inputs, expanded-node bounds and timeout checks. Native verification extracted a synthetic ZIP with WordPress `unzip_file()` into `/tmp`, matched its payload hashes, rejected subsequent tampering and cleaned up. No installed plugin was extracted over or replaced. Native extraction behavior was reviewed against [WordPress 6.6 file APIs](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/file.php).
+
+### Explicit native update sessions
+
+`php tests/native-session.php` uses native-method doubles and real temporary trees to test protocol binding, installed/tampered data, destination changes, failure/exception restoration, retained backups on restoration failure, cleanup failure and lost ownership. A separate installed-WordPress check executed actual native replacement and failure rollback only in an isolated `/tmp` plugin/content tree, using synthetic HTTP and process-local registry/activation read fixtures. No real managed plugin was replaced, and the separate public test repository subsequently published v1.0.1; public upgrading evidence is recorded below. Hook order and native backup APIs were reviewed against [WordPress 6.6 WP_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-wp-upgrader.php) and [Plugin_Upgrader](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/class-plugin-upgrader.php).
+
+### Native update metadata and standard routes
+
+Run `php tests/update-metadata.php`, `php tests/native-router.php` and foundation/selection/handoff/session regressions after integration changes. Installed-core checks composed a real `wp_update_plugins()` offer, preserved an unrelated source, then upgraded a disposable fixture through manual and opted-in inactive automatic native APIs using synthetic HTTP. Actual site registry/activation/auto-update options remained unchanged. A subsequent native check seeded the actual public v1.0.0 release in an isolated copy, then installed the actual public v1.0.1 through the generated offer and production gates. Every installed file SHA256 matched the downloaded ZIP, native follow-up reported no newer release, and backup/temp cleanup and activation/auto-update choice preservation passed. GitHub HTTP was live; only the unrelated WordPress.org update response was mocked. The actual test installation was already1.0.1 and was left unchanged. Browser interactions, real HTTP active-plugin health checks, Multisite and minimum-version runtimes remain unverified; mocked-loopback automatic and mixed-source native bulk scenarios passed as described above. CLI filesystem selection on the actual installation returned FTP; replacement currently requires direct filesystem access, and web runtime selection remains unverified.
+
+### Native version details
+
+`php tests/plugin-information.php` covers identity, escaped rendering, current/selected versions, cached retrieval, failed-check fallback prevention, deregistration and unrelated lookup preservation without downloads or option writes. Foundation checks cover administration-only registration. An isolated installed-core check used real public v1.0.0/v1.0.1 metadata and native `wp_plugin_update_row()`, `plugins_api()` and the full `install_plugin_information()` renderer. The row contained the correct version and update link; the modal rendered the GitHub releases link without a new-install action. Fixture cleanup and unchanged actual registry/activation/auto-update options passed. This verifies native server-rendered HTML, not browser interaction. Contract source: [WordPress 6.6 plugin information API](https://raw.githubusercontent.com/WordPress/WordPress/6.6/wp-admin/includes/plugin-install.php).
+
+## Public test repository provenance
+
+The user supplied [wordpress-schedule-post-updates](https://github.com/brock10t/wordpress-schedule-post-updates) as a public test plugin. An initial read-only native WordPress HTTP check observed `v1.0.0` and an uploaded `wordpress-schedule-post-updates.zip` on 2026-11-22. Later package-stage checks downloaded this baseline temporarily and verified ZIP structure, expanded sizes and CRCs without extraction or installation; a later packaged-header check also passed identity, release-version, repository and declared PHP/WordPress requirement gates on the current native runtime. Those early checks did not extract or install. Later public upgrading is documented in the native metadata verification notes above. This repository is unrelated to the updater's still-unconfigured built-in self-update source. Automated transport tests use mocked responses and do not depend on this live release remaining unchanged.
+
+### New-install package discovery
+
+`php tests/install-package-discovery.php` tests real stored/deflated ZIPs, arbitrary visible main names, missing/ambiguous/hidden entry points, non-main CRC corruption, wrong/unsafe paths/types/collisions,64-prefix/8KiB bounds and existing identity/runtime gates. The full standalone suite plus native mixed-source and active-fatal rollback regressions passed after sharing internals. A read-only native public v1.0.1 download discovered the exact test-plugin basename, passed runtime checks and cleaned its temp without changing installed code/preferences. Minimum runtimes and real Multisite remain unverified; no new-plugin installation acceptance follows from discovery alone.
+
+### New-install destination preflight
+
+`php tests/install-destination.php` covers real temporary filesystem conflicts/limits and registry/network-storage doubles. The full standalone suite passes. Native read-only inspection verified actual registry rejection and fail-closed root writability: the CLI user cannot write the real plugins root, even with a process-local direct filesystem instance. No permissions/configuration were changed; successful web-runtime installation and real Multisite remain unverified.
+
+### Initial asset metadata check
+
+A native metadata-only check identified the existing test release's `wordpress-schedule-post-updates.zip` (declared 10,987 bytes) using an explicit in-memory test registration. It did not infer or register an installed main-file basename, download the archive, or validate its contents. That was an early metadata-only check; the public repository and actual local test installation subsequently reached v1.0.1, and isolated public upgrading is verified above. No local downgrade is required.
