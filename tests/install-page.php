@@ -28,6 +28,11 @@ function page_error( $result, $suffix ): void { service_error( $result, 'github_
 try {
  service_reset(); $page = new Install_Page(); $page_hooks = array(); $page->register_hooks(); $page->add_menu();
  assert_zip( isset( $page_hooks['admin_menu'], $page_hooks['admin_post_10t_gu_install'] ) && isset( $page_hooks['load-plugins_page_' . Install_Page::SLUG] ) && count( $page_hooks ) === 3 && $page_menu[2] === 'install_plugins', 'Authenticated single-site hooks and install capability menu' );
+ $safe_error = new ReflectionMethod( $page, 'safe_error' );
+ foreach ( array( 'github_updater_install_no_releases' => 'No stable published release', 'github_updater_install_check_filesystem' => 'direct WordPress filesystem', 'github_updater_install_destination_root' => 'writable, canonical' ) as $code => $copy ) {
+  $message = $safe_error->invoke( $page, new WP_Error( $code, '<script>remote secret</script>', array( 'secret' => 'private' ) ), 'inspect' );
+  assert_zip( str_contains( $message, $copy ) && ! str_contains( $message, 'secret' ) && ! str_contains( $message, '<script>' ), 'Actionable fixed error copy: ' . $code );
+ }
  $post = array( '_wpnonce' => $preview_nonce, 'repository_url' => $url );
  $service_admin = false; page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $service_admin = true;
  $handoff_permissions['update_plugins'] = false; page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $handoff_permissions = array();

@@ -32,7 +32,8 @@ final class Review_Service {
 		if ( $repository instanceof WP_Error ) {
 			return $repository;
 		}
-		return $this->inspect( $repository, false, null, function ( $release, $package, $hash ) use ( $nonce ) {
+		// Explicit user inspection refreshes metadata, while honoring server cooldowns.
+		return $this->inspect( $repository, true, null, function ( $release, $package, $hash ) use ( $nonce ) {
 			$allowed = $this->authorize( $nonce, self::PREVIEW_NONCE );
 			if ( $allowed instanceof WP_Error ) {
 				return $allowed;
@@ -95,6 +96,10 @@ final class Review_Service {
 			if ( $package instanceof WP_Error ) {
 				return $package;
 			}
+			$filesystem = $this->initialize_filesystem();
+			if ( $filesystem instanceof WP_Error ) {
+				return $filesystem;
+			}
 			$available = $this->destination->check( $package->registration );
 			if ( $available instanceof WP_Error ) {
 				return $available;
@@ -109,6 +114,22 @@ final class Review_Service {
 			return $consume( $release, $package, $after );
 		} );
 		return $result instanceof Review_Result && ! $result->review->is_current() ? $this->error( 'expired' ) : $result;
+	}
+
+	/** Initialize in this inspection request; never prompt for FTP/SSH credentials. */
+	private function initialize_filesystem(): true|WP_Error {
+		global $wp_filesystem;
+		if ( $wp_filesystem instanceof \WP_Filesystem_Direct && ( $wp_filesystem->method ?? null ) === 'direct' ) {
+			return true;
+		}
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		if ( 'direct' !== get_filesystem_method( array(), WP_PLUGIN_DIR ) || ! WP_Filesystem( false, WP_PLUGIN_DIR )
+			|| ! ( $wp_filesystem instanceof \WP_Filesystem_Direct ) || ( $wp_filesystem->method ?? null ) !== 'direct' ) {
+			return $this->error( 'filesystem' );
+		}
+		return true;
 	}
 
 	private function same_selection( Review_Record $record, Release_Discovery $release ): bool {

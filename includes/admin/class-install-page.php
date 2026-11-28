@@ -191,6 +191,18 @@ final class Install_Page {
 	}
 
 	private function safe_error( WP_Error $error, string $operation ): string {
+		// Fixed local copy only; never echo arbitrary WP_Error messages/data.
+		if ( 'inspect' === $operation ) {
+			$messages = array(
+				'github_updater_install_no_releases' => __( 'No stable published release was found. Publish a stable GitHub release with one uploaded plugin-directory.zip asset, then inspect again. Tags and source-code archives alone are not supported. No plugin was installed.', 'wordpress-github-updater' ),
+				'github_updater_install_check_filesystem' => __( 'Inspection requires direct WordPress filesystem access. Check the filesystem method and plugin-directory permissions, then inspect again. FTP/SSH installation is not supported. No plugin was installed.', 'wordpress-github-updater' ),
+				'github_updater_install_destination_filesystem' => __( 'The direct WordPress filesystem connection is unavailable. Inspect again after checking the filesystem configuration. No plugin was installed.', 'wordpress-github-updater' ),
+				'github_updater_install_destination_root' => __( 'The plugins directory must be writable, canonical and safely inspectable. Check its permissions and path, then inspect again. No plugin was installed.', 'wordpress-github-updater' ),
+			);
+			if ( isset( $messages[$error->get_error_code()] ) ) {
+				return $messages[$error->get_error_code()];
+			}
+		}
 		$state = Check_State::from_error( $error );
 		if ( 'unknown_error' !== $state->status ) {
 			return $state->title . ' ' . $state->message . ' ' . $state->guidance;

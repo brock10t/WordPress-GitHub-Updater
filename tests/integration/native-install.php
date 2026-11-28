@@ -88,6 +88,7 @@ try{
  $page=new TenT\GitHubUpdater\Admin\Install_Page();
  $preview_post=array('_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::PREVIEW_NONCE),'repository_url'=>$record->repository_url);
  if($mode==='admin'){
+  $wp_filesystem=null; // A fresh inspection request has no initialized filesystem singleton.
   $_SERVER['REQUEST_METHOD']='POST';$_POST=$preview_post;$page->inspect_request();
   $preview=(new ReflectionProperty($page,'preview'))->getValue($page);
  }else{$preview=$review_service->preview($record->repository_url,$preview_post['_wpnonce']);}

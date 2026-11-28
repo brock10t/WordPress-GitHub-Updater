@@ -5,6 +5,12 @@ require __DIR__ . '/handoff-environment.php';
 foreach ( array( 'release-discovery', 'package-discovery', 'destination-check', 'review-record', 'review-storage', 'review-result', 'review-service' ) as $file ) {
 	require dirname( __DIR__, 2 ) . '/includes/installation/class-' . $file . '.php';
 }
+function get_filesystem_method( $args, $context ) { return $GLOBALS['service_fs_method'] ?? 'direct'; }
+function WP_Filesystem( $args = false, $context = false ) {
+ $GLOBALS['service_fs_calls'] = ( $GLOBALS['service_fs_calls'] ?? 0 ) + 1;
+ if ( $GLOBALS['service_fs_failure'] ?? false ) { return false; }
+ $GLOBALS['wp_filesystem'] = new WP_Filesystem_Direct(); return true;
+}
 function get_current_user_id() { return 17; }
 function wp_get_session_token() { return $GLOBALS['service_session']; }
 function wp_salt( $scheme ) { return 'fixture-only-salt'; }

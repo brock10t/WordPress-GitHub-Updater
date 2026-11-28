@@ -35,7 +35,7 @@ function wp_safe_remote_get( $url, $args ) {
 	$GLOBALS['http'][] = $url;
 	if ( isset( $GLOBALS['handoff_http_observer'] ) ) { ( $GLOBALS['handoff_http_observer'] )( $url, $args ); }
 	if ( ! empty( $args['stream'] ) ) { file_put_contents( $args['filename'], $GLOBALS['zip_body'] ); return array( 'response'=>array('code'=>200), 'headers'=>array() ); }
-	if ( str_contains( $url, '/releases?' ) ) { parse_str( parse_url( $url, PHP_URL_QUERY ), $query ); $data = '1' === $query['page'] ? array( $GLOBALS['release'] ) : array(); }
+	if ( str_contains( $url, '/releases?' ) ) { parse_str( parse_url( $url, PHP_URL_QUERY ), $query ); $data = '1' === $query['page'] && ! ( $GLOBALS['handoff_empty_releases'] ?? false ) ? array( $GLOBALS['release'] ) : array(); }
 	else { $data = array('full_name'=>'owner/repository','private'=>false); }
 	return array('response'=>array('code'=>200),'headers'=>array('content-type'=>'application/json'),'body'=>json_encode($data));
 }
