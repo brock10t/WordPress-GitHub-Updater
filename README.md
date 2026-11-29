@@ -40,7 +40,7 @@ Update information uses current installed headers and unexpired GitHub metadata 
 
 Ready registrations participate in WordPress's normal update checks. Use **Update now** on the Plugins screen or bulk updating on the WordPress Updates screen. Use WordPress's native automatic-update controls to opt in or out. Existing activation and automatic-update choices are preserved.
 
-Routine successful release metadata is cached for 12 hours. Failures back off, and server cooldowns are respected. There is no dedicated force-refresh control yet. An absent offer alone does not prove a successful check.
+Routine successful release metadata is cached for 12 hours. Failures back off, and server cooldowns are respected. Use **Check now** on the GitHub Updater screen to refresh a registered repository; it respects recorded server cooldowns. An absent offer alone does not prove a successful check.
 
 Updates require a supported stable numeric release tag and an uploaded `installed-directory.zip` asset containing that exact plugin directory and main file. The packaged Version must match the tag, and the packaged Update URI must match the registered repository. Prereleases, source archives and packages requiring unsupported dependencies are rejected. See [package rules](ARCHITECTURE.md#packaged-plugin-identity-and-requirements) for details.
 
