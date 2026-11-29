@@ -1,13 +1,13 @@
 <?php
 /**
  * Opt-in real disposable Multisite activation checks, using an existing core/DB connection.
- * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network
+ * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management]
  * Creates/drops ONLY a random private table prefix; never converts the supplied install.
  * Mail/HTTP are suppressed. Requires standard single-site config and CREATE/DROP privileges.
  *
  * @package TenTGitHubUpdater
  */
-function ms_fixture_assert(bool $condition,string $message): void { if(!$condition){throw new RuntimeException($message);} }
+function ms_fixture_assert(bool $condition,string $message): void { if(!$condition){fwrite(STDERR,$message."\n");throw new RuntimeException($message);} }
 function ms_fixture_erase(string $path): void {
  if(is_link($path)||!is_dir($path)){if(file_exists($path)||is_link($path)){unlink($path);}return;}
  foreach(scandir($path)as$name){if('.'!==$name&&'..'!==$name){ms_fixture_erase($path.'/'.$name);}}rmdir($path);
@@ -19,11 +19,11 @@ function ms_fixture_done(string $fixture,string $phase,array $state): never {
 function ms_fixture_save(string $fixture,array $state): void { file_put_contents($fixture.'/state.json',json_encode($state,JSON_THROW_ON_ERROR));chmod($fixture.'/state.json',0600); }
 if('--worker'!==($argv[1]??'')) {
  $core=isset($argv[1])?realpath($argv[1]):false;
- if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')){
-  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network\n");exit(2);
+ if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')||(isset($argv[3])&&'--management'!==$argv[3])){
+  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management]\n");exit(2);
  }
  $id=bin2hex(random_bytes(6));$fixture=sys_get_temp_dir().'/10t-multisite-'.$id;mkdir($fixture,0700);
- $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false);
+ $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false,'management'=>('--management'===($argv[3]??'')));
  ms_fixture_save($fixture,$state);
  foreach(array('/core','/content','/content/plugins','/content/languages','/temp','/cleanup-plugins')as$dir){mkdir($fixture.$dir,0700);}
  foreach(array('wp-admin','wp-includes','index.php')as$name){symlink($core.'/'.$name,$fixture.'/core/'.$name);}
@@ -40,7 +40,10 @@ if('--worker'!==($argv[1]??'')) {
  $run=static function(string $phase)use($fixture): int { passthru(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__FILE__).' --worker '.escapeshellarg($phase).' '.escapeshellarg($fixture),$status);$latest=json_decode(file_get_contents($fixture.'/state.json'),true);return 0===$status&&!empty($latest['completed'][$phase])?0:1; };
  $status=0;$cleanup_status=1;
  try {
-  foreach(array('install','activate','network-boot','site-boot','site-only-boot')as$phase){$status=$run($phase);if(0!==$status){break;}}
+  $phases=array('install','activate','network-boot');
+  if($state['management']){$phases=array_merge($phases,array('management-create','other-network-activate','other-network-manage','management-preview','other-network-review-denied','management-install','management-read','management-site-denied','management-remove','other-network-remove','management-removed'));}
+  $phases=array_merge($phases,array('site-boot','site-only-boot'));
+  foreach($phases as$phase){$status=$run($phase);if(0!==$status){break;}}
  }finally{
   $cleanup_status=$run('cleanup');
   if(0===$cleanup_status){ms_fixture_erase($fixture);}else{fwrite(STDERR,'Cleanup incomplete; private manifest retained at '.$fixture."\n");}
@@ -48,7 +51,7 @@ if('--worker'!==($argv[1]??'')) {
  exit(0!==$status?$status:$cleanup_status);
 }
 $phase=$argv[2]??'';$fixture=$argv[3]??'';
-ms_fixture_assert(in_array($phase,array('install','activate','network-boot','site-boot','site-only-boot','cleanup'),true),'Invalid fixture phase.');
+ms_fixture_assert(in_array($phase,array('install','activate','network-boot','site-boot','site-only-boot','cleanup','management-create','other-network-activate','other-network-manage','management-preview','other-network-review-denied','management-install','management-read','management-site-denied','management-remove','other-network-remove','management-removed'),true),'Invalid fixture phase.');
 ms_fixture_assert((bool)preg_match('#\A'.preg_quote(sys_get_temp_dir(), '#').'/10t-multisite-([a-f0-9]{12})\z#',$fixture,$match)&&is_dir($fixture)&&!is_link($fixture)&&realpath($fixture)===$fixture,'Invalid private fixture directory.');
 $state=json_decode(file_get_contents($fixture.'/state.json'),true,512,JSON_THROW_ON_ERROR);
 ms_fixture_assert($state['prefix']==='10t_ms_'.$match[1].'_'&&is_file($state['core'].'/wp-load.php'),'Invalid fixture manifest.');
@@ -57,18 +60,19 @@ $GLOBALS['ms_worker_complete']=false;ob_start();
 register_shutdown_function(static function()use($fixture,$phase){
  if(!$GLOBALS['ms_worker_complete']){ $output=ob_get_contents();file_put_contents($fixture.'/failure-'.$phase.'.txt',substr(strip_tags((string)$output),0,8192));while(ob_get_level()>0){ob_end_clean();}fwrite(STDERR,'Disposable network phase did not complete: '.$phase."\n");exit(1); }
 });
-$_SERVER['HTTP_HOST']=$state['domain'];$_SERVER['REQUEST_URI']='/';$_SERVER['SERVER_NAME']=$state['domain'];$_SERVER['REQUEST_METHOD']='GET';$_SERVER['PHP_SELF']='install'===$phase?'/wp-admin/install.php':'/wp-admin/plugins.php';$_SERVER['SCRIPT_FILENAME']=$fixture.'/core'.$_SERVER['PHP_SELF'];
+$other_network=str_starts_with($phase,'other-network-');$network_id=$other_network?2:1;$request_domain=$other_network?$state['other_domain']:$state['domain'];
+$_SERVER['HTTP_HOST']=$request_domain;$_SERVER['REQUEST_URI']='/';$_SERVER['SERVER_NAME']=$request_domain;$_SERVER['REQUEST_METHOD']='GET';$_SERVER['PHP_SELF']='install'===$phase?'/wp-admin/install.php':'/wp-admin/plugins.php';$_SERVER['SCRIPT_FILENAME']=$fixture.'/core'.$_SERVER['PHP_SELF'];
 define('ABSPATH',$fixture.'/core/');define('WP_CONTENT_DIR',$fixture.'/content');define('WP_PLUGIN_DIR','cleanup'===$phase?$fixture.'/cleanup-plugins':WP_CONTENT_DIR.'/plugins');define('WP_LANG_DIR',WP_CONTENT_DIR.'/languages');define('WP_TEMP_DIR',$fixture.'/temp');define('FS_METHOD','direct');define('DISABLE_WP_CRON',true);define('WP_ADMIN',true);
 if(in_array($phase,array('install','cleanup'),true)){define('WP_INSTALLING',true);}else{
- define('TEN_T_MS_FIXTURE_NETWORK',true);define('MULTISITE',true);define('SUBDOMAIN_INSTALL',false);define('DOMAIN_CURRENT_SITE',$state['domain']);define('PATH_CURRENT_SITE','/');define('SITE_ID_CURRENT_SITE',1);define('BLOG_ID_CURRENT_SITE',1);
- define('WP_NETWORK_ADMIN','site-boot'!==$phase);
+ define('TEN_T_MS_FIXTURE_NETWORK',true);define('MULTISITE',true);define('SUBDOMAIN_INSTALL',false);define('DOMAIN_CURRENT_SITE',$request_domain);define('PATH_CURRENT_SITE','/');define('SITE_ID_CURRENT_SITE',$network_id);define('BLOG_ID_CURRENT_SITE',$other_network?$state['other_blog']:1);
+ define('WP_NETWORK_ADMIN',!in_array($phase,array('site-boot','management-site-denied'),true));
 }
 // Install guards before bootstrap; WP_Hook converts supported preinitialized hooks.
 $GLOBALS['ms_fixture_http_blocked']=0;$GLOBALS['ms_fixture_mail_blocked']=0;
-$GLOBALS['wp_filter']['pre_http_request'][10][]=array('function'=>static function(){++$GLOBALS['ms_fixture_http_blocked'];return new WP_Error('fixture_http_disabled','Outbound HTTP disabled.');},'accepted_args'=>3);
+$GLOBALS['wp_filter']['pre_http_request'][10][]=array('function'=>static function($pre){if(false!==$pre){return $pre;}++$GLOBALS['ms_fixture_http_blocked'];return new WP_Error('fixture_http_disabled','Outbound HTTP disabled.');},'accepted_args'=>3);
 $GLOBALS['wp_filter']['pre_wp_mail'][10][]=array('function'=>static function(){++$GLOBALS['ms_fixture_mail_blocked'];return true;},'accepted_args'=>2);
 require $state['core'].'/wp-load.php';
-wp_using_ext_object_cache(true);
+wp_using_ext_object_cache(str_starts_with($phase,'management-')||$other_network?false:true);
 global $wpdb;
 ms_fixture_assert($wpdb->base_prefix===$state['prefix']&&str_starts_with($wpdb->users,$state['prefix'])&&str_starts_with($wpdb->usermeta,$state['prefix']),'Database isolation mismatch.');
 $tables=static fn()=>$wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($state['prefix']).'%'));
@@ -98,10 +102,11 @@ if('install'===$phase){
  ms_fixture_assert(!is_wp_error($network),'Disposable network population failed.');$state['admin_id']=(int)$installed['user_id'];ms_fixture_save($fixture,$state);
  echo "PASS: installed private WordPress and network tables; no source conversion, external HTTP or mail.\n";ms_fixture_done($fixture,$phase,$state);
 }
-ms_fixture_assert(is_multisite()&&1===get_current_network_id(),'Real network bootstrap failed.');
+ms_fixture_assert(is_multisite()&&$network_id===get_current_network_id(),'Real network bootstrap failed.');
 require_once ABSPATH.'wp-admin/includes/plugin.php';
 wp_set_current_user($state['admin_id']);ms_fixture_assert(is_super_admin(),'Fixture network super administrator unavailable.');
 $basename='wordpress-github-updater/wordpress-github-updater.php';
+if(str_starts_with($phase,'management-')||$other_network){require dirname(__DIR__).'/support/multisite-management.php';ms_fixture_done($fixture,$phase,$state);}
 if('activate'===$phase){
  $second=wpmu_create_blog($state['domain'],'/second/','Second fixture site',$state['admin_id'],array('public'=>0),1);
  ms_fixture_assert(!is_wp_error($second)&&$second>1,'Second private site creation failed.');$state['second_blog']=(int)$second;ms_fixture_save($fixture,$state);

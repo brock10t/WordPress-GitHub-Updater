@@ -7,13 +7,13 @@ Contributor workflow, tests, verification limits and release packaging. See [REA
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
 | Recognition and safeguards | Native single-site activation on WordPress 7.1.5 / PHP 8.5.4; earlier real PHP 8.1.34 with WordPress doubles and process-local native activation version override | Actual WordPress 6.6 / PHP 8.2 and full unsupported-runtime matrix |
-| Multisite activation | Real disposable two-site network: native Network:true promotion, explicit network activation, fresh network/site-admin bootstrap and inert forced site-only state | Shared registry records, complete Network Admin workflows, managed-plugin/role lifecycle, minimum runtimes and persistent caches |
-| Registry administration | Native single-site handlers, rendering, nonce/redirect/persistence checks; user-reported manual control verification | Real Multisite shared-registry/database behavior and broader browser/accessibility checks |
+| Multisite activation | Real disposable two-site network: native Network:true promotion, explicit network activation, fresh network/site-admin bootstrap and inert forced site-only state | Managed-plugin activation/update/role lifecycle, minimum runtimes and persistent caches |
+| Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
-| New installation | Offline package/review/conflict coverage and 22 isolated native install/admin scenarios; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, real Multisite and minimum runtimes |
+| New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, real Multisite and minimum runtimes |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. The user subsequently reported successful web installation in a separate installation; its filesystem configuration and runtime versions were not supplied.
 
@@ -346,3 +346,25 @@ Cases passed WordPress7.1.5/PHP8.5.4:
 - After real network deactivation and an intentionally forced site-only active_plugins entry, a fresh process loads no coordinator/update/upgrader hooks and renders the network-activation correction.
 
 Final cleanup removes28 owned network/site tables plus private files/users/options. The original installation snapshot matches; an independent read confirms no10t_ms_* tables remain. Prefix collisions abort before ownership is marked; shared/custom tables are never cleanup targets. Initial fixture setup needed the same ms_global table references as core network.php; final runs require all phases and cleanup to succeed. This is real Multisite/SQL/activation evidence, not doubled is_multisite functions, authenticated browser interaction, shared updater-registry acceptance, full Network Admin management or managed-plugin network lifecycle proof. Minimum WordPress6.6/PHP8.2 and alternate caches/database routers remain unverified. Foundation checks and new fixture lint pass; no production code changed, so the full44 standalone suite was not repeated for this fixture-only checkpoint.
+
+
+## Real Network Admin management and registry sharing
+
+```sh
+php tests/integration/native-multisite-activation.php /absolute/path/to/standard-single-site-wordpress --create-disposable-network --management
+```
+
+Management mode extends the existing owned-prefix fixture to two real networks and three sites. Separate workers perform actual network_admin_edit actions with native nonces, mocked metadata HTTP, fixed 303 redirects and consumed-once notices. SQL network options/transients remain enabled: no get_site_option doubles, registry read/write filters or persistent object cache. The helper lives in tests/support/multisite-management.php and is only loaded by the private worker.
+
+Verified on WordPress 7.1.5 / PHP 8.5.4:
+
+- Network menus and network/edit.php forms, registration through the actual handler, escaped raw names, successful manual metadata refresh and native update-cache invalidation.
+- Exactly one plain schema 1 SQL registry envelope per network. Two sites share the first network's records/removals across fresh processes and switch_to_blog, without ordinary per-site registry options or new HTTP on cached views.
+- The second network starts without inherited registry/metadata state, can independently register the same basename/repository, cannot reuse the first network's nonce, and cannot consume its notice. Removals are isolated between networks.
+- Protected preview/review in Network Admin, network-only review storage, then separate-process native install, complete byte verification and strict network registration. The review is consumed, no temp files remain, and the native Network activate link is separate. All three sites leave the package inactive.
+- A second-network super-admin using its own valid confirmation nonce cannot consume the first network's review; no metadata fetch or installation occurs.
+- A real ordinary site-administrator account is denied register/remove/check/inspect/install and both views. Site-admin context denies all five actions even for the super-admin. External redirect/referrer fields do not affect fixed local redirects.
+
+GitHub and native WordPress core/plugin/theme metadata endpoints are mocked. An initial strict mock rejected core/version-check during installation; after that fixture correction, final runs used unmodified production code. Temporary caught-exception instrumentation was confined to the owned copied updater during diagnosis and removed before final verification. No production code change was needed. Actor selection and cookie-session parsing are process fixtures, not real browser login or signed-cookie authentication. The broader managed-plugin activation/update/automatic/bulk/rollback matrix is still separate.
+
+All 38 owned tables, private users/options and files are removed, and the source-installation snapshot remains unchanged. Cleanup has explicit phase completion checks; an independent original-connection read verifies no fixture tables remain. Targeted admin/authorization/option-storage/registry/lock/install-page regressions pass. New/changed fixture PHP lint and documentation checks pass; the full 44 standalone suite was not repeated because runtime code did not change. Real persistent object caches, concurrent MS writers/refreshes, DB routers/failover, minimum runtimes and browser/accessibility interaction remain open.

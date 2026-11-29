@@ -8,7 +8,7 @@ Manage updates for explicitly registered WordPress plugins hosted in public GitH
 - Direct WordPress filesystem access for installation and updates and a stable MySQL/MariaDB connection supporting advisory locks.
 - On Multisite, network activation and Network Admin management.
 
-No mandatory third-party dependencies or production Composer installation. Multisite network activation is verified; shared-registry/management workflows, minimum-version runtimes and broader browser interactions still need release testing; see [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps).
+No mandatory third-party dependencies or production Composer installation. Multisite activation and Network Admin management have native integration coverage; managed-plugin lifecycle, minimum-version runtimes and broader browser interactions still need release testing; see [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps).
 
 ## Setup
 
@@ -56,7 +56,7 @@ If a management form expires or cannot be verified, refresh the page and use the
 
 ## Current scope
 
-Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, Multisite management workflows and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.
+Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, Multisite managed-plugin lifecycle and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.
 
 ## Documentation
 
