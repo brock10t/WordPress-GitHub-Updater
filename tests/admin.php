@@ -63,8 +63,11 @@ foreach (array(false, true) as $multisite) {
     check_registry($page->process_request('register', $post, 'POST') instanceof TenT\GitHubUpdater\Registry\Registration, 'Explicit pending opt-in succeeds');
     $notices[$notice_key] = array('message' => '<script>notice</script>', 'type' => 'success" onclick="bad');
     ob_start(); $page->render(); $html = ob_get_clean();
+    require_once __DIR__ . '/support/admin-markup.php';
+    check_admin_markup($html);
+    check_registry(str_contains($html, '<th scope="row">') && str_contains($html, 'aria-label="Check now for fixture/main.php"') && str_contains($html, 'aria-label="Remove registration for fixture/main.php"'), 'Table row headers and contextual action names');
     check_registry(!str_contains($html, '<script>') && str_contains($html, '&lt;script&gt;fixture'), 'Escape plugin header and notice output');
-    check_registry(str_contains($html, '<br>Installed</td>'), 'Registered installed status visible');
+    check_registry(str_contains($html, '<br>Installed</th>'), 'Registered installed status visible');
     check_registry(str_contains($html, '&lt;unsafe&gt;') && str_contains($html, 'Update URI: https://github.com/owner/fixture'), 'Escaped version and pending correction visible');
     check_registry(str_contains($html, 'nonce:10t_gu_check_fixture/main.php' . $scope_suffix) && str_contains($html, 'Check now') && str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_check' : 'value="10t_gu_check"'), 'Check form uses basename nonce and correct endpoint');
     check_registry(str_contains($html, 'legacy.php') && str_contains($html, ' disabled'), 'Standalone entries visible but disabled');
@@ -128,7 +131,7 @@ foreach (array(false, true) as $multisite) {
     ob_start(); $page->render(); $html = ob_get_clean();
     check_registry($before_writes === $writes && $before_plugins === $plugins, 'Management rendering writes no registry or installed state');
     check_registry(str_contains($html, 'Not installed — registration retained') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php' . $scope_suffix), 'Orphan explicitly identified and exact removal remains available');
-    check_registry(str_contains($html, '<br>Installed</td>') === false, 'Only registered orphan appears in this table');
+    check_registry(str_contains($html, '<br>Installed</th>') === false, 'Only registered orphan appears in this table');
     check_registry(str_contains($html, 'plugins.php?page=wordpress-github-updater-install') && str_contains($html, 'Manage installed plugins'), 'Existing native/install workflow links present with capabilities');
     check_registry(str_contains($html, $multisite ? 'network/plugins.php' : 'wp-admin/plugins.php'), 'Navigation uses proper administration context');
     check_registry(str_contains($html, 'remove the registration and register the installed plugin again'), 'Repository change workflow explained');
@@ -140,12 +143,12 @@ foreach (array(false, true) as $multisite) {
     }
     check_registry(str_contains($select[1], 'multiple plugin entry points') && str_contains($select[1], 'another registration manages this directory') && str_contains($select[1], '&lt;b&gt;Conflict&lt;/b&gt;'), 'Fixed reasons and raw names escaped');
     check_registry(str_contains($select[1], 'value="other/main.php">'), 'Ordinary separate plugin stays selectable');
-    check_registry(!str_contains($html, '<button disabled>Register plugin'), 'Eligible registration remains enabled');
+    check_registry(!str_contains($html, '<button id="submit" disabled="disabled">Register plugin'), 'Eligible registration remains enabled');
     $permissions['install_plugins'] = false; $permissions['activate_plugins'] = false;
     $plugins = array('legacy.php' => $plugins['legacy.php']);
     ob_start(); $page->render(); $html = ob_get_clean();
     check_registry(!str_contains($html, 'Install from GitHub') && !str_contains($html, 'Manage installed plugins'), 'Navigation omitted without corresponding capabilities');
-    check_registry(str_contains($html, 'No eligible installed plugins') && str_contains($html, '<button disabled>Register plugin'), 'Empty eligible set explains disabled registration');
+    check_registry(str_contains($html, 'No eligible installed plugins') && str_contains($html, '<button id="submit" disabled="disabled">Register plugin'), 'Empty eligible set explains disabled registration');
     check_registry(str_contains($html, 'Remove registration') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php' . $scope_suffix), 'Empty eligible set never blocks orphan removal');
     echo 'PASS: ' . ($multisite ? 'network' : 'single-site') . " admin routing, authorization, POST/nonces, pending consent and escaped rendering\n";
 }

@@ -60,6 +60,13 @@ try {
  wp_clean_plugins_cache( false );
  ob_start();
  try { ( new TenT\GitHubUpdater\Admin\Registry_Page() )->render(); $html = ob_get_contents(); } finally { ob_end_clean(); }
+ require_once dirname( __DIR__ ) . '/support/admin-markup.php';
+ check_admin_markup( $html );
+ foreach ( array( 'fixture/main.php', 'orphan/main.php' ) as $basename ) {
+  foreach ( array( 'Remove registration for ', 'Check now for ' ) as $label ) {
+   if ( ! str_contains( $html, 'aria-label="' . $label . $basename . '"' ) ) { throw new RuntimeException( 'Missing contextual native row action.' ); }
+  }
+ }
  foreach ( array( 'Manage installed plugins', 'plugins.php?page=wordpress-github-updater-install', 'Not installed — registration retained', 'multiple plugin entry points', 'another registration manages this directory', 'unsupported standalone file or path', 'Remove registration', 'value="other/main.php">' ) as $expected ) {
   if ( ! str_contains( $html, $expected ) ) { throw new RuntimeException( 'Missing native management output: ' . $expected ); }
  }

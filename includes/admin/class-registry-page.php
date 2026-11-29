@@ -136,7 +136,7 @@ final class Registry_Page {
 			return;
 		}
 		$plugins = $this->installed->all();
-		echo '<h2>' . esc_html__( 'Registered plugins', 'wordpress-github-updater' ) . '</h2><table class="widefat striped"><thead><tr>';
+		echo '<h2>' . esc_html__( 'Registered plugins', 'wordpress-github-updater' ) . '</h2><table class="widefat striped"><caption class="screen-reader-text">' . esc_html__( 'Registered plugins and available management actions', 'wordpress-github-updater' ) . '</caption><thead><tr>';
 		foreach ( array( __( 'Plugin', 'wordpress-github-updater' ), __( 'Installed version', 'wordpress-github-updater' ), __( 'Repository', 'wordpress-github-updater' ), __( 'Header status', 'wordpress-github-updater' ), __( 'Update information', 'wordpress-github-updater' ), __( 'Action', 'wordpress-github-updater' ) ) as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
@@ -144,9 +144,9 @@ final class Registry_Page {
 		foreach ( $records as $basename => $record ) {
 			$headers = $plugins[ $basename ] ?? array();
 			$status  = $this->registry->check_update_uri( $basename );
-			echo '<tr><td><strong>' . esc_html( $headers['Name'] ?? $basename ) . '</strong><br><code>' . esc_html( $basename ) . '</code><br>';
+			echo '<tr><th scope="row"><strong>' . esc_html( $headers['Name'] ?? $basename ) . '</strong><br><code>' . esc_html( $basename ) . '</code><br>';
 			echo esc_html( isset( $plugins[ $basename ] ) ? __( 'Installed', 'wordpress-github-updater' ) : __( 'Not installed — registration retained', 'wordpress-github-updater' ) );
-			echo '</td><td>' . esc_html( $headers['Version'] ?? '—' ) . '</td>';
+			echo '</th><td>' . esc_html( $headers['Version'] ?? '—' ) . '</td>';
 			echo '<td><a href="' . esc_url( $record->repository_url ) . '">' . esc_html( $record->repository_url ) . '</a></td><td>';
 			if ( $status instanceof WP_Error ) {
 				echo esc_html( $status->get_error_message() );
@@ -162,11 +162,11 @@ final class Registry_Page {
 			echo '</td><td><form method="post" action="' . esc_url( $this->action_url( 'remove' ) ) . '">';
 			$this->action_fields( 'remove', $basename );
 			echo '<input type="hidden" name="plugin_basename" value="' . esc_attr( $basename ) . '">';
-			submit_button( __( 'Remove registration', 'wordpress-github-updater' ), 'secondary', 'submit', false );
+			submit_button( __( 'Remove registration', 'wordpress-github-updater' ), 'secondary', 'submit', false, array( 'id' => '10t-gu-remove-' . hash( 'sha256', $basename ), 'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Remove registration for %s', 'wordpress-github-updater' ), $basename ) ) );
 			echo '</form><form method="post" action="' . esc_url( $this->action_url( 'check' ) ) . '">';
 			$this->action_fields( 'check', $basename );
 			echo '<input type="hidden" name="plugin_basename" value="' . esc_attr( $basename ) . '">';
-			submit_button( __( 'Check now', 'wordpress-github-updater' ), 'secondary', 'check', false );
+			submit_button( __( 'Check now', 'wordpress-github-updater' ), 'secondary', 'check', false, array( 'id' => '10t-gu-check-' . hash( 'sha256', $basename ), 'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Check now for %s', 'wordpress-github-updater' ), $basename ) ) );
 			echo '</form></td></tr>';
 		}
 		if ( array() === $records ) {
@@ -215,7 +215,8 @@ final class Registry_Page {
 			$label = $choice['name'] . ' (' . $basename . ')' . ( '' === $choice['reason'] ? '' : ' — ' . $choice['reason'] );
 			echo '<option value="' . esc_attr( $basename ) . '"' . ( '' === $choice['reason'] ? '' : ' disabled' ) . '>' . esc_html( $label ) . '</option>';
 		}
-		echo '</select></p><p><label for="10t-gu-repository">' . esc_html__( 'GitHub repository URL', 'wordpress-github-updater' ) . '</label><br><input class="regular-text" id="10t-gu-repository" type="url" name="repository_url" placeholder="https://github.com/owner/repository" required></p>';
+		echo '</select></p><p><label for="10t-gu-repository">' . esc_html__( 'GitHub repository URL', 'wordpress-github-updater' ) . '</label><br><input class="regular-text" id="10t-gu-repository" type="url" name="repository_url" aria-describedby="10t-gu-repository-help" placeholder="https://github.com/owner/repository" required></p>';
+		echo '<p id="10t-gu-repository-help">' . esc_html__( 'Use the public repository root URL: https://github.com/owner/repository.', 'wordpress-github-updater' ) . '</p>';
 		echo '<p><label><input type="checkbox" name="allow_pending" value="1"> ' . esc_html__( 'If the Update URI header is missing, save a pending registration. GitHub updates remain blocked until the header is corrected.', 'wordpress-github-updater' ) . '</label></p>';
 		echo '<p>' . esc_html__( 'Plugins must use their own directory. Explicitly disabled or conflicting Update URI headers must be corrected by the plugin author before registration.', 'wordpress-github-updater' ) . '</p>';
 		echo '<p id="10t-gu-eligibility">' . esc_html__( 'Unavailable choices explain their restriction. Each managed plugin must have its own directory with one plugin entry point. Registration is checked again when submitted.', 'wordpress-github-updater' ) . '</p>';
@@ -336,7 +337,9 @@ final class Registry_Page {
 		if ( ! is_multisite() ) {
 			echo '<input type="hidden" name="action" value="10t_gu_' . esc_attr( $operation ) . '">';
 		}
-		wp_nonce_field( Admin_Nonce::action( '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' ) ) );
+		// Keep core's nonce/referer fields and POST name, but give each repeated form a unique ID.
+		$field = wp_nonce_field( Admin_Nonce::action( '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' ) ), '_wpnonce', true, false );
+		echo str_replace( 'id="_wpnonce"', 'id="10t-gu-nonce-' . esc_attr( hash( 'sha256', $operation . ':' . $basename ) ) . '"', $field ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Native escaped nonce markup with escaped replacement ID.
 	}
 
 	/** @return string Notice key bound to site/network, user and login session. */

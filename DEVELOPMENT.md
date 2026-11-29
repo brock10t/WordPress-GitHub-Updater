@@ -390,3 +390,18 @@ Verified on WordPress 7.1.5 / PHP 8.5.4:
 The additional network-only plugin is a new owned fixture, not an edited managed installation. Its explicit deregistration and test menu/auto-setting restoration leave the original fixture records intact for the prior management-removal checks. WordPress capability/activation/deactivation APIs and native row rendering are exercised; actual login cookies and browser activation/toggle POSTs are not. The initial native-row assertion incorrectly expected a networkwide query flag; it now checks core's actual Network Admin context, action and target instead. No updater code change was needed.
 
 The full real lifecycle/management/activation flow passes and removes all 38 owned tables and private files. The source-installation hash is unchanged; an independent database read confirms no disposable tables remain. Replacement-check, packaged-plugin, registry, admin, foundation and unsupported-environment wordpress checks pass; current PHP is 8.5.4 with a WordPress-version double for the unsupported case. WordPress 6.6 capability/deactivation source was reviewed, not executed. The full 44 standalone suite was not repeated for fixture-only changes. Minimum runtimes, real older-PHP reruns, authenticated browser/accessibility, persistent cache/DB routers, successful Multisite updates/automatic/bulk/rollback and crash/failover remain release gaps.
+
+### Administrative markup and remaining interaction checks
+
+The management table uses plugin row headers, a table caption, unique nonce/button IDs and basename-specific accessible names for repeated Check now and Remove registration buttons. Registration and inspection URL inputs link to visible repository-format instructions. The review table has a caption. These changes retain native WordPress controls, nonce actions and POST field names.
+
+`tests/support/admin-markup.php` checks generated fragments for duplicate IDs, unresolved label/description references and repeated row-action accessible names. The offline administration/installation tests and native registry renderer use it. This is a focused structural regression check, not a browser accessibility audit. Native helpers were compared with [WordPress 6.6 nonce markup](https://github.com/WordPress/WordPress/blob/6.6/wp-includes/functions.php) and [submit-button attributes](https://github.com/WordPress/WordPress/blob/6.6/wp-admin/includes/template.php).
+
+Manual checks still needed in both ordinary and Network Admin:
+
+- Use only the keyboard to register, check and remove a registration, inspect a repository, review/cancel, install and follow the optional native activation link. Confirm visible focus, logical order and no keyboard traps.
+- With a screen reader, navigate table headers and the buttons list; confirm each row action identifies the intended basename and repository instructions are announced with their fields.
+- At 200% and 400% zoom and a narrow viewport, check long repository URLs, header diagnostics, notices and every action for readability and reachability.
+- Submit invalid input and expired forms/reviews; confirm errors explain recovery and the required information remains discoverable. Do not infer full WCAG conformance from generated markup checks.
+
+The markup checkpoint passed all44 standalone runners, native single-site registry render/check modes and the real two-network `--management` workflow on WordPress7.1.5/PHP8.5.4. Fixture cleanup removed38 private tables and preserved the original installation snapshot. Changed PHP lint and diff checks passed. Minimum-runtime and browser interaction coverage remain as listed above.
