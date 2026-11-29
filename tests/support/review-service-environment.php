@@ -22,7 +22,7 @@ function delete_option( $key ) { unset( $GLOBALS['options'][$key] ); return true
 function delete_site_option( $key ) { return delete_option( $key ); }
 $service_now = 1800000000;
 $service = new Review_Service(); $service_session = 'fixture-session'; $service_admin = true; $service_network_admin = false;
-$preview_nonce = 'nonce:' . Review_Service::PREVIEW_NONCE;
+$preview_nonce = 'nonce:' . Review_Service::preview_action();
 $url = $record->repository_url;
 rename( $root . '/fixture', $root . '/baseline' );
 $baseline_release = $release; $baseline_zip = $zip_body;

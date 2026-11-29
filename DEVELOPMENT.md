@@ -4,19 +4,22 @@ Contributor workflow, tests, verification limits and release packaging. See [REA
 
 ## Verification status and release gaps
 
+Milestones 1–6 are complete under their recorded acceptance scopes. This is not release certification: the remaining runtime, browser and update/rollback matrix below is still required. Later sections record individual checkpoints; earlier statements of pending work apply to those checkpoints, while this table and the final Milestone 6 audit describe current coverage.
+
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
 | Recognition and safeguards | Native single-site activation on WordPress 7.1.5 / PHP 8.5.4; earlier real PHP 8.1.34 with WordPress doubles and process-local native activation version override | Actual WordPress 6.6 / PHP 8.2 and full unsupported-runtime matrix |
-| Registry administration | Native single-site handlers, rendering, nonce/redirect/persistence checks; user-reported manual control verification | Real Multisite shared-registry/database behavior and broader browser/accessibility checks |
+| Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, minimum runtimes and persistent caches |
+| Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
-| New installation | Offline package/review/conflict coverage and 22 isolated native install/admin scenarios; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, real Multisite and minimum runtimes |
+| New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage and minimum runtimes |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. The user subsequently reported successful web installation in a separate installation; its filesystem configuration and runtime versions were not supplied.
 
-Existing integration results assume a stable primary database and cooperative writers. They do not prove crash-safe atomicity, failover recovery or correctness against privileged uncoordinated PHP. The shared-registry Multisite acceptance criterion remains unverified. Do not treat simulated network storage or source review as real Multisite/minimum-version execution.
+Existing integration results assume a stable primary database and cooperative writers. They do not prove crash-safe atomicity, failover recovery or correctness against privileged uncoordinated PHP. The shared-registry Multisite acceptance criterion passed real SQL/runtime checks across two networks and three sites. Do not treat that administration evidence as proof of Multisite updating/rollback or minimum-version execution.
 
 ## Contribution workflow
 
@@ -28,7 +31,7 @@ Local planning documents must remain untracked and excluded through `.git/info/e
 
 ## Manual registry checks
 
-Manual browser checks: register a test directory-based plugin using its actual public repository; try unchecked/checked pending registration, an invalid URL and conflicting header; refresh after submission; remove only its registration and verify the plugin remains installed/active as before. On a disposable Multisite installation, repeat from Network Admin and confirm site-admin/unauthorized attempts fail and a second site sees the same network registry. The user reported verifying the single-site registration controls; detailed browser/runtime attributes were not recorded. Real Multisite shared-registry checks remain pending; the native single-site integration verified menus, handlers, nonce checks, redirects, rendering, cross-request persistence and cleanup programmatically.
+Manual browser checks: register a test directory-based plugin using its actual public repository; try unchecked/checked pending registration, an invalid URL and conflicting header; refresh after submission; remove only its registration and verify the plugin remains installed/active as before. On a disposable Multisite installation, repeat from Network Admin and confirm site-admin/unauthorized attempts fail and a second site sees the same network registry. The user reported verifying the single-site registration controls; detailed browser/runtime attributes were not recorded. Native single-site integration verified menus, handlers, nonce checks, redirects, rendering, cross-request persistence and cleanup programmatically. The real Network Admin management and shared-registry checks described below also passed; authenticated browser repetitions remain open.
 
 ## Development checks
 
@@ -46,6 +49,7 @@ php tests/repository.php
 php tests/update-uri.php
 php tests/registry.php
 php tests/registry-lock.php
+php tests/registry-update-cache.php
 php tests/admin.php
 php tests/api-client.php
 php tests/api-resilience.php
@@ -223,7 +227,7 @@ The full standalone suite passed PHP8.5.4 before the final post-operation expiry
 php tests/integration/native-install.php /absolute/path/to/disposable-wordpress all
 ```
 
-Requires a disposable single-site installation with standard config/admin identity. Twenty-two native scenarios: duplicate-installed, duplicate-empty, duplicate-case, duplicate-registered, malformed-preview, malformed-confirm, admin, success, post-failure, tamper, registration-failure, uncertain-registration, foreign-target, ownership-loss, post-tamper, replaced-target, bad-options, wrong-token, replay, partial-copy, fresh-filesystem, http-exception. All passed on WordPress7.1.5/PHP8.5.4. Metadata/package/loopback HTTP is mocked; actual core copying, real advisory locks, token-bound native nonce functions and review-option persistence run. Actor/session uses a process-local current-user/cookie fixture, not authenticated browser login.
+Requires a disposable single-site installation with standard config/admin identity. Twenty-three native scenarios: cache-clear-failure, duplicate-installed, duplicate-empty, duplicate-case, duplicate-registered, malformed-preview, malformed-confirm, admin, success, post-failure, tamper, registration-failure, uncertain-registration, foreign-target, ownership-loss, post-tamper, replaced-target, bad-options, wrong-token, replay, partial-copy, fresh-filesystem, http-exception. All passed on WordPress7.1.5/PHP8.5.4. Metadata/package/loopback HTTP is mocked; actual core copying, real advisory locks, token-bound native nonce functions and review-option persistence run. Actor/session uses a process-local current-user/cookie fixture, not authenticated browser login.
 
 Random private content/plugin/temp plus shadow core isolate replacements and cleanup. Registry read/write filters redirect to a distinct real non-autoloaded fixture option and return the unchanged value to avoid writing the actual registry. Cold-cache readback verifies persisted fixture registrations; fixture review/registry options and files are removed. Existing review state aborts before use; cleanup only targets owned fixture state. Actual registry/activation/auto-update options stay unchanged. The real managed test plugin is never removed/downgraded/updated by this harness.
 
@@ -258,3 +262,164 @@ Malformed-preview supplies a real ZIP with agreeing local/central CRC declaratio
 Every native failed-install scenario now asserts cold-cache fixture registry contents and the exact number of attempted registry writes. All ordinary pre-registration failures make zero attempts; failed registration makes one unsuccessful attempt and leaves the original empty registry. Deliberately corrupt readback remains unreadable and is retained with the destination, without treating it as a valid registration. Separately, install-registry-coordination proves an error after an actual valid save preserves that registration. Error does not mean rollback.
 
 The full41 standalone suite passes (unsupported-environment wordpress only). Together with user-reported public browser installation, review, registration and explicit activation, this completes M5's recorded acceptance scope. HTTP and actor/session remain doubled in native negative cases; real Multisite, minimum runtimes, browser negative/accessibility interactions and crash/failover recovery are not certified. The user's additional installation is untouched by these tests. No production behavior changed in this acceptance checkpoint.
+
+
+## M6 registry management interface
+
+`php tests/admin.php` now checks installed versus orphaned records, retained orphan removal, fixed context/capability-gated native workflow links, escaped disabled-choice reasons, updater/exact-record exclusion, shared/case-aliased directories, orphaned directory reservations and the disabled no-eligible state. It also retains existing POST/nonces/context, explicit pending consent and mutation checks. The pending-default assertion targets the checkbox itself rather than unrelated prose. Single-site and Network Admin use doubles here, not real Multisite.
+
+```sh
+php tests/integration/native-registry-management.php /absolute/path/to/disposable-wordpress
+```
+
+This opt-in single-site fixture boots a temporary shadow core/content/plugin tree and selects an existing administrator only in process. Registry reads use a process-local valid envelope; any registry update or HTTP request throws. Real WordPress discovery, raw headers, escaping, links, nonce fields and submit-button disabled attributes are exercised. An installed record and orphan are shown; conflict/standalone choices are disabled, a separate plugin stays eligible, and a second snapshot with only a standalone plugin disables registration without blocking removal. Fixture source hashes and actual registry/activation/automatic-update snapshots are checked; no options, users, capabilities, installed production code or GitHub state are changed. Temporary files are removed.
+
+Passed WordPress7.1.5/PHP8.5.4. Changed PHP lint, admin/registry/registry-lock/foundation/install-page/installed-plugins checks and diff checks pass. No real Multisite, authenticated browser/accessibility or minimum-runtime execution was added. WordPress6.6 Plugins capability and submit helper source were reviewed; source review is not runtime proof. Metadata/status retrieval and manual update-check controls remain the next M6 tasks; rendering itself stays free of HTTP.
+
+
+## M6 cache-only update information
+
+The management page now displays current repository/version/header state plus a cache-only update column. Run `php tests/cached-releases.php`, `php tests/stable-releases.php`, `php tests/release-selection.php`, `php tests/api-response-matrix.php`, `php tests/check-state.php` and `php tests/admin.php` for changes. Cache tests cover cold/warm/corrupt/expired reads and separate cooldown markers with no additional HTTP, lock queries or cache writes. Release composition covers changed installed versions/headers, missing cache versus completed empty data and downstream asset failures. Admin checks cover cold/newer/no-newer/empty/corrupt/cooldown/ordinary transport errors and local-version precedence, escaped text, no raw remote error or package URL, no registration writes, and single/network context doubles.
+
+The native registry-management fixture additionally seeds only process-local site-transient cache: newer metadata, completed empty scan, separate cooldown and expired metadata. Actual WordPress rendering shows the expected safe states while the HTTP/registry-write guards remain active. Source hashes, actual registry/activation/automatic-choice snapshots and owned temporary cleanup remain checked. No GitHub requests, installed code changes or real network cache/Multisite proof are added.
+
+All41 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final ordinary-error/downstream-asset extensions passed targeted admin/selection checks afterward. The native fixture passed WordPress7.1.5/PHP8.5.4. Minimum runtimes, real Multisite and browser/accessibility coverage remain open. Peek is not a manual refresh; a cached newer candidate is not an approved archive or new update offer. The manual-check handler and native update-cache refresh are the next task.
+
+
+## M6 explicit manual-check verification
+
+`php tests/manual-check.php` composes production force/cache/selection with registry, HTTP, native-cache and capability doubles. It checks warm-cache bypass for exactly one repository, no asset requests/registry writes, server cooldown preservation, native whole-update-cache invalidation on success and failure, denied/missing registrations without invalidation, local header failure without HTTP, failed invalidation, installed/registry changes and newly conflicting registrations, lost capability and retrieval exceptions with cleanup. Network authorization is doubled.
+
+Admin checks verify authenticated check routes, exact-basename nonce/forms, POST/type rejection, one-time notices and login-session/network key isolation. Existing registration/removal checks remain. Native verification:
+
+```sh
+php tests/integration/native-registry-management.php /absolute/path/to/disposable-wordpress check
+```
+
+The check mode adds the actual handler/native nonce, selected-repository metadata force (three mocked requests), fixed303 redirect, one-time success notice, native update_plugins invalidation, then cooldown refusal without further HTTP and a safe failure notice. It leaves the HTTP denial guard active for rendering. All caches/registry fixtures are process-local in a shadow tree; actual registry/activation/automatic preferences and source hashes stay unchanged. No actual browser authentication, live GitHub throttling or real Multisite/cache backend is established, and this fixture verifies invalidation rather than a subsequent core rebuild in another HTTP request.
+
+All42 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final fresh-readiness-conflict/session-isolation extensions passed targeted manual/admin checks afterward. Native check mode passed WordPress7.1.5/PHP8.5.4. WordPress6.6 invalidation source was reviewed, not executed. Minimum runtimes, real Multisite, broader permission audit and browser/accessibility checks remain open. No version bump is needed.
+
+
+## M6 administration authorization audit
+
+`php tests/admin-authorization.php` runs271 denied requests over register/remove/check/inspect/install in single-site and doubled Network Admin contexts. It covers each required missing capability, denied/wrong admin context, GET/HEAD/PUT/DELETE, missing/empty/legacy/wrong-scope/invalid/array/scalar/oversized nonce, malformed/missing/oversized target, cross-site/network action reuse, wrong removal/check basename or confirmation token, and malformed pending/URL fields. Denials must return errors before HTTP, option/source/native-cache mutation or advisory-lock queries. HTTP attempts throw, and state/query snapshots must remain equal. Unauthorized rendering and absent unauthenticated handlers are also checked. Shared fixtures moved to tests/support/admin-environment.php so the audit does not run another test runner.
+
+```sh
+php tests/integration/native-registry-management.php /absolute/path/to/disposable-wordpress audit
+```
+
+The audit mode adds50 rejected requests through real page processors/native nonce and capability functions: method, empty/expired/legacy/wrong-site nonce, target substitution, denied map_meta_cap, anonymous actor and changed parsed login-session token. Expired fixtures use native hashes for an old nonce tick; no waiting or production nonce lifespan changes. It first verifies a valid current nonce for each purpose. HTTP denial counters and native-cache snapshots remain unchanged, and the usual source/registry/preference guards remain. User/session selection is process-local, not a real login or authenticated browser request; fake cookie parser input is not proof of authentication. Real Multisite/network switching and role/browser workflows remain separate.
+
+All43 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final pending-null/false and native-expiry extensions passed targeted admin/audit checks afterward. All22 native installation scenarios and native manual-check mode pass with scoped actions on WordPress7.1.5/PHP8.5.4. Changed PHP lint and diff/documentation checks are recorded in the local roadmap. Old open forms are intentionally invalid after the action change; refresh/reinspect rather than accepting legacy nonces. No review-schema migration, option/user/role mutation, production installation change or version bump was needed. Minimum versions, old-PHP reruns, authenticated browser rejection and real Multisite remain unverified.
+
+
+## M6 standard single-site behavior
+
+`php tests/registry-update-cache.php` checks registration and removal invalidate only the native offer transient under Registry_Lock after a successful save; unrelated repository metadata survives. It verifies saved registration/removal remain saved after invalidation failure, failed storage/unauthorized attempts do not invalidate, and no lease remains. Site/network storage is doubled, not real Multisite.
+
+```sh
+php tests/integration/native-standard-behavior.php /absolute/path/to/disposable-wordpress
+```
+
+The fixture boots an owned shadow core/content/plugins/language/temp tree, loads the actual Plugin coordinator and chooses an existing administrator in process. Registration, active_plugins and auto_update_plugins writes are redirected to distinct real non-autoloaded fixture options with cold-cache readback; unchanged canonical return values prevent actual option writes. A global option-update guard rejects unrelated persistent mutations. The benign managed fixture executes a counter only through native activation. No actual installed plugin code/tree is activated, deactivated or deleted.
+
+The sequence verifies registration without activation or preference changes; native activation; core automatic-choice option storage; two-provider core update composition; Check now preserving choices and invalidating; subsequent real wp_update_plugins rebuilding both providers using warm managed metadata; native Plugins table activation/update/details/auto controls (auto UI conditional on host policy); managed details without new-install action and unrelated details preservation; deregistration while active/auto-enabled preserving bytes/choices and clearing stale offers; next core check dropping the managed offer but retaining the unrelated provider; re-registration preserving choices; native deactivation/deletion; orphan display and explicit orphan removal. Deletion affects only test-owned files. Final actual registry/activation/automatic/recently-activated/uninstall snapshots match and owned fixture options/files are removed.
+
+All HTTP is deterministic/mocked and package streaming is prohibited. Auto choice is exercised through core option storage and server-rendered controls, not an authenticated Plugins-screen toggle POST. Actor selection is process-local, not browser authentication; no real Multisite, minimum runtime, live network health loopback, persistent-cache/router or crash/failover proof follows. WordPress6.6 lifecycle/choice source was reviewed; runtime evidence is WordPress7.1.5/PHP8.5.4. Warning-free final lifecycle passed, all44 standalone runners passed (unsupported-environment wordpress only), and the23-case native install matrix passed. The new cache-clear-failure installation case asserts one saved registration, exact complete installed bytes, retained-state error, no activation and no temporary leak. Existing retention behavior already handled that post-save failure correctly; no installation-session code changed.
+
+
+## Disposable real Multisite activation
+
+```sh
+php tests/integration/native-multisite-activation.php /absolute/path/to/standard-single-site-wordpress --create-disposable-network
+```
+
+This opt-in fixture requires native database CREATE/DROP privileges. It does not convert the supplied installation. It reuses that standard single-site configuration's connection/core through a private shadow config/settings wrapper and overrides only the runtime table prefix to a random10t_ms_* prefix. Shared custom user tables are rejected. Private content/plugin/language/temp paths are under an owned0700 /tmp directory; only production PHP is copied, excluding local planning/Git/tests. The source prefix's activation/auto/registry/home/siteurl/role option values and user count are hashed before setup and compared before cleanup. No credentials/passwords are copied into the manifest or printed.
+
+WordPress's own wp_install/install_network/populate_network create real independent tables and a private administrator; a second real site is created through wpmu_create_blog. HTTP and mail filters are installed before bootstrap using supported preinitialized hooks. Test requests use an .invalid domain and no web server/DNS configuration. Cross-process phases require explicit completion markers, because wp_die can exit with status0; missing markers fail the orchestrator. An unexpected failure is buffered into a private diagnostic file, and failed cleanup retains the manifest rather than losing ownership information.
+
+Cases passed WordPress7.1.5/PHP8.5.4:
+
+- Native Network:true recognition, automatic network promotion of a false network_wide argument, explicit network activation and absence of a site-only activation entry.
+- The actual registered activation callback rejects a forced false argument; this is distinct from native activate_plugin promotion.
+- Fresh processes load coordinator/metadata/upgrader/network-handler hooks under actual network activation in Network Admin and site-admin contexts.
+- Two sites see the same network activation option; a super-admin in site-admin context cannot use registry management.
+- After real network deactivation and an intentionally forced site-only active_plugins entry, a fresh process loads no coordinator/update/upgrader hooks and renders the network-activation correction.
+
+Final cleanup removes28 owned network/site tables plus private files/users/options. The original installation snapshot matches; an independent read confirms no10t_ms_* tables remain. Prefix collisions abort before ownership is marked; shared/custom tables are never cleanup targets. Initial fixture setup needed the same ms_global table references as core network.php; final runs require all phases and cleanup to succeed. This is real Multisite/SQL/activation evidence, not doubled is_multisite functions, authenticated browser interaction, shared updater-registry acceptance, full Network Admin management or managed-plugin network lifecycle proof. Minimum WordPress6.6/PHP8.2 and alternate caches/database routers remain unverified. Foundation checks and new fixture lint pass; no production code changed, so the full44 standalone suite was not repeated for this fixture-only checkpoint.
+
+
+## Real Network Admin management and registry sharing
+
+```sh
+php tests/integration/native-multisite-activation.php /absolute/path/to/standard-single-site-wordpress --create-disposable-network --management
+```
+
+Management mode extends the existing owned-prefix fixture to two real networks and three sites. Separate workers perform actual network_admin_edit actions with native nonces, mocked metadata HTTP, fixed 303 redirects and consumed-once notices. SQL network options/transients remain enabled: no get_site_option doubles, registry read/write filters or persistent object cache. The helper lives in tests/support/multisite-management.php and is only loaded by the private worker.
+
+Verified on WordPress 7.1.5 / PHP 8.5.4:
+
+- Network menus and network/edit.php forms, registration through the actual handler, escaped raw names, successful manual metadata refresh and native update-cache invalidation.
+- Exactly one plain schema 1 SQL registry envelope per network. Two sites share the first network's records/removals across fresh processes and switch_to_blog, without ordinary per-site registry options or new HTTP on cached views.
+- The second network starts without inherited registry/metadata state, can independently register the same basename/repository, cannot reuse the first network's nonce, and cannot consume its notice. Removals are isolated between networks.
+- Protected preview/review in Network Admin, network-only review storage, then separate-process native install, complete byte verification and strict network registration. The review is consumed, no temp files remain, and the native Network activate link is separate. All three sites leave the package inactive.
+- A second-network super-admin using its own valid confirmation nonce cannot consume the first network's review; no metadata fetch or installation occurs.
+- A real ordinary site-administrator account is denied register/remove/check/inspect/install and both views. Site-admin context denies all five actions even for the super-admin. External redirect/referrer fields do not affect fixed local redirects.
+
+GitHub and native WordPress core/plugin/theme metadata endpoints are mocked. An initial strict mock rejected core/version-check during installation; after that fixture correction, final runs used unmodified production code. Temporary caught-exception instrumentation was confined to the owned copied updater during diagnosis and removed before final verification. No production code change was needed. Actor selection and cookie-session parsing are process fixtures, not real browser login or signed-cookie authentication. The broader managed-plugin activation/update/automatic/bulk/rollback matrix is still separate.
+
+All 38 owned tables, private users/options and files are removed, and the source-installation snapshot remains unchanged. Cleanup has explicit phase completion checks; an independent original-connection read verifies no fixture tables remain. Targeted admin/authorization/option-storage/registry/lock/install-page regressions pass. New/changed fixture PHP lint and documentation checks pass; the full 44 standalone suite was not repeated because runtime code did not change. Real persistent object caches, concurrent MS writers/refreshes, DB routers/failover, minimum runtimes and browser/accessibility interaction remain open.
+
+
+## Managed-plugin Multisite activation matrix
+
+```sh
+php tests/integration/native-multisite-activation.php /absolute/path/to/standard-single-site-wordpress --create-disposable-network --lifecycle
+```
+
+Lifecycle mode includes the management matrix and adds eight fresh-process phases through tests/support/multisite-lifecycle.php. It uses the same two real networks/three sites, private table prefix/users/files, blocked or mocked HTTP/mail, source snapshot and explicit completion/cleanup checks. No production behavior changed.
+
+Verified on WordPress 7.1.5 / PHP 8.5.4:
+
+- An actual ordinary site administrator is denied native activation when network Plugins-menu policy is off, then can activate the already installed normal managed plugin on site2 when enabled. Registration is unchanged and the main site remains inactive.
+- A fresh site2 request executes the site-active benign fixture. Native local deactivation remains available; network-only activation and network auto-update controls are not offered there.
+- Explicit super-admin network activation of the normal managed plugin and core promotion of a managed Network:true plugin preserve pre-existing site-local activation. Fresh network processes load both; both first-network sites share native auto-update flags, while the second network inherits neither activation nor preferences.
+- Native Network Deactivate and auto-update UI (when permitted by host policy) remain available. Check now, active deregistration and re-registration preserve registry identity, source, local/network activation and auto flags. Registry snapshots compare canonical record ordering, not insertion order.
+- Native network deactivation leaves the earlier site2 activation intact. An ordinary site administrator explicitly deactivates that remaining local instance. A subsequent fresh inactive request does not execute either fixture.
+- Complete real ZIP/preflight checks reject normal→network-only and network-only→normal requirement changes while network-active and again when inactive. Installed source hashes, registry and local/network/auto snapshots stay unchanged; no extraction or replacement is performed.
+
+The additional network-only plugin is a new owned fixture, not an edited managed installation. Its explicit deregistration and test menu/auto-setting restoration leave the original fixture records intact for the prior management-removal checks. WordPress capability/activation/deactivation APIs and native row rendering are exercised; actual login cookies and browser activation/toggle POSTs are not. The initial native-row assertion incorrectly expected a networkwide query flag; it now checks core's actual Network Admin context, action and target instead. No updater code change was needed.
+
+The full real lifecycle/management/activation flow passes and removes all 38 owned tables and private files. The source-installation hash is unchanged; an independent database read confirms no disposable tables remain. Replacement-check, packaged-plugin, registry, admin, foundation and unsupported-environment wordpress checks pass; current PHP is 8.5.4 with a WordPress-version double for the unsupported case. WordPress 6.6 capability/deactivation source was reviewed, not executed. The full 44 standalone suite was not repeated for fixture-only changes. Minimum runtimes, real older-PHP reruns, authenticated browser/accessibility, persistent cache/DB routers, successful Multisite updates/automatic/bulk/rollback and crash/failover remain release gaps.
+
+### Administrative markup and remaining interaction checks
+
+The management table uses plugin row headers, a table caption, unique nonce/button IDs and basename-specific accessible names for repeated Check now and Remove registration buttons. Registration and inspection URL inputs link to visible repository-format instructions. The review table has a caption. These changes retain native WordPress controls, nonce actions and POST field names.
+
+`tests/support/admin-markup.php` checks generated fragments for duplicate IDs, unresolved label/description references and repeated row-action accessible names. The offline administration/installation tests and native registry renderer use it. This is a focused structural regression check, not a browser accessibility audit. Native helpers were compared with [WordPress 6.6 nonce markup](https://github.com/WordPress/WordPress/blob/6.6/wp-includes/functions.php) and [submit-button attributes](https://github.com/WordPress/WordPress/blob/6.6/wp-admin/includes/template.php).
+
+Manual checks still needed in both ordinary and Network Admin:
+
+- Use only the keyboard to register, check and remove a registration, inspect a repository, review/cancel, install and follow the optional native activation link. Confirm visible focus, logical order and no keyboard traps.
+- With a screen reader, navigate table headers and the buttons list; confirm each row action identifies the intended basename and repository instructions are announced with their fields.
+- At 200% and 400% zoom and a narrow viewport, check long repository URLs, header diagnostics, notices and every action for readability and reachability.
+- Submit invalid input and expired forms/reviews; confirm errors explain recovery and the required information remains discoverable. Do not infer full WCAG conformance from generated markup checks.
+
+The markup checkpoint passed all44 standalone runners, native single-site registry render/check modes and the real two-network `--management` workflow on WordPress7.1.5/PHP8.5.4. Fixture cleanup removed38 private tables and preserved the original installation snapshot. Changed PHP lint and diff checks passed. Minimum-runtime and browser interaction coverage remain as listed above.
+
+## Milestone 6 final acceptance audit
+
+Milestone 6 is complete for the administration and lifecycle scope below. It is safe to proceed to self-update design; the release gaps at the top of this file remain open.
+
+| Acceptance criterion | Evidence and boundary |
+| --- | --- |
+| All v1 management operations available in administration | Registry and inspection/review/install native menu/form/handler tests, user-reported public installation workflow, real Network Admin installation, and links to core Plugins controls. Full assistive-technology interaction remains unverified. |
+| Unauthorized users cannot install/register | 271 offline denied requests; 50 native nonce/capability/actor/session denials; real Multisite ordinary site administrator and wrong-admin-context denials. No unauthenticated mutation handlers. Actors/sessions are fixture-selected, not signed-cookie browser requests. |
+| Shared registry and correct single-site/Multisite administration | Native single-site lifecycle/provider preservation; real SQL registry sharing across two sites and isolation across two networks; network activation enforcement; normal/network-only managed-plugin activation, preference preservation and requirement-transition rejection. Successful Multisite updating/automatic/bulk/rollback remains separate. |
+| Actionable errors | 37 fixed metadata/header/cache/version/asset error states; safe inspection/install fallback guidance, header corrections, retry deadlines, expired-form/review recovery and saved/retained-state messages. Errors are escaped and never imply successful empty results. |
+| Native functionality retained | WordPress still owns activation, deactivation, deletion, update rows/details, manual/bulk/automatic updates and automatic-update choices. Custom screens cover repository associations, metadata checks and protected URL inspection/review/install only. |
+
+The final audit reran `tests/check-state.php`, `tests/admin.php`, `tests/install-page.php`, `tests/admin-authorization.php`, `tests/manual-check.php` and `tests/registry-update-cache.php`, plus native registry `audit` mode and `native-standard-behavior.php`. All passed on PHP8.5.4/native WordPress7.1.5. Recent full44-runner and real two-network management/lifecycle results remain valid; they were not unnecessarily repeated for documentation-only changes. Original source/options stayed unchanged in the native fixtures.
+
+The audit corrected stale current-status claims about pending shared-registry verification and the absence of a manual refresh control. No production PHP changed. Minimum-version execution, authenticated browser/accessibility, real health HTTP, persistent caches/routers and crash/failover remain unrun as documented above. Self-updates have no configured source or acceptance evidence yet.

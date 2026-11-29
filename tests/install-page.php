@@ -43,12 +43,13 @@ try {
  page_error( $page->process_request( 'install', array( '_wpnonce' => 'bad', 'review_token' => '../invalid' ), 'POST' ), 'input' );
  page_error( $page->process_request( 'install', array( '_wpnonce' => $preview_nonce, 'review_token' => str_repeat( 'a', 64 ) ), 'POST' ), 'nonce' );
  assert_zip( array() === $http && array() === $options, 'Form rejection precedes network/storage/native install' );
- $html = page_capture( fn() => $page->render() );
+ require_once __DIR__ . '/support/admin-markup.php';
+ $html = page_capture( fn() => $page->render() ); check_admin_markup( $html );
  assert_zip( str_contains( $html, 'plugins.php?page=' . Install_Page::SLUG ) && str_contains( $html, '10t_gu_inspect' ) && ! str_contains( $html, 'review_token' ) && array() === $http, 'GET renders only inspection form without fetching or consuming review' );
  $zip_body = zip_bytes( array( array( 'body' => str_replace( 'Plugin Name: Fixture', 'Plugin Name: <script>alert(1)</script>', $source ) ) ) ); $release['assets'][0]['size'] = strlen( $zip_body );
  $preview = $page->process_request( 'inspect', $post + array( 'basename' => 'evil/main.php', 'package' => 'https://evil.test/' ), 'POST' );
  assert_zip( $preview instanceof Review_Result, 'Page composes full protected inspection' );
- $html = page_capture( fn() => $page->render_review( $preview ) ); $token = $preview->review->token;
+ $html = page_capture( fn() => $page->render_review( $preview ) ); check_admin_markup( $html ); $token = $preview->review->token;
  assert_zip( str_contains( $html, '&lt;script&gt;alert(1)&lt;/script&gt;' ) && ! str_contains( $html, '<script>' ) && str_contains( $html, 'fixture/main.php' ) && str_contains( $html, 'fixture.zip' ), 'All package identity is escaped and discovered, ignoring posted identities' );
  assert_zip( str_contains( $html, 'name="review_token" value="' . $token . '"' ) && str_contains( $html, Review_Service::confirmation_action( $token ) ) && ! str_contains( serialize( $options ), $token ) && ! str_contains( $html, '?review_token=' ), 'Raw token only in POST response/form, hashed storage and token-bound native nonce' );
  // Real menu lifecycle prepares the review before headers, then renders without a second fetch.
@@ -76,7 +77,7 @@ try {
   assert_zip( ! str_contains( page_capture( fn() => $page->render() ), 'action=activate' ), 'No activation offer if active or denied' );
  }
  $page_active = false; $handoff_permissions = array(); $multisite = true; $service_network_admin = false;
- page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $service_network_admin = true; $page_hooks = array(); $page->register_hooks();
+ page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $service_network_admin = true; $post['_wpnonce'] = 'nonce:' . Review_Service::preview_action(); $page_hooks = array(); $page->register_hooks();
  assert_zip( isset( $page_hooks['network_admin_menu'], $page_hooks['network_admin_edit_10t_gu_install'] ) && count( $page_hooks ) === 2, 'Network actions use edit.php hooks' );
  $html = page_capture( fn() => $page->render() ); assert_zip( str_contains( $html, 'network/plugins.php?page=' . Install_Page::SLUG ) && ! str_contains( $html, 'admin-post.php' ) && ! str_contains( $html, 'notice-success' ), 'Network form route and notice scope isolation' );
  service_reset(); $network_preview = $page->process_request( 'inspect', $post, 'POST' );

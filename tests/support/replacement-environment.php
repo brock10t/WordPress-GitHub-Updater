@@ -34,7 +34,7 @@ function update_option( $name, $value, $autoload = null ) {
 	$GLOBALS['options'][ $name ] = $value; return true;
 }
 function update_site_option( $name, $value ) { return update_option( $name, $value ); }
-function wp_clean_plugins_cache( $clear_updates = true ) { $GLOBALS['clean_calls'][] = $clear_updates; }
+function wp_clean_plugins_cache( $clear_updates = true ) { $GLOBALS['clean_calls'][] = $clear_updates; if ( isset( $GLOBALS['replacement_plugins_cache_clean'] ) ) { ( $GLOBALS['replacement_plugins_cache_clean'] )( $clear_updates ); } }
 function replacement_error( $result, string $code ): void { assert_zip( $result instanceof WP_Error && $result->code === $code, 'Expected ' . $code . ', got ' . ( $result instanceof WP_Error ? $result->code : 'success' ) ); }
 set_error_handler( function ( $severity, $message, $file, $line ) { throw new ErrorException( $message, 0, $severity, $file, $line ); } );
 $storage = new Option_Storage(); $storage->save( array( $record->plugin_basename => $record ) );

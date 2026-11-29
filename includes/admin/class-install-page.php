@@ -57,7 +57,7 @@ final class Install_Page {
 			return $this->error( 'input' );
 		}
 		$this->load();
-		$action = 'inspect' === $operation ? Review_Service::PREVIEW_NONCE : Review_Service::confirmation_action( $value );
+		$action = 'inspect' === $operation ? Review_Service::preview_action() : Review_Service::confirmation_action( $value );
 		if ( ! wp_verify_nonce( $nonce, $action ) ) {
 			return $this->error( 'nonce' );
 		}
@@ -114,8 +114,9 @@ final class Install_Page {
 		echo '<p>' . esc_html__( 'Inspect a public repository, review its plugin package, then choose whether to install and register it. Existing plugin directories are never replaced.', 'wordpress-github-updater' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( $this->page_url() ) . '">';
 		$this->action_field( 'inspect' );
-		wp_nonce_field( Review_Service::PREVIEW_NONCE );
-		echo '<p><label for="10t-install-repository">' . esc_html__( 'GitHub repository URL', 'wordpress-github-updater' ) . '</label><br><input class="regular-text" id="10t-install-repository" name="repository_url" type="url" placeholder="https://github.com/owner/repository" required></p>';
+		wp_nonce_field( Review_Service::preview_action() );
+		echo '<p><label for="10t-install-repository">' . esc_html__( 'GitHub repository URL', 'wordpress-github-updater' ) . '</label><br><input class="regular-text" id="10t-install-repository" name="repository_url" type="url" aria-describedby="10t-install-repository-help" placeholder="https://github.com/owner/repository" required></p>';
+		echo '<p id="10t-install-repository-help">' . esc_html__( 'Use the public repository root URL: https://github.com/owner/repository.', 'wordpress-github-updater' ) . '</p>';
 		submit_button( __( 'Inspect repository', 'wordpress-github-updater' ) );
 		echo '</form></div>';
 	}
@@ -129,7 +130,7 @@ final class Install_Page {
 		$data = $result->review->to_array();
 		$identity = $data['identity'];
 		$headers = $result->package->headers;
-		echo '<div class="wrap"><h1>' . esc_html__( 'Review plugin installation', 'wordpress-github-updater' ) . '</h1><table class="widefat striped"><tbody>';
+		echo '<div class="wrap"><h1>' . esc_html__( 'Review plugin installation', 'wordpress-github-updater' ) . '</h1><table class="widefat striped"><caption class="screen-reader-text">' . esc_html__( 'Inspected plugin package details', 'wordpress-github-updater' ) . '</caption><tbody>';
 		$rows = array(
 			__( 'Plugin', 'wordpress-github-updater' ) => $headers['Name'],
 			__( 'Version', 'wordpress-github-updater' ) => $identity['version'],

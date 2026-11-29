@@ -11,7 +11,7 @@
  * @package TenTGitHubUpdater
  */
 $wordpress_root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
-$modes = array( 'duplicate-installed', 'duplicate-empty', 'duplicate-case', 'duplicate-registered', 'malformed-preview', 'malformed-confirm', 'admin', 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
+$modes = array( 'cache-clear-failure', 'duplicate-installed', 'duplicate-empty', 'duplicate-case', 'duplicate-registered', 'malformed-preview', 'malformed-confirm', 'admin', 'success', 'post-failure', 'tamper', 'registration-failure', 'uncertain-registration', 'foreign-target', 'ownership-loss', 'post-tamper', 'replaced-target', 'bad-options', 'wrong-token', 'replay', 'partial-copy', 'fresh-filesystem', 'http-exception' );
 $scenario = $argv[2] ?? '';
 if ( false === $wordpress_root || ! is_file( $wordpress_root . '/wp-config.php' ) || ! is_file( $wordpress_root . '/wp-load.php' ) || ! in_array( $scenario, array_merge( $modes, array( 'all' ) ), true ) ) {
 	fwrite( STDERR, "Usage: php tests/integration/native-install.php /absolute/wordpress/root all|scenario\n" );
@@ -105,7 +105,7 @@ try{
  $before_registry=get_option($fixture_registry_option);
  $review_service=new TenT\GitHubUpdater\Installation\Review_Service();
  $page=new TenT\GitHubUpdater\Admin\Install_Page();
- $preview_post=array('_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::PREVIEW_NONCE),'repository_url'=>$record->repository_url);
+ $preview_post=array('_wpnonce'=>wp_create_nonce(TenT\GitHubUpdater\Installation\Review_Service::preview_action()),'repository_url'=>$record->repository_url);
  if($mode==='admin'){
   $wp_filesystem=null; // A fresh inspection request has no initialized filesystem singleton.
   $_SERVER['REQUEST_METHOD']='POST';$_POST=$preview_post;$page->inspect_request();
@@ -132,6 +132,7 @@ try{
   if(!str_contains($review_html,'name="review_token" value="'.$preview->review->token.'"')||!str_contains($review_html,'fixture/main.php')||!str_contains($review_html,'fixture.zip')||str_contains($review_html,'?review_token=')){throw new RuntimeException('Native review render identity/token failure');}
  }
  if($mode==='malformed-confirm'){$bytes=corrupt_route_crc($bytes);}
+ if($mode==='cache-clear-failure'){$registry_cache_filter=fn()=>(object)array('retained_offer'=>true);add_filter('pre_site_transient_update_plugins',$registry_cache_filter);}
  if($mode==='http-exception'){add_filter('pre_http_request',function(){throw new RuntimeException('Injected HTTP callback exception');},1);}
  if($mode==='fresh-filesystem'){$wp_filesystem=null;}
  if($mode==='bad-options'){add_filter('upgrader_package_options',function($options){$options['clear_destination']=true;return $options;});}
@@ -168,11 +169,13 @@ try{
   if(!is_wp_error($result)){throw new RuntimeException('Expected failure');}
   if($mode==='malformed-confirm'&&($result->get_error_code()!=='github_updater_zip_content_crc'||$package_requests!==2||$extractions!==0)){throw new RuntimeException('Changed malformed payload was not rejected by raw content gate before extraction');}
   $saved=get_option($fixture_registry_option);
-  if($mode==='uncertain-registration'){
+  if($mode==='cache-clear-failure'){
+   if($result->get_error_code()!=='github_updater_install_session_retained'||!isset($saved['registrations']['fixture/main.php'])||$registry_write_attempts!==1||file_get_contents($target.'/main.php')!==$new){throw new RuntimeException('Saved installation lost after update-cache failure');}
+  }elseif($mode==='uncertain-registration'){
    if($saved!==array('schema_version'=>99)||$registry_write_attempts!==1){throw new RuntimeException('Uncertain fixture state did not remain unreadable/preserved');}
   }elseif($saved!==$before_registry||$registry_write_attempts!==($mode==='registration-failure'?1:0)){throw new RuntimeException('Failed installation unexpectedly changed registrations');}
 
-  if(in_array($mode,array('uncertain-registration','ownership-loss','post-tamper','partial-copy'),true)){if(!is_file($target.'/main.php')){throw new RuntimeException('Uncertain target removed');}}
+  if(in_array($mode,array('cache-clear-failure','uncertain-registration','ownership-loss','post-tamper','partial-copy'),true)){if(!is_file($target.'/main.php')){throw new RuntimeException('Uncertain target removed');}}
   elseif(in_array($mode,array('foreign-target','replaced-target'),true)){if(file_get_contents($target.'/foreign')!=='preserve'){throw new RuntimeException('Foreign target changed');}}
   elseif(file_exists($target)){throw new RuntimeException('Owned safe failed install not cleaned: '.$result->get_error_code());}
  }
@@ -184,6 +187,7 @@ try{
  if(false!==get_option($review_key,false)){throw new RuntimeException('Consumed review survived');}
  echo 'PASS: native confirmed install '.$mode.', exact result/registration/owned cleanup or conservative retention, no activation, consumed review and no ZIP/stage leak (isolated tree, mocked HTTP).' . "\n";
 }finally{
+ if(isset($registry_cache_filter)){remove_filter('pre_site_transient_update_plugins',$registry_cache_filter);}
  remove_filter('pre_update_option_wordpress_github_updater_registry',$registry_writer,10);
  remove_filter('pre_option_wordpress_github_updater_registry',$registry_filter);remove_filter('pre_option_active_plugins',$active_filter);remove_filter('pre_option_auto_update_plugins',$auto_filter);remove_filter('pre_option_cron',$cron_filter);
  $pending=get_option($review_key,null);if(isset($preview)&&!is_wp_error($preview)&&is_array($pending)&&isset($pending['token_hash'])&&hash_equals($pending['token_hash'],hash('sha256',$preview->review->token))){(new TenT\GitHubUpdater\Installation\Review_Storage())->consume($preview->review->token);}

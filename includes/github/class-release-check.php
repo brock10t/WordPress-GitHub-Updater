@@ -33,6 +33,15 @@ final class Release_Check {
 	 * @return Release_Candidate|Check_State|WP_Error
 	 */
 	public function get( Registration $registration, bool $force = false ): Release_Candidate|Check_State|WP_Error {
+		return $this->check( $registration, $force, false );
+	}
+
+	/** Current installed prerequisites plus cache-only metadata; never HTTP. */
+	public function peek( Registration $registration ): Release_Candidate|Check_State|WP_Error|null {
+		return $this->check( $registration, false, true );
+	}
+
+	private function check( Registration $registration, bool $force, bool $cache_only ): Release_Candidate|Check_State|WP_Error|null {
 		$repository = Repository::from_url( $registration->repository_url );
 		if ( $repository instanceof WP_Error ) {
 			return $repository;
@@ -53,8 +62,8 @@ final class Release_Check {
 		if ( $valid instanceof WP_Error ) {
 			return $valid;
 		}
-		$releases = $this->releases->get( $repository, $force );
-		if ( $releases instanceof WP_Error ) {
+		$releases = $cache_only ? $this->releases->peek( $repository ) : $this->releases->get( $repository, $force );
+		if ( null === $releases || $releases instanceof WP_Error ) {
 			return $releases;
 		}
 		return Release_Selector::select( $releases, $registration, $version );
