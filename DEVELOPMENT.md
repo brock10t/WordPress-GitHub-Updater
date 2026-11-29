@@ -144,7 +144,22 @@ All ten passed on WordPress 7.1.5 / PHP 8.5.4. Native `wp_update_plugins()` comp
 
 ## Release packaging
 
-Release ZIPs must contain the `wordpress-github-updater/` root directory and runtime files. Omit Git metadata, development tests and local planning documents (`ROADMAP.md` and `AGENTS.md`). Those planning documents are locally excluded from Git and must never be committed. No release packaging automation exists yet.
+Release ZIPs must contain the `wordpress-github-updater/` root directory and runtime files. Omit Git metadata, development tests and local planning documents (`ROADMAP.md` and `AGENTS.md`). Those planning documents are locally excluded from Git and must never be committed. Use the development-only builder and native verification steps below.
+
+Build from a reviewed, clean checkout using Python3 and Git (POSIX development environment). The builder reads tracked runtime PHP and the four public Markdown documents, plus a tracked LICENSE file if present. It rejects tracked local planning files, untracked/missing runtime PHP, symlinks/hardlinks, an output inside the checkout, an incorrect asset filename and overwriting an existing artifact. The ZIP uses sorted paths, fixed timestamps/permissions and stored entries for reproducible bytes without compressor-version variability. It does not change source versions or choose a GitHub release tag.
+
+```sh
+mkdir -p /tmp/10t-release
+python3 tools/build-release.py --output /tmp/10t-release/wordpress-github-updater.zip
+php tests/integration/native-release-package.php /absolute/path/to/wordpress /tmp/10t-release/wordpress-github-updater.zip v0.1.0
+PYTHONDONTWRITEBYTECODE=1 python3 tests/release-packaging.py
+```
+
+Use the intended stable release tag matching the packaged Version in the verification command. The current source version is0.1.0; the example is a local packaging check, not a request to publish that version. The native verifier requires a standard single-site WordPress install and reads original registry/activation/auto-update SQL snapshots. It protects a private ZIP copy, applies production record/manifest/CRC/header/tag/runtime validation, compares every file SHA256 with the complete checkout inventory, extracts only into a private temp tree using native direct filesystem APIs, checks staged bytes, and starts a separate native WordPress process using only the packaged plugin. All verification HTTP is denied. It requires the packaged coordinator and admin/update/guard hooks to load, then removes the private extraction. It does not replace the installed updater or prove a self-update/rollback.
+
+A dirty checkout fails by default. For local review only, pass `--allow-dirty`; the JSON result records dirty_source=true. Never present that artifact as a clean tagged release. Builds use working-tree bytes: do not edit inputs during a release build, and verify the artifact against the same checkout. Build twice into separate output directories to compare SHA256. The JSON output includes filename, file count, size and digest. Python/Git and verification tooling are development-only; the plugin does not acquire production dependencies.
+
+After packaging and self-update acceptance are complete, upload the exact `wordpress-github-updater.zip` as a release asset on the configured updater repository; GitHub-generated source archives are unsupported. Do not include tests, tools, Git metadata, caches or local planning files. Publishing, pushing and version bumps remain explicit maintainer actions.
 
 ## Component verification notes
 
@@ -454,3 +469,5 @@ The native self metadata fixture now also calls the ordinary `Update_Metadata` a
 Verification passed WordPress7.1.5/PHP8.5.4: all46 standalone runners; native self metadata adapter; native-standard-behavior; all23 native installation cases; all9 native automatic scenarios; all10 native mixed-source bulk scenarios; and the full two-network/three-site `--lifecycle` flow. The first Multisite run stopped at the fixture's strict HTTP allowlist when core checked the newly wired updater repository; its38 tables were removed and original state unchanged. The final mock allows only the exact self repository and bounded release-page metadata endpoints with an empty scan, never a self package. The final run passed all phases and cleaned38 tables; independent SQL read confirmed none remain. New/changed PHP lint and diff checks passed.
 
 These are ordinary update regressions plus composed self routing/native self metadata evidence. Successful real self replacement, booting replacement files, public self-release eligibility, failed native self-release checks, browser/minimum-runtime and the broader release matrix remain open. No plugin in the source installation was upgraded, and no test release was bumped at this checkpoint.
+
+The packaging checkpoint passed six Python regression cases covering exact inventory/bytes, reproducibility despite mtimes, overwrite protection, dirty-source opt-in, tracked-planning rejection, missing/untracked runtime, symlinks/hardlinks and output restrictions. The actual development ZIP contains57 files; production package validation, native extraction/staged-byte matching and fresh packaged WordPress bootstrap passed on WordPress7.1.5/PHP8.5.4, with registry/activation/auto-update SQL and original main-file hash unchanged. ZIP contents include all runtime PHP and public documentation and exclude tests/tools/local planning/Git metadata. The fixture initially lacked core filesystem permission constants; initialization now goes through native WP_Filesystem with a temporary direct-method filter. This changed test setup only. Minimum runtimes, real Multisite packaged bootstrap, actual self replacement and uploaded-release acceptance remain open.
