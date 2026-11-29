@@ -3,6 +3,7 @@
 namespace TenT\GitHubUpdater\Updates;
 
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -61,7 +62,7 @@ final class Upgrade_Guard {
 		if ( $result instanceof WP_Error || ! is_array( $extra ) || 'plugin' !== ( $extra['type'] ?? null ) ) {
 			return $result;
 		}
-		$records = $this->registry->all();
+		$records = $this->managed()->all();
 		if ( $records instanceof WP_Error ) {
 			return $records;
 		}
@@ -96,7 +97,7 @@ final class Upgrade_Guard {
 		if ( 'plugin' !== $type && null === $plugin ) {
 			return $value;
 		}
-		$records = $this->registry->all();
+		$records = $this->managed()->all();
 		if ( $records instanceof WP_Error ) {
 			return $records;
 		}
@@ -127,4 +128,10 @@ final class Upgrade_Guard {
 	private function context_error(): WP_Error {
 		return new WP_Error( 'github_updater_upgrade_context', __( 'The upgrader did not provide a supported plugin identity. The operation cannot be validated safely.', 'wordpress-github-updater' ) );
 	}
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }

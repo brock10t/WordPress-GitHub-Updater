@@ -4,7 +4,7 @@ Contributor workflow, tests, verification limits and release packaging. See [REA
 
 ## Verification status and release gaps
 
-Milestones 1–6 are complete under their recorded acceptance scopes. This is not release certification: the remaining runtime, browser and update/rollback matrix below is still required. Later sections record individual checkpoints; earlier statements of pending work apply to those checkpoints, while this table and the final Milestone 6 audit describe current coverage.
+Milestones 1–7 are complete under their recorded acceptance scopes. This is not release certification: the remaining runtime, browser and update/rollback matrix below is still required. Later sections record individual checkpoints; earlier statements of pending work apply to those checkpoints, while this table and the final milestone audits describe current coverage.
 
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ Milestones 1–6 are complete under their recorded acceptance scopes. This is no
 | Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, minimum runtimes and persistent caches |
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
-| Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
+| Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and live public self-update releases |
+| Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline, browser/automatic/Multisite self updates and minimum runtimes |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
 | New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage and minimum runtimes |
@@ -144,7 +145,22 @@ All ten passed on WordPress 7.1.5 / PHP 8.5.4. Native `wp_update_plugins()` comp
 
 ## Release packaging
 
-Release ZIPs must contain the `wordpress-github-updater/` root directory and runtime files. Omit Git metadata, development tests and local planning documents (`ROADMAP.md` and `AGENTS.md`). Those planning documents are locally excluded from Git and must never be committed. No release packaging automation exists yet.
+Release ZIPs must contain the `wordpress-github-updater/` root directory and runtime files. Omit Git metadata, development tests and local planning documents (`ROADMAP.md` and `AGENTS.md`). Those planning documents are locally excluded from Git and must never be committed. Use the development-only builder and native verification steps below.
+
+Build from a reviewed, clean checkout using Python3 and Git (POSIX development environment). The builder reads tracked runtime PHP and the four public Markdown documents, plus a tracked LICENSE file if present. It rejects tracked local planning files, untracked/missing runtime PHP, symlinks/hardlinks, an output inside the checkout, an incorrect asset filename and overwriting an existing artifact. The ZIP uses sorted paths, fixed timestamps/permissions and stored entries for reproducible bytes without compressor-version variability. It does not change source versions or choose a GitHub release tag.
+
+```sh
+mkdir -p /tmp/10t-release
+python3 tools/build-release.py --output /tmp/10t-release/wordpress-github-updater.zip
+php tests/integration/native-release-package.php /absolute/path/to/wordpress /tmp/10t-release/wordpress-github-updater.zip v0.1.0
+PYTHONDONTWRITEBYTECODE=1 python3 tests/release-packaging.py
+```
+
+Use the intended stable release tag matching the packaged Version in the verification command. The current source version is0.1.0; the example is a local packaging check, not a request to publish that version. The native verifier requires a standard single-site WordPress install and reads original registry/activation/auto-update SQL snapshots. It protects a private ZIP copy, applies production record/manifest/CRC/header/tag/runtime validation, compares every file SHA256 with the complete checkout inventory, extracts only into a private temp tree using native direct filesystem APIs, checks staged bytes, and starts a separate native WordPress process using only the packaged plugin. All verification HTTP is denied. It requires the packaged coordinator and admin/update/guard hooks to load, then removes the private extraction. It does not replace the installed updater or prove a self-update/rollback.
+
+A dirty checkout fails by default. For local review only, pass `--allow-dirty`; the JSON result records dirty_source=true. Never present that artifact as a clean tagged release. Builds use working-tree bytes: do not edit inputs during a release build, and verify the artifact against the same checkout. Build twice into separate output directories to compare SHA256. The JSON output includes filename, file count, size and digest. Python/Git and verification tooling are development-only; the plugin does not acquire production dependencies.
+
+After packaging and self-update acceptance are complete, upload the exact `wordpress-github-updater.zip` as a release asset on the configured updater repository; GitHub-generated source archives are unsupported. Do not include tests, tools, Git metadata, caches or local planning files. Publishing, pushing and version bumps remain explicit maintainer actions.
 
 ## Component verification notes
 
@@ -423,3 +439,75 @@ Milestone 6 is complete for the administration and lifecycle scope below. It is 
 The final audit reran `tests/check-state.php`, `tests/admin.php`, `tests/install-page.php`, `tests/admin-authorization.php`, `tests/manual-check.php` and `tests/registry-update-cache.php`, plus native registry `audit` mode and `native-standard-behavior.php`. All passed on PHP8.5.4/native WordPress7.1.5. Recent full44-runner and real two-network management/lifecycle results remain valid; they were not unnecessarily repeated for documentation-only changes. Original source/options stayed unchanged in the native fixtures.
 
 The audit corrected stale current-status claims about pending shared-registry verification and the absence of a manual refresh control. No production PHP changed. Minimum-version execution, authenticated browser/accessibility, real health HTTP, persistent caches/routers and crash/failover remain unrun as documented above. Self-updates have no configured source or acceptance evidence yet.
+
+## Self-update repository configuration
+
+The checkout origin is `git@github.com:brock10t/WordPress-GitHub-Updater.git`. An unauthenticated GitHub API read confirmed matching public identity, `private=false`, `archived=false` and `disabled=false`. Plugin URI and Update URI now use the normalized root `https://github.com/brock10t/wordpress-github-updater`, including the lowercase `github.com` native-hook hostname. The managed test repository remains a separate identity.
+
+This first Milestone7 checkpoint configures headers only. Version remains0.1.0; built-in release checks, registration-independent ownership, guarded self-replacement and successful/failed self-update acceptance are not yet implemented or verified. Do not manually register the updater to work around that boundary. Future self-update offers require the same mandatory package/replacement gates as managed plugins.
+
+Native get_plugin_data recognized both new URI headers on WordPress7.1.5/PHP8.5.4 without requesting an update. Foundation, unsupported-environment wordpress, update-metadata, registry, upgrade-guard, repository and update-uri checks passed; bootstrap lint and git diff --check passed. Actual PHP8.2/WordPress6.6 and old-PHP reruns remain unrun. No package was fetched and no version bump, update, commit or push was performed.
+
+## Built-in self-update metadata verification
+
+```sh
+php tests/self-update-metadata.php
+php tests/integration/native-self-update-metadata.php /absolute/path/to/wordpress
+```
+
+The offline runner composes the production self reader and full metadata pipeline with deterministic HTTP/cache/discovery/DB doubles. Any ordinary/network registry option access or hook registration throws. Coverage includes fixed basename/repository/asset identity, complete selection, cache reuse, fresh installed versions, wrong/missing/disabled/host-case headers, unknown versions, renamed/missing installations, empty/equal/older releases, mismatched repository and ZIP, failed forced refresh without success fallback, forced cooldown enforcement, and changed/removed installed headers during retrieval. No package or native offer is created.
+
+The opt-in native runner reads the actual updater's installed headers, redirects only metadata HTTP into a fixed response allowlist, uses native process-local transient caching and checks source/registry/local-network activation/automatic-update snapshots. It requires the default nonpersistent object cache and matching configured updater headers. It rejects any unexpected endpoint, including package downloads. Both the candidate and warm-cache response passed on WordPress7.1.5/PHP8.5.4 with three metadata requests and unchanged installation state. This uses synthetic releases, not public release eligibility, real self replacement, authenticated browser or minimum-runtime evidence.
+
+New PHP lint, self-update-metadata, release-selection, api-response-matrix and foundation checks passed; diff checks passed. Native self-update hooks remain unwired pending registry-independent ownership and replacement integration. No public test-release bump is needed at this metadata-only checkpoint.
+
+## Registry-independent self-update integration
+
+`php tests/self-update-routing.php` exercises native adapters over real metadata/package/lock components with doubled WordPress hook/upgrader methods and real temporary ZIP/staged trees. It verifies built-in metadata/details with empty ordinary storage; a complete routed item with no registrations; coexistence with an unrelated record; manual/bulk-shaped routing; protected ZIP and staged/preflight validation; exact upgrader binding; retained lock lifetime through backup callbacks; cleanup after failure/tampering; unchanged ordinary registry; fresh header/directory gates; rejected raw exact-self/case-directory/repository conflicts and malformed storage; reserved manual registration; and rejection of a wrong packaged Update URI before its consumer executes. This is not native self replacement.
+
+The native self metadata fixture now also calls the ordinary `Update_Metadata` adapter with actual updater headers. It receives the expected synthetic offer without a stored self entry and without downloading a package. Source, registry, activation and auto-update snapshots remain unchanged. The standalone internal reader remains unhooked; the native path uses the shared identity resolver and existing metadata adapter.
+
+Verification passed WordPress7.1.5/PHP8.5.4: all46 standalone runners; native self metadata adapter; native-standard-behavior; all23 native installation cases; all9 native automatic scenarios; all10 native mixed-source bulk scenarios; and the full two-network/three-site `--lifecycle` flow. The first Multisite run stopped at the fixture's strict HTTP allowlist when core checked the newly wired updater repository; its38 tables were removed and original state unchanged. The final mock allows only the exact self repository and bounded release-page metadata endpoints with an empty scan, never a self package. The final run passed all phases and cleaned38 tables; independent SQL read confirmed none remain. New/changed PHP lint and diff checks passed.
+
+These are ordinary update regressions plus composed self routing/native self metadata evidence. Successful real self replacement, booting replacement files, public self-release eligibility, failed native self-release checks, browser/minimum-runtime and the broader release matrix remain open. No plugin in the source installation was upgraded, and no test release was bumped at this checkpoint.
+
+The packaging checkpoint passed six Python regression cases covering exact inventory/bytes, reproducibility despite mtimes, overwrite protection, dirty-source opt-in, tracked-planning rejection, missing/untracked runtime, symlinks/hardlinks and output restrictions. The actual development ZIP contains57 files; production package validation, native extraction/staged-byte matching and fresh packaged WordPress bootstrap passed on WordPress7.1.5/PHP8.5.4, with registry/activation/auto-update SQL and original main-file hash unchanged. ZIP contents include all runtime PHP and public documentation and exclude tests/tools/local planning/Git metadata. The fixture initially lacked core filesystem permission constants; initialization now goes through native WP_Filesystem with a temporary direct-method filter. This changed test setup only. Minimum runtimes, real Multisite packaged bootstrap, actual self replacement and uploaded-release acceptance remain open.
+
+## Successful isolated native self-update
+
+```sh
+php tests/integration/native-self-update.php /absolute/path/to/standard-wordpress /absolute/path/to/wordpress-github-updater.zip v0.1.0
+```
+
+This opt-in fixture requires a standard single-site installation, native database access/advisory locks and the default nonpersistent object cache. It makes one owned non-autoloaded SQL option and private0700 shadow core/content/plugin/temp paths. It copies a complete validated release ZIP, verifies native extraction, then lowers only the private baseline's Version to0.0.9, adds a harmless execution marker and an obsolete private file. This is a synthetic baseline using the current runtime, not an actual historical release. The source installation's updater/version is never downgraded.
+
+Separate processes prepare, upgrade, freshly load the replacement and clean up. The upgrade process boots the private active updater, uses native wp_update_plugins to compose its built-in offer, and runs Plugin_Upgrader::upgrade with the complete uploaded-asset ZIP. Mocked HTTP allows only exact GitHub metadata/package endpoints and native WordPress metadata endpoints. Full package, staged-file and replacement gates remain production code. The target's installed tree must match every ZIP payload; the obsolete baseline file must disappear. Physical/registry locks are checked before installation and through native deferred backup callbacks, then verified released. Backups, maintenance and temporary downloads are checked for cleanup.
+
+An unrelated registration is stored in a real private SQL option; canonical registry reads are redirected to it, while canonical registry/activation/auto-update writes throw. The serialized SQL envelope must remain byte-identical through replacement and a fresh request, with no self record. The fresh worker must load the packaged coordinator/admin/update/guard hooks, omit the baseline-only marker, retain the unrelated plugin/registration and report native no_update without another download. Actual runtime-file SHA256 and canonical SQL registry/activation/auto-update/cron/email snapshots are compared, and only the owned private option/files are deleted. Explicit phase completion markers prevent wp_die/exit0 from hiding incomplete verification. Failed cleanup retains its ownership manifest.
+
+An initial fixture setup incorrectly overrode cron reads before bootstrap without blocking cron writes, causing core to rewrite the development site's cron option. The exact prior bytes were recovered from full binary-log before-images and restored with an atomic current-value comparison. Final independent SQL readback matched the original value. The fixture now blocks cron writes before bootstrap as well as overriding its reads; corrected full runs preserve the restored cron and all other checked source state. Read overrides alone are not write isolation. Initial preparation also used a staging check on an installed tree; it now correctly uses check_installed without weakening any production gate.
+
+Verified WordPress7.1.5/PHP8.5.4: active native0.0.9 fixture→0.1.0 complete package, full installed bytes/obsolete-file removal, retained backup ownership/cleanup, fresh native replacement bootstrap/no_update, private SQL registry preservation and source runtime/options preservation. Independent SQL checks confirm no private self-update options remain and the restored cron is unchanged. Self-routing, validated-handoff checks, new fixture lint and diff checks pass. Production PHP did not change; the full46 standalone and prior ordinary native matrices were not repeated. Live public self releases, actual historical updater code, unavailable/invalid self releases, authenticated browser, automatic/Multisite self replacement, real health HTTP, minimum runtimes and crash/failover remain separate coverage.
+
+## Self-update failure and recovery verification
+
+```sh
+php tests/integration/native-self-update.php /absolute/path/to/standard-wordpress /absolute/path/to/wordpress-github-updater.zip v0.1.0 failures
+```
+
+Failure mode extends the same protected fixture with26 scenarios from `tests/support/self-update-failures.php` before the healthy update/fresh-bootstrap phases. Every scenario gets a fresh process loading the unchanged active0.0.9 baseline; HTTP and metadata cache are process-local. A final fresh worker recovers an eligible offer, then the existing native update worker installs the valid complete0.1.0 package and another fresh worker verifies it. Read overrides and their write guards are installed before bootstrap; original runtime and SQL registry/activation/auto-update/cron/email snapshots and the unrelated real private SQL envelope remain unchanged.
+
+| Coverage | Native assertions |
+| --- | --- |
+| Metadata timeout,404,403,429,503, malformed JSON, wrong/private repository, later-page timeout | No self offer or false native no_update, exact error code and fixed diagnostic state, no download, active hooks and baseline bytes preserved |
+| Invalid stable tag, missing/duplicate/foreign ZIP metadata | No fallback offer or download; even a supplied source-archive URL cannot substitute for the missing uploaded asset |
+| Empty completed scan, prerelease-only, draft-only | Healthy no_releases remains distinct from an error; no invented native available/installed release version |
+| Server cooldowns | Forced internal checks retain future retry deadlines and send no additional HTTP |
+| Failed forced refresh after a healthy offer | No old-success fallback; explicitly reinserting the stale core offer still fails fresh guarded selection before download |
+| Download404/foreign redirect, corrupt ZIP CRC, traversal path, wrong packaged Version/Update URI, incompatible PHP/WordPress and unsupported dependencies | Exact native skin error, one bounded download attempt, no extraction or pre-install/deactivation callback, unchanged baseline and no temporary/backup/maintenance/lock leak |
+
+Each failure checks installed-tree fingerprints, active updater/coordinator/admin/update/guard hooks, preserved unrelated registry/source/choices, and lock/resource cleanup. Fresh bootstraps plus the final successful full update establish recovery without changing actual source versions or requiring a new public release. The native AJAX skin retains exact error codes when `Plugin_Upgrader::upgrade()` returns null for pre-download failures; the first test assertion incorrectly required a returned WP_Error and was corrected to inspect native skin errors. The contracts were checked against official [WordPress6.6 AJAX skin source](https://github.com/WordPress/WordPress/blob/6.6/wp-admin/includes/class-wp-ajax-upgrader-skin.php) and [plugin upgrader source](https://github.com/WordPress/WordPress/blob/6.6/wp-admin/includes/class-plugin-upgrader.php). No production behavior changed.
+
+All26 scenarios, recovered offer, complete healthy self replacement and post-update bootstrap passed on WordPress7.1.5/PHP8.5.4. Private SQL option/files were removed; an independent SQL read confirmed no fixture options remain and cron structure is valid. Per-worker direct SQL snapshots matched, including cron. Self-update-metadata, self-update-routing, api-response-matrix, check-state, release-selection, asset-downloader and packaged-plugin regressions passed; changed PHP lint and diff checks passed. No full46 standalone repeat was needed for fixture-only changes.
+
+**Milestone7 is complete within this recorded scope.** Native single-site manual self-update and failure recovery, complete package bytes, registration preservation and fresh loading have evidence. Live public/historical updater releases, authenticated browser, automatic/Multisite self replacement, persistent caches, real health HTTP, minimum runtimes and crash/failover still need the Milestone8 release matrix. Process-local cache recovery is not evidence of cross-request cooldown persistence or permission to bypass a live server wait. No publication, source version bump or v1 release certification follows from this checkpoint.

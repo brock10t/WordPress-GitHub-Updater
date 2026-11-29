@@ -9,6 +9,7 @@ use TenT\GitHubUpdater\Packages\Replacement_Check;
 use TenT\GitHubUpdater\Packages\Staged_Files;
 use TenT\GitHubUpdater\Registry\Registration;
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use TenT\GitHubUpdater\Registry\Registry_Lock;
 use WP_Error;
 
@@ -65,14 +66,14 @@ final class Validated_Handoff {
 			if ( ! $this->owned() ) {
 				return $this->error( 'lock' );
 			}
-			$current = $this->registry->get( $selected->plugin_basename );
+			$current = $this->managed()->get( $selected->plugin_basename );
 			if ( $current instanceof WP_Error ) {
 				return $current;
 			}
 			if ( $current->to_array() !== $selected->to_array() ) {
 				return $this->error( 'registration' );
 			}
-			$ready = $this->registry->check_update_uri( $current->plugin_basename );
+			$ready = $this->managed()->check_update_uri( $current->plugin_basename );
 			if ( $ready instanceof WP_Error ) {
 				return $ready;
 			}
@@ -129,4 +130,10 @@ final class Validated_Handoff {
 	private function error( string $code ): WP_Error {
 		return new WP_Error( 'github_updater_handoff_' . $code, __( 'The selected package, registration or cooperative lock is no longer valid. Refresh before retrying; no reusable package approval was issued.', 'wordpress-github-updater' ) );
 	}
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }

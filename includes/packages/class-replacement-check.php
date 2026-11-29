@@ -6,6 +6,7 @@ use TenT\GitHubUpdater\GitHub\Version_Comparison;
 use TenT\GitHubUpdater\Registry\Installed_Plugins;
 use TenT\GitHubUpdater\Registry\Registration;
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -38,14 +39,14 @@ final class Replacement_Check {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 		wp_clean_plugins_cache( false );
-		$current = $this->registry->get( $expected->plugin_basename );
+		$current = $this->managed()->get( $expected->plugin_basename );
 		if ( $current instanceof WP_Error ) {
 			return $current;
 		}
 		if ( $current->to_array() !== $expected->to_array() ) {
 			return $this->error( 'registration', __( 'The plugin registration changed after release selection. Refresh before updating.', 'wordpress-github-updater' ) );
 		}
-		$ready = $this->registry->check_update_uri( $current->plugin_basename );
+		$ready = $this->managed()->check_update_uri( $current->plugin_basename );
 		if ( $ready instanceof WP_Error ) {
 			return $ready;
 		}
@@ -171,4 +172,10 @@ final class Replacement_Check {
 	private function error( string $code, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_replacement_' . $code, $message );
 	}
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }

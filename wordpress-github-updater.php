@@ -1,12 +1,13 @@
 <?php
 /**
  * Plugin Name: 10T GitHub Updater
+ * Plugin URI: https://github.com/brock10t/wordpress-github-updater
  * Description: Centralized management of WordPress plugins from public GitHub releases.
  * Version: 0.1.0
  * Requires at least: 6.6
  * Requires PHP: 8.2
  * Network: true
- * Update URI: false
+ * Update URI: https://github.com/brock10t/wordpress-github-updater
  * Text Domain: wordpress-github-updater
  *
  * @package TenTGitHubUpdater

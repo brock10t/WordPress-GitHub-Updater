@@ -9,6 +9,7 @@ namespace TenT\GitHubUpdater\Updates;
 
 use TenT\GitHubUpdater\Registry\Installed_Plugins;
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -40,7 +41,7 @@ final class Plugin_Information {
 		if ( 'plugin_information' !== $action || ! is_object( $args ) || ! is_string( $args->slug ?? null ) ) {
 			return $result;
 		}
-		$records = $this->registry->all();
+		$records = $this->managed()->all();
 		if ( $records instanceof WP_Error ) {
 			return $this->unavailable();
 		}
@@ -65,7 +66,7 @@ final class Plugin_Information {
 			return $this->unavailable();
 		}
 		// Do not attach another repository's metadata if registration changed mid-check.
-		$current = $this->registry->get( $record->plugin_basename );
+		$current = $this->managed()->get( $record->plugin_basename );
 		if ( $current instanceof WP_Error || $current->to_array() !== $record->to_array() ) {
 			return $this->unavailable();
 		}
@@ -91,4 +92,10 @@ final class Plugin_Information {
 	private function unavailable(): WP_Error {
 		return new WP_Error( 'github_updater_plugin_information_unavailable', __( 'Current details for this managed GitHub plugin could not be verified. Review its registration and update-check status before retrying.', 'wordpress-github-updater' ) );
 	}
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }

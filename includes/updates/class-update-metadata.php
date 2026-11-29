@@ -12,6 +12,7 @@ use TenT\GitHubUpdater\GitHub\Release_Candidate;
 use TenT\GitHubUpdater\GitHub\Release_Check;
 use TenT\GitHubUpdater\Registry\Installed_Plugins;
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -42,7 +43,7 @@ final class Update_Metadata {
 		if ( ! is_string( $plugin_file ) ) {
 			return false;
 		}
-		$records = $this->registry->all();
+		$records = $this->managed()->all();
 		if ( $records instanceof WP_Error ) {
 			return $this->failed( $plugin_file, $records );
 		}
@@ -50,7 +51,7 @@ final class Update_Metadata {
 			return $update;
 		}
 		$record = $records[ $plugin_file ];
-		$ready  = $this->registry->check_update_uri( $plugin_file );
+		$ready  = $this->managed()->check_update_uri( $plugin_file );
 		if ( $ready instanceof WP_Error ) {
 			return $this->failed( $plugin_file, $ready );
 		}
@@ -69,12 +70,12 @@ final class Update_Metadata {
 		}
 
 		// HTTP callbacks or another request may have changed registration/headers.
-		$current = $this->registry->get( $plugin_file );
+		$current = $this->managed()->get( $plugin_file );
 		$fresh   = $this->installed->get( $plugin_file );
 		if ( $current instanceof WP_Error || $fresh instanceof WP_Error || $current->to_array() !== $record->to_array() || ! $this->same_headers( $headers, $fresh ) ) {
 			return $this->failed( $plugin_file, $this->changed() );
 		}
-		$ready = $this->registry->check_update_uri( $plugin_file );
+		$ready = $this->managed()->check_update_uri( $plugin_file );
 		if ( $ready instanceof WP_Error ) {
 			return $this->failed( $plugin_file, $ready );
 		}
@@ -134,4 +135,10 @@ final class Update_Metadata {
 			require_once dirname( __DIR__ ) . '/' . $file;
 		}
 	}
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }
