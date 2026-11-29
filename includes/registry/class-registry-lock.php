@@ -17,13 +17,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Requires one stable MySQL/MariaDB connection to the primary database.
  */
 final class Registry_Lock {
-	/** @var array<string, bool> Prevent reentrant mutations on this connection. */
+	/**
+	 * Prevent reentrant mutations on this connection.
+	 *
+	 * @var array<string, bool>
+	 */
 	private static array $active = array();
 
 	/**
 	 * Run one complete read/validate/write operation without waiting or retrying.
 	 *
 	 * @template T
+	 *
 	 * @param callable():T $operation Registry mutation.
 	 * @return T|WP_Error
 	 */
@@ -71,7 +76,11 @@ final class Registry_Lock {
 		return $result;
 	}
 
-	/** Confirm an active registry scope still belongs to this database connection. */
+	/**
+	 * Confirm an active registry scope still belongs to this database connection.
+	 *
+	 * @return bool Validated result or operation outcome.
+	 */
 	public function is_owned(): bool {
 		global $wpdb;
 		$network_id = is_multisite() ? get_current_network_id() : 0;
@@ -90,13 +99,15 @@ final class Registry_Lock {
 		global $wpdb;
 		$previous = $wpdb->suppress_errors( true );
 		try {
-			return $wpdb->get_var( $sql );
+			return $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Private callers prepare every query; lock ownership must be read uncached from the primary connection.
 		} finally {
 			$wpdb->suppress_errors( $previous );
 		}
 	}
 
 	/**
+	 * Create the fixed cooperative-lock contention diagnostic.
+	 *
 	 * @return WP_Error
 	 */
 	private function busy(): WP_Error {

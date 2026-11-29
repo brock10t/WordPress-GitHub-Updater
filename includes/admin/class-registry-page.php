@@ -27,7 +27,9 @@ final class Registry_Page {
 	public const SLUG = 'wordpress-github-updater';
 
 	/**
-	 * @param Registry          $registry  Explicit registry operations.
+	 * Initialize registry page state and concrete dependencies.
+	 *
+	 * @param Registry          $registry Explicit registry operations.
 	 * @param Installed_Plugins $installed Installed plugin listing.
 	 */
 	public function __construct(
@@ -35,7 +37,9 @@ final class Registry_Page {
 		private readonly Installed_Plugins $installed = new Installed_Plugins()
 	) {}
 
-	/** Register only the correct administration context and authenticated routes. */
+	/**
+	 * Register only the correct administration context and authenticated routes.
+	 */
 	public function register_hooks(): void {
 		add_action( is_multisite() ? 'network_admin_menu' : 'admin_menu', array( $this, 'add_menu' ) );
 		$prefix = is_multisite() ? 'network_admin_edit_' : 'admin_post_';
@@ -44,24 +48,32 @@ final class Registry_Page {
 		add_action( $prefix . '10t_gu_check', array( $this, 'handle_check' ) );
 	}
 
-	/** Add a native submenu only for users able to perform registry mutations. */
+	/**
+	 * Add a native submenu only for users able to perform registry mutations.
+	 */
 	public function add_menu(): void {
 		if ( $this->can_manage() ) {
 			add_plugins_page( __( 'GitHub Updater', 'wordpress-github-updater' ), __( 'GitHub Updater', 'wordpress-github-updater' ), 'update_plugins', self::SLUG, array( $this, 'render' ) );
 		}
 	}
 
-	/** Process a registration POST and redirect to the fixed management page. */
+	/**
+	 * Process a registration POST and redirect to the fixed management page.
+	 */
 	public function handle_register(): void {
 		$this->handle( 'register' );
 	}
 
-	/** Process a record-removal POST and redirect to the fixed management page. */
+	/**
+	 * Process a record-removal POST and redirect to the fixed management page.
+	 */
 	public function handle_remove(): void {
 		$this->handle( 'remove' );
 	}
 
-	/** Check one exact registration; native offers are rebuilt by core afterward. */
+	/**
+	 * Check one exact registration; native offers are rebuilt by core afterward.
+	 */
 	public function handle_check(): void {
 		$this->handle( 'check' );
 	}
@@ -73,8 +85,8 @@ final class Registry_Page {
 	 * Values are unslashed and validated without rewriting canonical basenames.
 	 *
 	 * @param string               $operation Register, remove or check.
-	 * @param array<string, mixed> $post      Slashed WordPress POST values.
-	 * @param string               $method    HTTP request method.
+	 * @param array<string, mixed> $post Slashed WordPress POST values.
+	 * @param string               $method HTTP request method.
 	 * @return Registration|true|WP_Error
 	 */
 	public function process_request( string $operation, array $post, string $method ): Registration|true|WP_Error {
@@ -116,7 +128,9 @@ final class Registry_Page {
 		return $this->registry->register( $basename, wp_unslash( $post['repository_url'] ), isset( $post['allow_pending'] ) && '1' === $post['allow_pending'] );
 	}
 
-	/** Render the registered list and a small native HTML registration form. */
+	/**
+	 * Render the registered list and a small native HTML registration form.
+	 */
 	public function render(): void {
 		if ( ! $this->can_manage() ) {
 			wp_die( esc_html__( 'You cannot manage GitHub registrations here.', 'wordpress-github-updater' ), '', array( 'response' => 403 ) );
@@ -162,11 +176,29 @@ final class Registry_Page {
 			echo '</td><td><form method="post" action="' . esc_url( $this->action_url( 'remove' ) ) . '">';
 			$this->action_fields( 'remove', $basename );
 			echo '<input type="hidden" name="plugin_basename" value="' . esc_attr( $basename ) . '">';
-			submit_button( __( 'Remove registration', 'wordpress-github-updater' ), 'secondary', 'submit', false, array( 'id' => '10t-gu-remove-' . hash( 'sha256', $basename ), 'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Remove registration for %s', 'wordpress-github-updater' ), $basename ) ) );
+			submit_button(
+				__( 'Remove registration', 'wordpress-github-updater' ),
+				'secondary',
+				'submit',
+				false,
+				array(
+					'id'         => '10t-gu-remove-' . hash( 'sha256', $basename ),
+					'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Remove registration for %s', 'wordpress-github-updater' ), $basename ),
+				)
+			);
 			echo '</form><form method="post" action="' . esc_url( $this->action_url( 'check' ) ) . '">';
 			$this->action_fields( 'check', $basename );
 			echo '<input type="hidden" name="plugin_basename" value="' . esc_attr( $basename ) . '">';
-			submit_button( __( 'Check now', 'wordpress-github-updater' ), 'secondary', 'check', false, array( 'id' => '10t-gu-check-' . hash( 'sha256', $basename ), 'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Check now for %s', 'wordpress-github-updater' ), $basename ) ) );
+			submit_button(
+				__( 'Check now', 'wordpress-github-updater' ),
+				'secondary',
+				'check',
+				false,
+				array(
+					'id'         => '10t-gu-check-' . hash( 'sha256', $basename ),
+					'aria-label' => sprintf( /* translators: %s: Installed plugin basename. */ __( 'Check now for %s', 'wordpress-github-updater' ), $basename ),
+				)
+			);
 			echo '</form></td></tr>';
 		}
 		if ( array() === $records ) {
@@ -178,15 +210,23 @@ final class Registry_Page {
 		echo '</div>';
 	}
 
-	/** @return bool Whether the current admin context and capabilities allow management. */
+	/**
+	 * Check the current administration context and registry capabilities.
+	 *
+	 * @return bool Whether the current admin context and capabilities allow management.
+	 */
 	private function can_manage(): bool {
 		return is_admin() && current_user_can( 'update_plugins' )
 			&& ( is_multisite() ? is_network_admin() && current_user_can( 'manage_network_plugins' ) : ! is_network_admin() );
 	}
 
-	/** @param string $operation Register, remove or check. */
+	/**
+	 * Authorize the submission and redirect with a one-time local notice.
+	 *
+	 * @param string $operation Register, remove or check.
+	 */
 	private function handle( string $operation ): void {
-		$result = $this->process_request( $operation, $_POST, $_SERVER['REQUEST_METHOD'] ?? '' );
+		$result = $this->process_request( $operation, $_POST, $_SERVER['REQUEST_METHOD'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity.
 		if ( $result instanceof WP_Error && in_array( $result->get_error_code(), array( 'github_updater_admin_forbidden', 'github_updater_invalid_nonce', 'github_updater_invalid_request_method' ), true ) ) {
 			wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 403 ) );
 		}
@@ -195,15 +235,24 @@ final class Registry_Page {
 			$this->load_metadata();
 			$message = $result instanceof WP_Error ? $this->check_error( $result ) : __( 'GitHub check completed. Review the result below. WordPress’s plugin-update cache was cleared; open Plugins to let core refresh update offers. No plugin was updated.', 'wordpress-github-updater' );
 		}
-		set_site_transient( $this->notice_key(), array( 'message' => $message, 'type' => $result instanceof WP_Error ? 'error' : 'success' ), MINUTE_IN_SECONDS );
+		set_site_transient(
+			$this->notice_key(),
+			array(
+				'message' => $message,
+				'type'    => $result instanceof WP_Error ? 'error' : 'success',
+			),
+			MINUTE_IN_SECONDS
+		);
 		$url = is_multisite() ? network_admin_url( 'plugins.php?page=' . self::SLUG ) : admin_url( 'plugins.php?page=' . self::SLUG );
 		wp_safe_redirect( $url, 303 );
 		exit;
 	}
 
 	/**
+	 * Render exact installed identities and explicit pending-registration consent.
+	 *
 	 * @param array<string, array<string, mixed>> $plugins Installed headers.
-	 * @param array<string, Registration>        $records Registered records.
+	 * @param array<string, Registration>         $records Registered records.
 	 */
 	private function registration_form( array $plugins, array $records ): void {
 		echo '<h2>' . esc_html__( 'Register an installed plugin', 'wordpress-github-updater' ) . '</h2><form method="post" action="' . esc_url( $this->action_url( 'register' ) ) . '">';
@@ -227,21 +276,32 @@ final class Registry_Page {
 		echo '</form>';
 	}
 
-	/** Fixed presentation only; cached/remote WP_Error text is never a notice. */
+	/**
+	 * Fixed presentation only; cached/remote WP_Error text is never a notice.
+	 *
+	 * @param WP_Error $error Failure to classify or propagate.
+	 * @return string Validated result or operation outcome.
+	 */
 	private function check_error( WP_Error $error ): string {
 		$local = array(
-			'github_updater_manual_check_cache' => __( 'WordPress’s plugin-update cache could not be cleared. GitHub metadata may have changed; review the result below and retry later. No plugin was updated.', 'wordpress-github-updater' ),
-			'github_updater_manual_check_changed' => __( 'The registration or installed headers changed during the check. Review the current state and check again. No plugin was updated.', 'wordpress-github-updater' ),
+			'github_updater_manual_check_cache'     => __( 'WordPress’s plugin-update cache could not be cleared. GitHub metadata may have changed; review the result below and retry later. No plugin was updated.', 'wordpress-github-updater' ),
+			'github_updater_manual_check_changed'   => __( 'The registration or installed headers changed during the check. Review the current state and check again. No plugin was updated.', 'wordpress-github-updater' ),
 			'github_updater_manual_check_forbidden' => __( 'Permission or administration context changed. Refresh the management page before retrying.', 'wordpress-github-updater' ),
 		);
-		if ( isset( $local[$error->get_error_code()] ) ) { return $local[$error->get_error_code()]; }
+		if ( isset( $local[ $error->get_error_code() ] ) ) {
+			return $local[ $error->get_error_code() ]; }
 		$state = Check_State::from_error( $error );
 		return 'unknown_error' === $state->status
 			? __( 'The check did not complete. Review the result and registration below before retrying. No plugin was updated.', 'wordpress-github-updater' )
 			: $state->title . ' ' . $state->message . ' ' . $state->guidance;
 	}
 
-	/** Render safe metadata-only information; never expose a package pointer. */
+	/**
+	 * Render safe metadata-only information; never expose a package pointer.
+	 *
+	 * @param Registration  $record Current identity or actor-bound review snapshot.
+	 * @param true|WP_Error $ready Ready for the current operation.
+	 */
 	private function release_status( Registration $record, true|WP_Error $ready ): void {
 		$this->load_metadata();
 		$result = $ready instanceof WP_Error ? $ready : ( new Release_Check() )->peek( $record );
@@ -261,18 +321,29 @@ final class Registry_Page {
 		}
 	}
 
-	/** Concrete metadata classes only; loading them performs no retrieval. */
+	/**
+	 * Concrete metadata classes only; loading them performs no retrieval.
+	 */
 	private function load_metadata(): void {
 		foreach ( array(
-			'github/class-api-client.php', 'github/class-stable-releases.php', 'github/class-cached-releases.php',
-			'github/class-release-tag.php', 'github/class-version-comparison.php', 'github/class-release-asset.php',
-			'github/class-release-candidate.php', 'github/class-release-selector.php', 'github/class-check-state.php', 'github/class-release-check.php',
+			'github/class-api-client.php',
+			'github/class-stable-releases.php',
+			'github/class-cached-releases.php',
+			'github/class-release-tag.php',
+			'github/class-version-comparison.php',
+			'github/class-release-asset.php',
+			'github/class-release-candidate.php',
+			'github/class-release-selector.php',
+			'github/class-check-state.php',
+			'github/class-release-check.php',
 		) as $file ) {
 			require_once dirname( __DIR__ ) . '/' . $file;
 		}
 	}
 
-	/** Link to existing native workflows without duplicating activation/update controls. */
+	/**
+	 * Link to existing native workflows without duplicating activation/update controls.
+	 */
 	private function navigation(): void {
 		$links = array();
 		if ( current_user_can( 'activate_plugins' ) ) {
@@ -285,7 +356,7 @@ final class Registry_Page {
 			$links[] = '<a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Install from GitHub', 'wordpress-github-updater' ) . '</a>';
 		}
 		if ( array() !== $links ) {
-			echo '<p>' . implode( ' ', $links ) . '</p>';
+			echo '<p>' . implode( ' ', $links ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each fixed anchor already escapes its URL and translated label before joining the markup.
 		}
 	}
 
@@ -294,14 +365,14 @@ final class Registry_Page {
 	 * No repository identity is fabricated to check directory eligibility.
 	 *
 	 * @param array<string, array<string, mixed>> $plugins Installed headers.
-	 * @param array<string, Registration>        $records Current registrations.
+	 * @param array<string, Registration>         $records Current registrations.
 	 * @return array<string, array{name: string, reason: string}>
 	 */
 	private function registration_choices( array $plugins, array $records ): array {
 		$directories = array();
 		$managed     = array();
 		foreach ( $plugins as $basename => $headers ) {
-			$directory = strtolower( dirname( $basename ) );
+			$directory                 = strtolower( dirname( $basename ) );
 			$directories[ $directory ] = ( $directories[ $directory ] ?? 0 ) + 1;
 		}
 		foreach ( $records as $record ) {
@@ -322,17 +393,30 @@ final class Registry_Page {
 			} elseif ( $directories[ $directory ] > 1 ) {
 				$reason = __( 'multiple plugin entry points share this directory or a case alias', 'wordpress-github-updater' );
 			}
-			$choices[ $basename ] = array( 'name' => $headers['Name'] ?? $basename, 'reason' => $reason );
+			$choices[ $basename ] = array(
+				'name'   => $headers['Name'] ?? $basename,
+				'reason' => $reason,
+			);
 		}
 		return $choices;
 	}
 
-	/** @param string $operation Register, remove or check. @return string */
+	/**
+	 * Return the native action endpoint for the current administration context.
+	 *
+	 * @param string $operation Register, remove or check.
+	 * @return string
+	 */
 	private function action_url( string $operation ): string {
 		return is_multisite() ? network_admin_url( 'edit.php?action=10t_gu_' . $operation ) : admin_url( 'admin-post.php' );
 	}
 
-	/** @param string $operation Register, remove or check. @param string $basename Removal/check identity. */
+	/**
+	 * Render scoped nonce and action fields for one administrative operation.
+	 *
+	 * @param string $operation Register, remove or check.
+	 * @param string $basename Removal/check identity.
+	 */
 	private function action_fields( string $operation, string $basename ): void {
 		if ( ! is_multisite() ) {
 			echo '<input type="hidden" name="action" value="10t_gu_' . esc_attr( $operation ) . '">';
@@ -342,17 +426,30 @@ final class Registry_Page {
 		echo str_replace( 'id="_wpnonce"', 'id="10t-gu-nonce-' . esc_attr( hash( 'sha256', $operation . ':' . $basename ) ) . '"', $field ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Native escaped nonce markup with escaped replacement ID.
 	}
 
-	/** @return string Notice key bound to site/network, user and login session. */
+	/**
+	 * Derive a notice key bound to the current context, actor and session.
+	 *
+	 * @return string Notice key bound to site/network, user and login session.
+	 */
 	private function notice_key(): string {
 		return '10t_gu_notice_' . hash( 'sha256', ( is_multisite() ? 'network:' . get_current_network_id() : 'site:' . get_current_blog_id() ) . ':user:' . get_current_user_id() . ':session:' . wp_get_session_token() );
 	}
 
-	/** @param string $message Plain diagnostic. @param string $type Success or error. */
+	/**
+	 * Render an escaped local result notice.
+	 *
+	 * @param string $message Plain diagnostic.
+	 * @param string $type Success or error.
+	 */
 	private function notice( string $message, string $type ): void {
 		echo '<div class="notice notice-' . esc_attr( $type ) . '"><p>' . esc_html( $message ) . '</p></div>';
 	}
 
-	/** @return WP_Error */
+	/**
+	 * Create the fixed invalid-submission diagnostic.
+	 *
+	 * @return WP_Error
+	 */
 	private function invalid_input(): WP_Error {
 		return new WP_Error( 'github_updater_invalid_admin_input', __( 'The form contains invalid fields. Refresh the page and select the plugin again.', 'wordpress-github-updater' ) );
 	}

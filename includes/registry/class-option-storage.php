@@ -105,13 +105,13 @@ final class Option_Storage {
 	/**
 	 * Use one shared option per network rather than individual blog options.
 	 *
-	 * @param mixed $default Value returned when the option is absent.
+	 * @param mixed $fallback Value returned when the option is absent.
 	 * @return mixed
 	 */
-	private function read_option( mixed $default ): mixed {
+	private function read_option( mixed $fallback ): mixed {
 		return is_multisite()
-			? get_site_option( self::OPTION_NAME, $default )
-			: get_option( self::OPTION_NAME, $default );
+			? get_site_option( self::OPTION_NAME, $fallback )
+			: get_option( self::OPTION_NAME, $fallback );
 	}
 
 	/**

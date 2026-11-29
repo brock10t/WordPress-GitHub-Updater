@@ -9,7 +9,9 @@
     <rule ref="WordPress"/>
     <rule ref="WordPress.WP.I18n">
         <properties>
-            <property name="text_domain" type="array" value="wordpress-github-updater"/>
+            <property name="text_domain" type="array">
+                <element value="wordpress-github-updater"/>
+            </property>
         </properties>
     </rule>
 </ruleset>

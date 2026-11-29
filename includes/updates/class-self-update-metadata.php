@@ -1,5 +1,10 @@
 <?php
-/** Built-in updater identity and metadata-only release checks. @package TenTGitHubUpdater */
+/**
+ * Built-in updater identity and metadata-only release checks.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\Updates;
 
 use TenT\GitHubUpdater\GitHub\Check_State;
@@ -15,7 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Unhooked: a candidate never grants native replacement permission. */
 final class Self_Update_Metadata {
-	/** Fixed installed identity; neither registry records nor headers choose its repository. */
+	/**
+	 * Fixed installed identity; neither registry records nor headers choose its repository.
+	 *
+	 * @return Registration Validated result or operation outcome.
+	 */
 	public function identity(): Registration {
 		require_once dirname( __DIR__ ) . '/registry/class-self-registration.php';
 		return \TenT\GitHubUpdater\Registry\Self_Registration::get();
@@ -52,7 +61,9 @@ final class Self_Update_Metadata {
 		return $result;
 	}
 
-	/** Explicit concrete dependencies; loading performs no retrieval or hook registration. */
+	/**
+	 * Explicit concrete dependencies; loading performs no retrieval or hook registration.
+	 */
 	private function load(): void {
 		foreach ( array(
 			'registry/class-registration.php',

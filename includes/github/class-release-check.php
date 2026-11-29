@@ -1,5 +1,10 @@
 <?php
-/** Compose installed prerequisites, cached retrieval and metadata selection. @package TenTGitHubUpdater */
+/**
+ * Compose installed prerequisites, cached retrieval and metadata selection.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\GitHub;
 
 use TenT\GitHubUpdater\Registry\Installed_Plugins;
@@ -14,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Explicitly loaded and unhooked; never downloads or authorizes installation. */
 final class Release_Check {
 	/**
-	 * @param Cached_Releases   $releases  Complete cached metadata reader.
+	 * Initialize release check state and concrete dependencies.
+	 *
+	 * @param Cached_Releases   $releases Complete cached metadata reader.
 	 * @param Installed_Plugins $installed Current exact installed-plugin discovery.
 	 */
 	public function __construct(
@@ -29,18 +36,31 @@ final class Release_Check {
 	 * is not an update offer and must pass future package/compatibility gates.
 	 *
 	 * @param Registration $registration Current explicit registration.
-	 * @param bool         $force        Bypass ordinary cache, preserving cooldowns.
+	 * @param bool         $force Bypass ordinary cache, preserving cooldowns.
 	 * @return Release_Candidate|Check_State|WP_Error
 	 */
 	public function get( Registration $registration, bool $force = false ): Release_Candidate|Check_State|WP_Error {
 		return $this->check( $registration, $force, false );
 	}
 
-	/** Current installed prerequisites plus cache-only metadata; never HTTP. */
+	/**
+	 * Current installed prerequisites plus cache-only metadata; never HTTP.
+	 *
+	 * @param Registration $registration Immutable selected plugin identity.
+	 * @return Release_Candidate|Check_State|WP_Error|null Validated result or operation outcome.
+	 */
 	public function peek( Registration $registration ): Release_Candidate|Check_State|WP_Error|null {
 		return $this->check( $registration, false, true );
 	}
 
+	/**
+	 * Combine current installed prerequisites with complete cached release selection.
+	 *
+	 * @param Registration $registration Immutable selected plugin identity.
+	 * @param bool         $force Whether to bypass ordinary cache while retaining server cooldowns.
+	 * @param bool         $cache_only Whether retrieval must use cache without HTTP.
+	 * @return Release_Candidate|Check_State|WP_Error|null Validated result or operation outcome.
+	 */
 	private function check( Registration $registration, bool $force, bool $cache_only ): Release_Candidate|Check_State|WP_Error|null {
 		$repository = Repository::from_url( $registration->repository_url );
 		if ( $repository instanceof WP_Error ) {

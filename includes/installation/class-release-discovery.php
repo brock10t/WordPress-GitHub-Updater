@@ -20,6 +20,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Explicitly loaded/unhooked; no installed state, HTTP, downloads or approval. */
 final readonly class Release_Discovery {
+	/**
+	 * Capture the selected release and uploaded-asset metadata.
+	 *
+	 * @param string        $repository_url Canonical public GitHub repository root.
+	 * @param int           $release_id Positive selected release identifier.
+	 * @param string        $tag_name Original selected stable release tag.
+	 * @param string        $version Supported dotted numeric version.
+	 * @param Release_Asset $asset Immutable selected uploaded-asset metadata.
+	 */
 	private function __construct(
 		public string $repository_url,
 		public int $release_id,
@@ -32,6 +41,10 @@ final readonly class Release_Discovery {
 	 * Caller supplies a completed public scan from Stable/Cached_Releases.
 	 * Revalidate every candidate; no artificial installed-version baseline.
 	 * This pointer does not establish ZIP root/main identity or installability.
+	 *
+	 * @param array      $releases Releases for the current operation.
+	 * @param Repository $repository Validated public repository identity.
+	 * @return self|WP_Error Validated result or operation outcome.
 	 */
 	public static function select( array $releases, Repository $repository ): self|WP_Error {
 		$validated = Stable_Releases::validate_candidates( $releases );
@@ -41,8 +54,8 @@ final readonly class Release_Discovery {
 		if ( array() === $validated ) {
 			return new WP_Error( 'github_updater_install_no_releases', __( 'The completed check found no stable published releases to install.', 'wordpress-github-updater' ) );
 		}
-		$best = null;
-		$ambiguous = false;
+		$best         = null;
+		$ambiguous    = false;
 		$best_version = '';
 		foreach ( $validated as $release ) {
 			$version = Release_Tag::normalize( $release['tag_name'] );
@@ -54,9 +67,9 @@ final readonly class Release_Discovery {
 				return $comparison;
 			}
 			if ( $comparison > 0 ) {
-				$best = $release;
+				$best         = $release;
 				$best_version = $version;
-				$ambiguous = false;
+				$ambiguous    = false;
 			} elseif ( 0 === $comparison ) {
 				$ambiguous = true;
 			}

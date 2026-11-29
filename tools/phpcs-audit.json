@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "purpose": "Review snapshot only. Findings remain unresolved; this file does not suppress or grandfather violations.",
+  "purpose": "Current full WordPressCS runtime scan with documented line-local exceptions; no blanket rule exclusions.",
   "standard": "WordPress via .phpcs.xml.dist",
   "php_version": "8.5.4",
   "packages": {
@@ -12,425 +12,34 @@
   },
   "totals": {
     "files": 53,
-    "errors": 991,
-    "warnings": 244,
-    "fixable": 620
+    "errors": 0,
+    "warnings": 0,
+    "fixable": 0
   },
-  "findings": [
-    {
-      "source": "Squiz.Commenting.FunctionComment.MissingParamTag",
-      "type": "ERROR",
-      "count": 196,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace",
-      "type": "ERROR",
-      "count": 148,
-      "fixable": 148
-    },
-    {
-      "source": "Squiz.Commenting.FunctionComment.Missing",
-      "type": "ERROR",
-      "count": 111,
-      "fixable": 0
-    },
-    {
-      "source": "Generic.Formatting.MultipleStatementAlignment.NotSameWarning",
-      "type": "WARNING",
-      "count": 101,
-      "fixable": 101
-    },
-    {
-      "source": "Generic.Commenting.DocComment.MissingShort",
-      "type": "ERROR",
-      "count": 78,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Arrays.MultipleStatementAlignment.DoubleArrowNotAligned",
-      "type": "WARNING",
-      "count": 67,
-      "fixable": 67
-    },
-    {
-      "source": "WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine",
-      "type": "ERROR",
-      "count": 58,
-      "fixable": 58
-    },
-    {
-      "source": "Generic.Formatting.DisallowMultipleStatements.SameLine",
-      "type": "ERROR",
-      "count": 52,
-      "fixable": 52
-    },
-    {
-      "source": "Squiz.Commenting.FunctionComment.ParamCommentFullStop",
-      "type": "ERROR",
-      "count": 32,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Commenting.VariableComment.Missing",
-      "type": "ERROR",
-      "count": 32,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Commenting.FileComment.SpacingAfterComment",
-      "type": "ERROR",
-      "count": 27,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound",
-      "type": "ERROR",
-      "count": 26,
-      "fixable": 26
-    },
-    {
-      "source": "PEAR.Functions.FunctionCallSignature.MultipleArguments",
-      "type": "ERROR",
-      "count": 24,
-      "fixable": 24
-    },
-    {
-      "source": "WordPress.PHP.NoSilencedErrors.Discouraged",
-      "type": "WARNING",
-      "count": 24,
-      "fixable": 0
-    },
-    {
-      "source": "PEAR.Functions.FunctionCallSignature.CloseBracketLine",
-      "type": "ERROR",
-      "count": 23,
-      "fixable": 23
-    },
-    {
-      "source": "PEAR.Functions.FunctionCallSignature.ContentAfterOpenBracket",
-      "type": "ERROR",
-      "count": 23,
-      "fixable": 23
-    },
-    {
-      "source": "Squiz.Commenting.FileComment.MissingPackageTag",
-      "type": "ERROR",
-      "count": 22,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace",
-      "type": "ERROR",
-      "count": 15,
-      "fixable": 15
-    },
-    {
-      "source": "WordPress.Arrays.ArrayKeySpacingRestrictions.NoSpacesAroundArrayKeys",
-      "type": "ERROR",
-      "count": 13,
-      "fixable": 13
-    },
-    {
-      "source": "Generic.WhiteSpace.ScopeIndent.IncorrectExact",
-      "type": "ERROR",
-      "count": 12,
-      "fixable": 12
-    },
-    {
-      "source": "Squiz.ControlStructures.ControlSignature.SpaceAfterCloseBrace",
-      "type": "ERROR",
-      "count": 10,
-      "fixable": 10
-    },
-    {
-      "source": "WordPress.WhiteSpace.ControlStructureSpacing.BlankLineAfterEnd",
-      "type": "ERROR",
-      "count": 10,
-      "fixable": 10
-    },
-    {
-      "source": "PSR2.Namespaces.NamespaceDeclaration.BlankLineAfter",
-      "type": "ERROR",
-      "count": 9,
-      "fixable": 9
-    },
-    {
-      "source": "WordPress.PHP.YodaConditions.NotYoda",
-      "type": "ERROR",
-      "count": 9,
-      "fixable": 0
-    },
-    {
-      "source": "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition",
-      "type": "WARNING",
-      "count": 8,
-      "fixable": 0
-    },
-    {
-      "source": "PSR2.Classes.ClassDeclaration.CloseBraceAfterBody",
-      "type": "ERROR",
-      "count": 6,
-      "fixable": 6
-    },
-    {
-      "source": "Generic.CodeAnalysis.AssignmentInCondition.Found",
-      "type": "WARNING",
-      "count": 5,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Commenting.FunctionComment.SpacingAfterParamType",
-      "type": "ERROR",
-      "count": 5,
-      "fixable": 5
-    },
-    {
-      "source": "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure",
-      "type": "ERROR",
-      "count": 5,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.unlink_unlink",
-      "type": "WARNING",
-      "count": 5,
-      "fixable": 0
-    },
-    {
-      "source": "NormalizedArrays.Arrays.ArrayBraceSpacing.SpaceAfterArrayOpenerMultiLine",
-      "type": "ERROR",
-      "count": 4,
-      "fixable": 4
-    },
-    {
-      "source": "NormalizedArrays.Arrays.ArrayBraceSpacing.SpaceBeforeArrayCloserMultiLine",
-      "type": "ERROR",
-      "count": 4,
-      "fixable": 4
-    },
-    {
-      "source": "NormalizedArrays.Arrays.CommaAfterLast.MissingMultiLineCloserSameLine",
-      "type": "ERROR",
-      "count": 4,
-      "fixable": 4
-    },
-    {
-      "source": "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Commenting.FunctionComment.IncorrectTypeHint",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.Commenting.FunctionComment.ParamNameNoMatch",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "Universal.Operators.DisallowShortTernary.Found",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.DB.DirectDatabaseQuery.DirectQuery",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.DB.DirectDatabaseQuery.NoCaching",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.DB.PreparedSQL.NotPrepared",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Security.NonceVerification.Missing",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
-      "type": "ERROR",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_chmod",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fread",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir",
-      "type": "WARNING",
-      "count": 3,
-      "fixable": 0
-    },
-    {
-      "source": "Generic.Commenting.DocComment.SpacingBeforeTags",
-      "type": "ERROR",
-      "count": 2,
-      "fixable": 2
-    },
-    {
-      "source": "Squiz.Commenting.ClassComment.Missing",
-      "type": "ERROR",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Arrays.ArrayIndentation.CloseBraceNotAligned",
-      "type": "ERROR",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Security.EscapeOutput.ExceptionNotEscaped",
-      "type": "ERROR",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fclose",
-      "type": "WARNING",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fopen",
-      "type": "WARNING",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_is_writable",
-      "type": "WARNING",
-      "count": 2,
-      "fixable": 0
-    },
-    {
-      "source": "Generic.Formatting.MultipleStatementAlignment.IncorrectWarning",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 1
-    },
-    {
-      "source": "PEAR.Functions.FunctionCallSignature.Indent",
-      "type": "ERROR",
-      "count": 1,
-      "fixable": 1
-    },
-    {
-      "source": "Squiz.Commenting.VariableComment.WrongStyle",
-      "type": "ERROR",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "Squiz.PHP.DisallowSizeFunctionsInLoops.Found",
-      "type": "ERROR",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "Universal.NamingConventions.NoReservedKeywordParameterNames.listFound",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Arrays.MultipleStatementAlignment.LongIndexSpaceBeforeDoubleArrow",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 1
-    },
-    {
-      "source": "WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.Security.EscapeOutput.OutputNotEscaped",
-      "type": "ERROR",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 0
-    },
-    {
-      "source": "WordPress.WP.CapitalPDangit.MisspelledInText",
-      "type": "WARNING",
-      "count": 1,
-      "fixable": 1
-    }
-  ],
+  "findings": [],
   "files": [
     {
       "path": "includes/admin/class-install-page.php",
-      "sha256": "83f701588c6923ebf24e9fd786f40cb48fa0c85971078ec4665512bab539c576",
-      "errors": 59,
-      "warnings": 9
+      "sha256": "ebd7fe850ba13ffcab7bfb55be7e472045397979fa8d9eaf4130202dd32cd62f",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/admin/class-manual-check.php",
-      "sha256": "14d36d8358c4ba49b71972cef189bcd2565156ff24455935bffeea571db2b53b",
-      "errors": 7,
-      "warnings": 4
+      "sha256": "17678a78669590d9d872d70df84ee71e0e3dc2f0d9b2bce01692679be2bd85b7",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/admin/class-registry-page.php",
-      "sha256": "10bfc639a51c16693ae4e7f4d70d07bcc40d6d42d300ec2fd30aa2a10b8ad7fe",
-      "errors": 38,
-      "warnings": 3
+      "sha256": "1724bc454b77881400740e7a01a00e39259cfb7bbe5eefcbc4b5a099de8f5713",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/class-admin-nonce.php",
-      "sha256": "a5ba4ba78c499de9ae5be5c1ef793c7fb1df521468da0f4d15f199e8eb74edef",
-      "errors": 2,
+      "sha256": "9611dbecdce6ac49ab90c0f4db6263076ac76b00fa80403e7c1d7107296cffed",
+      "errors": 0,
       "warnings": 0
     },
     {
@@ -441,50 +50,50 @@
     },
     {
       "path": "includes/class-plugin.php",
-      "sha256": "237f894b144867d268cc3c8d4b77eba84ef73a6fc0b53f3bd6f8604f2bb09834",
+      "sha256": "e41030abe2f6c16672566bd4f8b9903bd67490f265f056483e1a72a973359f48",
       "errors": 0,
-      "warnings": 1
+      "warnings": 0
     },
     {
       "path": "includes/github/class-api-client.php",
-      "sha256": "c5d6004f52e9e5ef8df54138e7b1e02f4604ec1ce9a7278b2b66045aaf22df4d",
-      "errors": 4,
-      "warnings": 2
+      "sha256": "72f29f8d6aa0a65c9e1b1c0831b2658592c6d6d20a8cbd9ec80a22dd6fe69fe1",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/github/class-cached-releases.php",
-      "sha256": "9268e1acf88543f8d225459232aff65a9c3fe334f592d37aa5167a19fb248363",
-      "errors": 34,
-      "warnings": 4
+      "sha256": "73377146824edc25c15ebd1cd472ce9fc1276859a34bea63671eca0acb648bb0",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/github/class-check-state.php",
-      "sha256": "00c160db0b96bee5d0ae6de2e94187d6970c6e0529698c07061731c3d68baa31",
-      "errors": 4,
-      "warnings": 40
+      "sha256": "1c1666ddb51ab1bc1316f2a36a8452a43c99288322df482621c6a52990c61b86",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/github/class-release-asset.php",
-      "sha256": "98c32635b02d108f4454e1b9a7df79c5a836781009d3d5624bdba4d6874a35ed",
-      "errors": 9,
-      "warnings": 3
+      "sha256": "b9d028d52df49fa548b81dd0c5642e2dca12568d481027b5e82a4e0fae232511",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/github/class-release-candidate.php",
-      "sha256": "cecde36a2d4b01b28b83bd9fbba37d09d8c4714a5031b320ce73c3f7e73b7921",
-      "errors": 3,
+      "sha256": "c2b8f93df2e21a06a777827fc426eacd1626764e9f755a3044b2d5952afca1d4",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/github/class-release-check.php",
-      "sha256": "fc571cba6506ac8cdd175804b18386dbe4b32d57b5b80aa896f06b4fc9851acf",
-      "errors": 5,
+      "sha256": "397b80ac95aab024c6e362600077dbd054c4dd6c5ffaa0cbdc5831f174692dab",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/github/class-release-selector.php",
-      "sha256": "f9e4dc5f75db2c859e85eea1958f4fed8a4e03b662a2750f35b4870ec0f2395a",
-      "errors": 2,
+      "sha256": "0093a8742fa97c7abb1978305d18bd610ca4addaa6d0d2565b9ee77b10c8d64d",
+      "errors": 0,
       "warnings": 0
     },
     {
@@ -495,123 +104,123 @@
     },
     {
       "path": "includes/github/class-repository.php",
-      "sha256": "e07a4a24945b24f034b7cad458151d6cc464081f268d3b7bb047c6cc3bd19721",
-      "errors": 1,
+      "sha256": "f35ff42d6697dd36f3d8e9f35f69a81bf5b72dfd14aaf7751eeb0b5392e1fc51",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/github/class-stable-releases.php",
-      "sha256": "fb14b2304f49593844069ef24acaf70b0b7a56b0a3c2816906e46b31f1c0c2da",
-      "errors": 7,
-      "warnings": 2
+      "sha256": "e92cc3d1e8bd5e757a9eb3344cfb87fcc8b96de695970054686494b664dd4784",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/github/class-version-comparison.php",
-      "sha256": "e46c66c469d9569cc9470c80d80ac5d662bac2b9943ead67267b3fb3e5d998ea",
+      "sha256": "1197fd8ba4cf759cbc457d9c700895c6426132baf0e25f4b57f1466195d98e5d",
       "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/installation/class-destination-check.php",
-      "sha256": "30462edffccdba8b657b944eb0b6d1182f7b8e5332cbfd77bdac52d0759fb343",
-      "errors": 5,
-      "warnings": 5
+      "sha256": "344025f060233bc31dbd7019c736044f3f016658cc1e8e10cc5e56734221900c",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-install-session.php",
-      "sha256": "be83cd3de25ea7c07c55715b655da095d9ea7950f455253b31f59bca3ea7541f",
-      "errors": 141,
-      "warnings": 19
+      "sha256": "71b127dd8c4da5c806e213fcfe98645949c1bd2a335eb305a5724819d36bc7e5",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-install-upgrader.php",
-      "sha256": "91efd9477c90fbefa5a06a4600702103e6921a1d11114a0edf9372d4bb5f53f7",
-      "errors": 12,
+      "sha256": "9b50eb870a9cc3b7c3b86278ea4e4dd2f2d5de3c1c7e2b70002a8f52897c16ee",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/installation/class-package-discovery.php",
-      "sha256": "0bc4b39bc269a9179997bf4208b82ad7bd9f9bba818ef829ff76488da3f9195c",
-      "errors": 4,
-      "warnings": 1
+      "sha256": "b02ee9e132c44a5ccd4222c910a848ae72efd2a739ff5dc09e5d23c91884016a",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-release-discovery.php",
-      "sha256": "22a33acd0a915b1c5959abf73d92e3f659e223d90e568545c34f5f1f79f57edc",
-      "errors": 3,
-      "warnings": 4
+      "sha256": "667d686bbfb45b8282fd6f8c3f9a7d6aa8fb22b06ef61dd586b42dc9a46614ad",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-review-record.php",
-      "sha256": "b51097eb7edd0f5ca0df758325dd8785908241dc9d899a2045fb0de4de959266",
-      "errors": 41,
-      "warnings": 22
+      "sha256": "c39c38797aa41384fe1071eb530dccce990a5547e7b4ec9aa77f5627943b5307",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-review-result.php",
-      "sha256": "c0c2df77197243b3c9abe9a666160cef0b733f11176bc0647f1269dc0e37d474",
-      "errors": 4,
+      "sha256": "d48e6a2660668de9624343745929f839a85a92af62f5a661b9447c4c42f98e7f",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/installation/class-review-service.php",
-      "sha256": "51cd2abd5971715dae1f587ccfc4512575e055e72d37b62fa66fedb9ac9dd6ec",
-      "errors": 28,
-      "warnings": 1
+      "sha256": "e350484f4bb4099e35fc934f62e1df37ff3c43a349ff0c3e11758299494be974",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/installation/class-review-storage.php",
-      "sha256": "c309b1b7c11d60239cc34eb34a0a014e02309463f63812006acdcf98a10c90ac",
-      "errors": 19,
-      "warnings": 2
+      "sha256": "4c90cf8b68b5a91461bff5782085feddf2a76e331e0d77aabad5c76128e516f8",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-archive-manifest.php",
-      "sha256": "a9ffbb89dd22761b69fe14af07d1a0e816d650e7b82b5751fb8d71f4c28de45d",
-      "errors": 11,
+      "sha256": "f5ca2d7dde55be74be2435e863d2a568074fba01d0ec373272744fa679c7d85c",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/packages/class-asset-downloader.php",
-      "sha256": "150cf9f4a8072064ada544503636e0bccd12ed5c7d5dcf00f079345f149b2696",
-      "errors": 22,
-      "warnings": 7
+      "sha256": "10e6f18b1248a7de521775056f0f40dea08858cbb4e4b2a9bbfe7e3e6f2e657d",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-packaged-plugin.php",
-      "sha256": "c3db971a6ef9fafcf048f68ad5967a12c286960e48916f1e86c7d8e789b52e5e",
-      "errors": 10,
-      "warnings": 1
+      "sha256": "f771186e201446393eb29738e801970e276f69cb0388432c1bbe9ade515d3c42",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-plugin-headers.php",
-      "sha256": "c26aaf343d97329202736c54ac3aae3c947b4c5ee61cde6b4a841b5acf673ef2",
-      "errors": 9,
-      "warnings": 6
+      "sha256": "d5182ed39e95ab4799d286de2e98a0b962863962afc198d37a18e6a5bcb98d26",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-replacement-check.php",
-      "sha256": "8243017eab95396c46f46d0b421a47eadb00b3a7b0d036baf6d23a137bd28ca8",
-      "errors": 21,
-      "warnings": 8
+      "sha256": "28a337b1297700fc86c3e57274ec660f16cdfdd169c38de10bf68638051b0eb9",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-staged-files.php",
-      "sha256": "57d54ece7fcfcb7143c30834662d4702818ba101c42ab42cc9f2cd90486b8255",
-      "errors": 27,
-      "warnings": 16
+      "sha256": "a26c5c4db46eedb9accc4755e5e77c75d47a79a6d8eda20dca9488d99cb47137",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-zip-contents.php",
-      "sha256": "1aea279ac48d49bbf434a62a258728f382e1d7563b75f5dcd25025f8f712e1ac",
-      "errors": 29,
-      "warnings": 3
+      "sha256": "88809cd65e901fce558f719516564ca07121027243be8ddee8357455327e9642",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/packages/class-zip-inspector.php",
-      "sha256": "995b6d8401cd9f160610d5921f2b1469371ef443866dd059808f41e38f4b8d3a",
-      "errors": 34,
-      "warnings": 9
+      "sha256": "92d35a1c8239b4b11b980e965e8d156444a56586580d8a6b6bd7f50fc8626867",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/registry/class-installed-plugins.php",
@@ -621,105 +230,105 @@
     },
     {
       "path": "includes/registry/class-managed-plugins.php",
-      "sha256": "112bc71c6d86c86202a648c150d344c318d767d3db44f5cdc9fa1727750b15e7",
-      "errors": 16,
+      "sha256": "e7abc78c7520ce1e4128a6882362f41b58dca030374df93008c87c27d0d84e35",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/registry/class-option-storage.php",
-      "sha256": "f0da396d89bb7dc768e65c7058eae86b799963d3a0a03266b66d53d160dcb735",
+      "sha256": "7d18fa8faa877f0c7fdf91a1e1b435043427bea96feb12f9f1ffd509d0321b37",
       "errors": 0,
-      "warnings": 1
+      "warnings": 0
     },
     {
       "path": "includes/registry/class-registration.php",
-      "sha256": "974be54bce52d5e3cff86860b0ad66ee3b91dc2cf6c22d6e27bb7493858acfa7",
-      "errors": 6,
+      "sha256": "3db195fe3b387d430095cce9b46a393fcaf0ef22b68d13d25a6d458c2d791387",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/registry/class-registry-lock.php",
-      "sha256": "d72a627e52eb0a3f37155c6c78cac33392f29bdcfb92126c6f4ad0450f438b60",
-      "errors": 3,
-      "warnings": 2
+      "sha256": "8e708e60d919c120bcb3e4dda9a5c4fc5bb7f15af792f8636878832abbab2dc5",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/registry/class-registry.php",
-      "sha256": "76d8cf9289989120164d9890717557fdcc886c544952152dd219ea0054a8c024",
-      "errors": 16,
-      "warnings": 6
+      "sha256": "156df94ae00c811cc6af00f1e84a6c7aa4d4bb080cf284915f35478894e77ee5",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/registry/class-self-registration.php",
-      "sha256": "69f871d87f0d834eb0df1379f424b976a7cc4bb065e7d22ec58b8e55569d9c71",
-      "errors": 5,
+      "sha256": "b3c2e0e4296cbb0ee841d41d0538517d60c599802f141f2e67a3815b8f3c3eb7",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/registry/class-update-uri.php",
-      "sha256": "86fab0dac4fadbe87ec1af84b9b5dc34aa364b8ed25c67b009d5e9054e8ac8b4",
-      "errors": 1,
+      "sha256": "137dd5adcc9b50b38d6c7b68ce375278d264dbe81ea51ecf914b425c779e0e73",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/updates/class-native-router.php",
-      "sha256": "aa0a1a9ed0aa2bc1680dc02230d8176a330d387ffa6b1ff13dae211ce2ef1d45",
-      "errors": 110,
-      "warnings": 19
+      "sha256": "99265074dde3da5f177eede01665c93856dc1ede1e445f7bf8b5ba0e3ebfd86c",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-native-session.php",
-      "sha256": "547213d673cd7a50a57ada5b7d35b4852cdde74a5893c0b3376e8b48ac61c09a",
-      "errors": 86,
-      "warnings": 27
+      "sha256": "302cdb37696c3aa6e51a536573d3fdc257b4a23e18712a007d5c0148ce80a75b",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-plugin-information.php",
-      "sha256": "cc5d812a9f619d5e67e512435441a9c5e6d725f30e06c5a92a68ffa7b033e006",
-      "errors": 7,
+      "sha256": "775705851e904d75da931506a9cff06e78a437761b149ab3ddb103b7fed4fd11",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/updates/class-request-handoff.php",
-      "sha256": "dd4f0703234c9979b0df83a6f7ac0a63eae039b00181f62eff754f02da18f4c6",
-      "errors": 41,
-      "warnings": 4
+      "sha256": "3d3c93e39220b0e51947b31a22f62d1d5d6cdb2af4f7a1791055244a342b2786",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-self-update-metadata.php",
-      "sha256": "6907e01dc153a00a3dff138ac137d6b70bb3eb0e4c9c1824937094309a54fab4",
-      "errors": 2,
+      "sha256": "6f32ab73967f49f4d5d81560529761e70f2b5d2afcc445b486fd1f21f5ef2b7c",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/updates/class-session-upgrader.php",
-      "sha256": "cbedf5b06ae94287fa640389bf735f8275141056014056f67bf5d518f0dcc244",
-      "errors": 9,
+      "sha256": "4ed372a83257fe6b0c466ac81bd0c24bdbb7f10e64cc05497fec04db444d95a3",
+      "errors": 0,
       "warnings": 0
     },
     {
       "path": "includes/updates/class-update-metadata.php",
-      "sha256": "c389692959e823b11534a65934232f38d5a62623b05eb0fc6e94ed08751033dd",
-      "errors": 12,
-      "warnings": 1
+      "sha256": "24b3b023a98d2a29c6cf8d2e08446d855a6b7fb00d98514f8a4dad2c5f15c58a",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-upgrade-guard.php",
-      "sha256": "a87bd9d9af32b32f5bf264d36ea167ed563504e9ab5a8f2e7c8b7170cc6fcfe5",
-      "errors": 29,
-      "warnings": 3
+      "sha256": "eaa259c7026527347dc66b68dc0f99763204db3c44b8aeecc51b49242b9d682c",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-upgrade-lock.php",
-      "sha256": "dfae15530270af4fc6b51fa7ffe5b02147e3941066820f7a26bd2ce58628aca3",
-      "errors": 10,
-      "warnings": 4
+      "sha256": "be74077025502e8c1a7e18c60028251525beb33946a5ccf3f047fab593942563",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "includes/updates/class-validated-handoff.php",
-      "sha256": "8113df6801d6fe9fbe17812f45b6c6883f589d72e480b463fae290edb1eabe66",
-      "errors": 43,
-      "warnings": 5
+      "sha256": "e4a6f06de7b1309c32234d13dab24782a7ecf0b246f24b6d5c009434946262b1",
+      "errors": 0,
+      "warnings": 0
     },
     {
       "path": "wordpress-github-updater.php",
@@ -728,6 +337,584 @@
       "warnings": 0
     }
   ],
-  "ruleset_sha256": "9e72b1cda6f636c3ce81f0c3fb168f66caa3f7a2f3db51e7c117132c5a62f95e",
-  "lock_sha256": "cbf8202b5fa92cc55cd123dfcc3501c493b2333e496bcd0ed92b547034f025cd"
+  "ruleset_sha256": "fea293f8f48aae2cfcf0bd6b1858b94c4bec42fff041518713d176aa3fd6b582",
+  "lock_sha256": "cbf8202b5fa92cc55cd123dfcc3501c493b2333e496bcd0ed92b547034f025cd",
+  "baseline_totals": {
+    "files": 53,
+    "errors": 991,
+    "warnings": 244,
+    "fixable": 620
+  },
+  "exceptions": [
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "line": 72,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "line": 73,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_is_writable"
+      ],
+      "reason": "The direct-filesystem gate checks the same canonical local destination used for native replacement."
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "line": 76,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "line": 82,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "line": 97,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/installation/class-review-service.php",
+      "line": 118,
+      "sources": [
+        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
+      ],
+      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 135,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_is_writable"
+      ],
+      "reason": "The direct-filesystem gate checks the same canonical local destination used for native replacement."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 224,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 355,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.unlink_unlink",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir"
+      ],
+      "reason": "Unfilterable cleanup of the owned temporary node preserves the validated target path. The direct-only safety probe and owned private tree require exact local-node semantics."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 406,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. The direct-only safety probe and owned private tree require exact local-node semantics."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 440,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+      ],
+      "reason": "Unfilterable cleanup of the owned temporary node preserves the validated target path."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 446,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "line": 453,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
+      ],
+      "reason": "Only the bounded owned local tree is removed after node-identity checks."
+    },
+    {
+      "path": "includes/admin/class-manual-check.php",
+      "line": 70,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 229,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing",
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 359,
+      "sources": [
+        "WordPress.Security.EscapeOutput.OutputNotEscaped"
+      ],
+      "reason": "Each fixed anchor already escapes its URL and translated label before joining the markup."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 426,
+      "sources": [
+        "WordPress.Security.EscapeOutput.OutputNotEscaped"
+      ],
+      "reason": "Native escaped nonce markup with escaped replacement ID."
+    },
+    {
+      "path": "includes/admin/class-install-page.php",
+      "line": 104,
+      "sources": [
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/admin/class-install-page.php",
+      "line": 105,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects."
+    },
+    {
+      "path": "includes/admin/class-install-page.php",
+      "line": 197,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing",
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/registry/class-registry-lock.php",
+      "line": 102,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "line": 108,
+      "sources": [
+        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
+      ],
+      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "line": 115,
+      "sources": [
+        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
+      ],
+      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 328,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.unlink_unlink",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir"
+      ],
+      "reason": "Unfilterable cleanup of the owned temporary node preserves the validated target path. The direct-only safety probe and owned private tree require exact local-node semantics."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 333,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
+      ],
+      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 377,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 387,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 389,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 394,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 401,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 47,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 65,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 88,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-lock.php",
+      "line": 88,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 151,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
+      ],
+      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 177,
+      "sources": [
+        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
+      ],
+      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 330,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 336,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 337,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 342,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 349,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
+    },
+    {
+      "path": "includes/updates/class-update-metadata.php",
+      "line": 53,
+      "sources": [
+        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
+      ],
+      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
+    },
+    {
+      "path": "includes/github/class-cached-releases.php",
+      "line": 377,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 109,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 112,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 119,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 156,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 162,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "line": 172,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-asset-downloader.php",
+      "line": 48,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Protected local temporary files require an exact private mode before their bytes are trusted."
+    },
+    {
+      "path": "includes/packages/class-asset-downloader.php",
+      "line": 88,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents"
+      ],
+      "reason": "Truncate only the owned download stream between explicitly validated HTTP hops."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 124,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 128,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 133,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 146,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 166,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 179,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fopen"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 193,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fread"
+      ],
+      "reason": "Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 207,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "line": 209,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fclose"
+      ],
+      "reason": "Close the owned validation stream in its guaranteed cleanup scope."
+    },
+    {
+      "path": "includes/packages/class-packaged-plugin.php",
+      "line": 91,
+      "sources": [
+        "WordPress.WP.CapitalPDangit.MisspelledInText"
+      ],
+      "reason": "This lowercase suffix is part of the stable machine error code, not display text."
+    },
+    {
+      "path": "includes/packages/class-zip-contents.php",
+      "line": 156,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fread"
+      ],
+      "reason": "Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    },
+    {
+      "path": "includes/packages/class-zip-contents.php",
+      "line": 224,
+      "sources": [
+        "WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler"
+      ],
+      "reason": "The narrow handler contains untrusted decompression warnings and is restored in finally."
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "line": 88,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fopen"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "line": 104,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fclose"
+      ],
+      "reason": "Close the owned validation stream in its guaranteed cleanup scope."
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "line": 123,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "line": 290,
+      "sources": [
+        "Squiz.PHP.DisallowSizeFunctionsInLoops.Found"
+      ],
+      "reason": "The buffer grows on every bounded read, so its current length must be recomputed."
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "line": 291,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_fread"
+      ],
+      "reason": "Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    }
+  ]
 }

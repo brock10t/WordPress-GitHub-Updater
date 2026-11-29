@@ -1,5 +1,10 @@
 <?php
-/** Bounded public release download with explicit redirect policy. @package TenTGitHubUpdater */
+/**
+ * Bounded public release download with explicit redirect policy.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\Packages;
 
 use TenT\GitHubUpdater\GitHub\Api_Client;
@@ -24,7 +29,7 @@ final class Asset_Downloader {
 	 * download success as package approval. Exceptions propagate after cleanup.
 	 * Signed redirect URLs and raw transport errors are never returned.
 	 *
-	 * @param Release_Asset $asset   Validated uploaded asset pointer.
+	 * @param Release_Asset $asset Validated uploaded asset pointer.
 	 * @param callable      $consume Synchronous consumer accepting one local path.
 	 * @return mixed Callback result, or WP_Error on download/cleanup failure.
 	 */
@@ -40,7 +45,7 @@ final class Asset_Downloader {
 			return $this->error( 'temporary_file', __( 'A package temporary file could not be created.', 'wordpress-github-updater' ) );
 		}
 		try {
-			if ( is_link( $path ) || ! is_file( $path ) || ! @chmod( $path, 0600 ) ) {
+			if ( is_link( $path ) || ! is_file( $path ) || ! @chmod( $path, 0600 ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Protected local temporary files require an exact private mode before their bytes are trusted.
 				$result = $this->error( 'temporary_file', __( 'The package temporary file could not be secured.', 'wordpress-github-updater' ) );
 			} else {
 				$result = $this->transfer( $asset, $path );
@@ -58,7 +63,13 @@ final class Asset_Downloader {
 		return $result;
 	}
 
-	/** @return true|WP_Error Stream every hop separately; never follow HTTP redirects implicitly. */
+	/**
+	 * Stream the exact selected asset through the bounded redirect policy.
+	 *
+	 * @param Release_Asset $asset Immutable selected uploaded-asset metadata.
+	 * @param string        $path Absolute caller-owned local path.
+	 * @return true|WP_Error Stream every hop separately; never follow HTTP redirects implicitly.
+	 */
 	private function transfer( Release_Asset $asset, string $path ): true|WP_Error {
 		$url      = $asset->api_url;
 		$seen     = array();
@@ -74,19 +85,31 @@ final class Asset_Downloader {
 			}
 			$seen[ $url ] = true;
 			// Remove any previous redirect body; never append multiple responses.
-			if ( false === file_put_contents( $path, '' ) ) {
+			if ( false === file_put_contents( $path, '' ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Truncate only the owned download stream between explicitly validated HTTP hops.
 				return $this->error( 'temporary_file', __( 'The package temporary file could not be prepared.', 'wordpress-github-updater' ) );
 			}
-			$headers = array( 'Accept' => 'application/octet-stream', 'Accept-Encoding' => 'identity' );
+			$headers = array(
+				'Accept'          => 'application/octet-stream',
+				'Accept-Encoding' => 'identity',
+			);
 			if ( $url === $asset->api_url ) {
 				$headers['X-GitHub-Api-Version'] = Api_Client::API_VERSION;
 			}
-			$response = wp_safe_remote_get( $url, array(
-				'timeout' => min( self::HOP_TIMEOUT, $remaining ), 'redirection' => 0,
-				'sslverify' => true, 'stream' => true, 'filename' => $path,
-				'limit_response_size' => $asset->size + 1, 'decompress' => false,
-				'user-agent' => '10T-GitHub-Updater', 'headers' => $headers, 'cookies' => array(),
-			) );
+			$response = wp_safe_remote_get(
+				$url,
+				array(
+					'timeout'             => min( self::HOP_TIMEOUT, $remaining ),
+					'redirection'         => 0,
+					'sslverify'           => true,
+					'stream'              => true,
+					'filename'            => $path,
+					'limit_response_size' => $asset->size + 1,
+					'decompress'          => false,
+					'user-agent'          => '10T-GitHub-Updater',
+					'headers'             => $headers,
+					'cookies'             => array(),
+				)
+			);
 			if ( $response instanceof WP_Error ) {
 				return $this->error( 'request', __( 'The package download request failed. Check connectivity and try again later.', 'wordpress-github-updater' ) );
 			}
@@ -108,7 +131,7 @@ final class Asset_Downloader {
 			$status = (int) $status;
 			if ( in_array( $status, array( 301, 302, 303, 307, 308 ), true ) ) {
 				$next = wp_remote_retrieve_header( $response, 'location' );
-				if ( $hop === self::MAX_REDIRECTS || ! is_string( $next ) || ! $this->allowed( $next, $asset, $cdn_path ) ) {
+				if ( self::MAX_REDIRECTS === $hop || ! is_string( $next ) || ! $this->allowed( $next, $asset, $cdn_path ) ) {
 					return $this->error( 'redirect', __( 'The package redirect chain exceeds the supported endpoint policy or hop limit.', 'wordpress-github-updater' ) );
 				}
 				$url = $next;
@@ -134,6 +157,11 @@ final class Asset_Downloader {
 	 * HTTPS literal hosts only. CDN location is trusted solely as GitHub's redirect;
 	 * pin its first raw host/path for subsequent hops, preserving signed queries.
 	 * No credentials/ports/fragments/relative URLs, percent paths or backslashes.
+	 *
+	 * @param string        $url Exact URL to validate against the endpoint policy.
+	 * @param Release_Asset $asset Immutable selected uploaded-asset metadata.
+	 * @param string|null   $cdn_path Cdn path for the current operation.
+	 * @return bool Validated result or operation outcome.
 	 */
 	private function allowed( string $url, Release_Asset $asset, ?string &$cdn_path ): bool {
 		if ( strlen( $url ) > 8192 || preg_match( '/[\x00-\x20\x7f-\xff\\\\#]/', $url ) ) {
@@ -152,7 +180,13 @@ final class Asset_Downloader {
 		return true;
 	}
 
-	/** @param string $code Fixed suffix. @param string $message Fixed translated text. @return WP_Error */
+	/**
+	 * Create a fixed local error without exposing untrusted diagnostics.
+	 *
+	 * @param string $code Fixed suffix.
+	 * @param string $message Fixed translated text.
+	 * @return WP_Error
+	 */
 	private function error( string $code, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_download_' . $code, $message );
 	}

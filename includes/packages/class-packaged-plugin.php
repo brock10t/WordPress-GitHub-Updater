@@ -1,5 +1,10 @@
 <?php
-/** Packaged plugin identity and runtime gates after full ZIP integrity. @package TenTGitHubUpdater */
+/**
+ * Packaged plugin identity and runtime gates after full ZIP integrity.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\Packages;
 
 use TenT\GitHubUpdater\GitHub\Repository;
@@ -15,7 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** No extraction, source edits or native update offers. */
 final class Packaged_Plugin {
-	/** @param Zip_Contents $contents Complete record/manifest/payload gates. */
+	/**
+	 * Initialize packaged plugin state and concrete dependencies.
+	 *
+	 * @param Zip_Contents $contents Complete record/manifest/payload gates.
+	 */
 	public function __construct( private readonly Zip_Contents $contents = new Zip_Contents() ) {}
 
 	/**
@@ -24,8 +33,9 @@ final class Packaged_Plugin {
 	 * and later destination conflict/activation checks. Returned headers are raw
 	 * display data to escape, not a reusable installability token.
 	 *
-	 * @param string $path Local ZIP. @param Registration $registration Identity.
-	 * @param string $release_tag Selected original stable release tag.
+	 * @param string       $path Local ZIP.
+	 * @param Registration $registration Identity.
+	 * @param string       $release_tag Selected original stable release tag.
 	 * @return array<string, string>|WP_Error
 	 */
 	public function check( string $path, Registration $registration, string $release_tag ): array|WP_Error {
@@ -78,7 +88,7 @@ final class Packaged_Plugin {
 			return $this->error( 'dependencies', __( 'Packages declaring Requires Plugins need dependency validation, which is not supported by this package gate yet.', 'wordpress-github-updater' ) );
 		}
 		if ( ! is_wp_version_compatible( $main['RequiresWP'] ) ) {
-			return $this->error( 'wordpress', __( 'The package requires a newer WordPress version than this installation provides.', 'wordpress-github-updater' ) );
+			return $this->error( 'wordpress', __( 'The package requires a newer WordPress version than this installation provides.', 'wordpress-github-updater' ) ); // phpcs:ignore WordPress.WP.CapitalPDangit.MisspelledInText -- This lowercase suffix is part of the stable machine error code, not display text.
 		}
 		if ( ! is_php_version_compatible( $main['RequiresPHP'] ) ) {
 			return $this->error( 'php', __( 'The package requires a newer PHP version than the current runtime provides.', 'wordpress-github-updater' ) );
@@ -86,7 +96,13 @@ final class Packaged_Plugin {
 		return $main;
 	}
 
-	/** @param string $code Fixed suffix. @param string $message Fixed text. @return WP_Error */
+	/**
+	 * Create a fixed local error without exposing untrusted diagnostics.
+	 *
+	 * @param string $code Fixed suffix.
+	 * @param string $message Fixed text.
+	 * @return WP_Error
+	 */
 	private function error( string $code, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_package_' . $code, $message );
 	}

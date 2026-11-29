@@ -1,5 +1,10 @@
 <?php
-/** Current destination and activation-requirement replacement checks. @package TenTGitHubUpdater */
+/**
+ * Current destination and activation-requirement replacement checks.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\Packages;
 
 use TenT\GitHubUpdater\GitHub\Version_Comparison;
@@ -18,7 +23,13 @@ final class Replacement_Check {
 	public const MAX_NODES = 5000;
 	public const MAX_DEPTH = 20;
 
-	/** Compose explicitly loaded concrete components. */
+	/**
+	 * Compose explicitly loaded concrete components.
+	 *
+	 * @param Registry          $registry Registry for the current operation.
+	 * @param Installed_Plugins $installed Installed-plugin discovery or installed-tree selection.
+	 * @param Packaged_Plugin   $package Selected package, metadata or native package request.
+	 */
 	public function __construct(
 		private readonly Registry $registry = new Registry(),
 		private readonly Installed_Plugins $installed = new Installed_Plugins(),
@@ -31,8 +42,10 @@ final class Replacement_Check {
 	 * coordination immediately before replacement. This check writes no source,
 	 * registry, activation or auto-update options; cron need not impersonate a user.
 	 *
-	 * @param string $zip Protected local ZIP. @param Registration $expected Selected identity.
-	 * @param string $tag Selected release tag. @return array<string, string>|WP_Error
+	 * @param string       $zip Protected local ZIP.
+	 * @param Registration $expected Selected identity.
+	 * @param string       $tag Selected release tag.
+	 * @return array<string, string>|WP_Error
 	 */
 	public function check( string $zip, Registration $expected, string $tag ): array|WP_Error {
 		if ( ! function_exists( 'wp_clean_plugins_cache' ) ) {
@@ -78,7 +91,12 @@ final class Replacement_Check {
 		return $packaged;
 	}
 
-	/** @return true|WP_Error Inspect only the fixed registered destination, never ZIP paths. */
+	/**
+	 * Validate the canonical direct-filesystem replacement destination.
+	 *
+	 * @param Registration $record Current identity or actor-bound review snapshot.
+	 * @return true|WP_Error Inspect only the fixed registered destination, never ZIP paths.
+	 */
 	private function destination( Registration $record ): true|WP_Error {
 		global $wp_filesystem;
 		// Native direct dirlist follows links; PHP lstat is needed to reject them.
@@ -88,17 +106,17 @@ final class Replacement_Check {
 		}
 		$base = rtrim( WP_PLUGIN_DIR, '/' );
 		clearstatcache();
-		if ( is_link( $base ) || false === ( $real = realpath( $base ) ) || ! is_dir( $base ) || $real !== $base ) {
+		if ( is_link( $base ) || false === ( $real = realpath( $base ) ) || ! is_dir( $base ) || $real !== $base ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.Found, Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure -- Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them.
 			return $this->error( 'destination', __( 'The plugin root is linked, aliased or not directly inspectable.', 'wordpress-github-updater' ) );
 		}
-		$listing = @opendir( $base );
+		$listing = @opendir( $base ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
 		if ( false === $listing ) {
 			return $this->unsafe();
 		}
 		$count = 0;
 		$found = false;
 		try {
-			while ( false !== ( $name = readdir( $listing ) ) ) {
+			while ( false !== ( $name = readdir( $listing ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Bind each observed read exactly once beside its fail-closed loop predicate.
 				if ( '.' === $name || '..' === $name ) {
 					continue;
 				}
@@ -123,18 +141,25 @@ final class Replacement_Check {
 		return $this->tree( $target, 1, $count );
 	}
 
-	/** @return true|WP_Error Bounded no-follow walk catches links even in nested directories. */
+	/**
+	 * Inspect the complete bounded destination tree without following links.
+	 *
+	 * @param string $path Absolute caller-owned local path.
+	 * @param int    $depth Current bounded traversal depth.
+	 * @param int    $count Running count of visited filesystem nodes.
+	 * @return true|WP_Error Bounded no-follow walk catches links even in nested directories.
+	 */
 	private function tree( string $path, int $depth, int &$count ): true|WP_Error {
 		if ( $depth > self::MAX_DEPTH ) {
 			return $this->unsafe();
 		}
-		$dir = @opendir( $path );
+		$dir = @opendir( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
 		if ( false === $dir ) {
 			return $this->unsafe();
 		}
 		$names = array();
 		try {
-			while ( false !== ( $name = readdir( $dir ) ) ) {
+			while ( false !== ( $name = readdir( $dir ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Bind each observed read exactly once beside its fail-closed loop predicate.
 				if ( '.' === $name || '..' === $name ) {
 					continue;
 				}
@@ -143,8 +168,8 @@ final class Replacement_Check {
 					return $this->unsafe();
 				}
 				$names[ $key ] = true;
-				$child = $path . '/' . $name;
-				$stat  = @lstat( $child );
+				$child         = $path . '/' . $name;
+				$stat          = @lstat( $child ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
 				if ( false === $stat ) {
 					return $this->unsafe();
 				}
@@ -164,18 +189,31 @@ final class Replacement_Check {
 		return true;
 	}
 
-	/** @return WP_Error No local paths reflected. */
+	/**
+	 * Create the fixed unsafe-destination diagnostic.
+	 *
+	 * @return WP_Error No local paths reflected.
+	 */
 	private function unsafe(): WP_Error {
 		return $this->error( 'destination', __( 'The replacement destination is missing, ambiguous, linked, special or beyond the supported inspection limits.', 'wordpress-github-updater' ) );
 	}
-	/** @param string $code Fixed suffix. @param string $message Fixed text. @return WP_Error */
+	/**
+	 * Create a fixed local error without exposing untrusted diagnostics.
+	 *
+	 * @param string $code Fixed suffix.
+	 * @param string $message Fixed text.
+	 * @return WP_Error
+	 */
 	private function error( string $code, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_replacement_' . $code, $message );
 	}
-	/** Resolve built-in ownership without persisting a normal registration. */
+	/**
+	 * Resolve built-in ownership without persisting a normal registration.
+	 *
+	 * @return Managed_Plugins Validated result or operation outcome.
+	 */
 	private function managed(): Managed_Plugins {
 		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
 		return new Managed_Plugins( $this->registry );
 	}
-
 }

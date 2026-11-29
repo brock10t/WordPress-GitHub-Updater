@@ -18,14 +18,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Prevent managed details from falling back to an unrelated WordPress.org slug. */
 final class Plugin_Information {
-	/** Metadata adapter owns fresh readiness, selection and changed-snapshot checks. */
+	/**
+	 * Metadata adapter owns fresh readiness, selection and changed-snapshot checks.
+	 *
+	 * @param Registry          $registry Registry for the current operation.
+	 * @param Installed_Plugins $installed Installed-plugin discovery or installed-tree selection.
+	 * @param Update_Metadata   $metadata Metadata for the current operation.
+	 */
 	public function __construct(
 		private readonly Registry $registry = new Registry(),
 		private readonly Installed_Plugins $installed = new Installed_Plugins(),
 		private readonly Update_Metadata $metadata = new Update_Metadata()
 	) {}
 
-	/** Native plugin-information UI is an administration component. */
+	/**
+	 * Native plugin-information UI is an administration component.
+	 */
 	public function register_hooks(): void {
 		add_filter( 'plugins_api', array( $this, 'information' ), PHP_INT_MAX, 3 );
 	}
@@ -35,6 +43,9 @@ final class Plugin_Information {
 	 * Managed failures must be non-false to prevent WordPress.org fallback.
 	 * No remote HTML, inferred compatibility claims or new installation action.
 	 *
+	 * @param mixed $result Native or scoped consumer result.
+	 * @param mixed $action Operation-specific native nonce or handler action.
+	 * @param mixed $args Original native operation arguments.
 	 * @return mixed Existing response, fixed error or native details object.
 	 */
 	public function information( mixed $result, mixed $action, mixed $args ): mixed {
@@ -88,14 +99,21 @@ final class Plugin_Information {
 		);
 	}
 
-	/** Fixed copy only; never leak a raw remote error through the native modal. */
+	/**
+	 * Fixed copy only; never leak a raw remote error through the native modal.
+	 *
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private function unavailable(): WP_Error {
 		return new WP_Error( 'github_updater_plugin_information_unavailable', __( 'Current details for this managed GitHub plugin could not be verified. Review its registration and update-check status before retrying.', 'wordpress-github-updater' ) );
 	}
-	/** Resolve built-in ownership without persisting a normal registration. */
+	/**
+	 * Resolve built-in ownership without persisting a normal registration.
+	 *
+	 * @return Managed_Plugins Validated result or operation outcome.
+	 */
 	private function managed(): Managed_Plugins {
 		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
 		return new Managed_Plugins( $this->registry );
 	}
-
 }

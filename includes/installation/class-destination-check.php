@@ -20,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Destination_Check {
 	public const MAX_ROOT_ENTRIES = 5000;
 
+	/**
+	 * Initialize destination check state and concrete dependencies.
+	 *
+	 * @param Registry          $registry Registry for the current operation.
+	 * @param Installed_Plugins $installed Installed-plugin discovery or installed-tree selection.
+	 */
 	public function __construct(
 		private readonly Registry $registry = new Registry(),
 		private readonly Installed_Plugins $installed = new Installed_Plugins()
@@ -29,6 +35,9 @@ final class Destination_Check {
 	 * Accept an exact discovered identity, never normalize it into another target.
 	 * Future consumer must repeat inside physical/registry ownership and use an
 	 * overwrite-disabled native install. This method writes no files or options.
+	 *
+	 * @param Registration $candidate Selected immutable release metadata.
+	 * @return true|WP_Error Validated result or operation outcome.
 	 */
 	public function check( Registration $candidate ): true|WP_Error {
 		$available = $this->registry->check_new_registration( $candidate );
@@ -47,7 +56,12 @@ final class Destination_Check {
 		return $this->absent( $candidate->plugin_slug );
 	}
 
-	/** Bounded root listing rejects exact/case aliases of every node type without following them. */
+	/**
+	 * Bounded root listing rejects exact/case aliases of every node type without following them.
+	 *
+	 * @param string $slug Slug for the current operation.
+	 * @return true|WP_Error Validated result or operation outcome.
+	 */
 	private function absent( string $slug ): true|WP_Error {
 		global $wp_filesystem;
 		if ( ! ( $wp_filesystem instanceof \WP_Filesystem_Direct ) || ! isset( $wp_filesystem->method ) || 'direct' !== $wp_filesystem->method ) {
@@ -55,17 +69,17 @@ final class Destination_Check {
 		}
 		$root = rtrim( WP_PLUGIN_DIR, '/' );
 		clearstatcache();
-		$before = @lstat( $root );
-		if ( false === $before || 0040000 !== ( $before['mode'] & 0170000 ) || is_link( $root ) || realpath( $root ) !== $root || ! is_writable( $root ) ) {
+		$before = @lstat( $root ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
+		if ( false === $before || 0040000 !== ( $before['mode'] & 0170000 ) || is_link( $root ) || realpath( $root ) !== $root || ! is_writable( $root ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- The direct-filesystem gate checks the same canonical local destination used for native replacement.
 			return $this->unsafe();
 		}
-		$directory = @opendir( $root );
+		$directory = @opendir( $root ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
 		if ( false === $directory ) {
 			return $this->unsafe();
 		}
 		$count = 0;
 		try {
-			while ( false !== ( $name = readdir( $directory ) ) ) {
+			while ( false !== ( $name = readdir( $directory ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition -- Bind each observed read exactly once beside its fail-closed loop predicate.
 				if ( '.' === $name || '..' === $name ) {
 					continue;
 				}
@@ -80,7 +94,7 @@ final class Destination_Check {
 			closedir( $directory );
 		}
 		clearstatcache();
-		$after = @lstat( $root );
+		$after = @lstat( $root ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races.
 		if ( false === $after || $after['dev'] !== $before['dev'] || $after['ino'] !== $before['ino'] || $after['mode'] !== $before['mode'] || realpath( $root ) !== $root ) {
 			return $this->unsafe();
 		}
@@ -91,10 +105,22 @@ final class Destination_Check {
 		return true;
 	}
 
+	/**
+	 * Create the fixed unsafe-destination diagnostic.
+	 *
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private function unsafe(): WP_Error {
 		return $this->error( 'root', __( 'The plugin root is not safely inspectable, writable and canonical, changed during inspection or exceeds supported inspection limits.', 'wordpress-github-updater' ) );
 	}
 
+	/**
+	 * Create a fixed local error without exposing untrusted diagnostics.
+	 *
+	 * @param string $code Fixed local diagnostic suffix.
+	 * @param string $message Fixed local message to present.
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private function error( string $code, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_install_destination_' . $code, $message );
 	}

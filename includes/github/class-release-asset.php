@@ -19,10 +19,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final readonly class Release_Asset {
 	/**
-	 * @param int    $id           GitHub uploaded asset ID.
-	 * @param string $name         Exact required ZIP filename.
-	 * @param int    $size         Declared positive size; not a trusted byte count.
-	 * @param string $api_url      Repository-bound metadata endpoint.
+	 * Capture the validated uploaded-asset metadata pointer.
+	 *
+	 * @param int    $id GitHub uploaded asset ID.
+	 * @param string $name Exact required ZIP filename.
+	 * @param int    $size Declared positive size; not a trusted byte count.
+	 * @param string $api_url Repository-bound metadata endpoint.
 	 * @param string $download_url Repository/tag/name-bound browser download URL.
 	 */
 	private function __construct(
@@ -39,7 +41,7 @@ final readonly class Release_Asset {
 	 * Publication, version comparison and package validation remain separate.
 	 * Do not use zipball_url/tarball_url or silently select a similarly named ZIP.
 	 *
-	 * @param array<string, mixed> $release      Raw release metadata.
+	 * @param array<string, mixed> $release Raw release metadata.
 	 * @param Registration         $registration Registered installed identity.
 	 * @return self|WP_Error
 	 */
@@ -51,7 +53,14 @@ final readonly class Release_Asset {
 		return self::select_named( $release, $repository, $registration->asset_name );
 	}
 
-	/** Shared exact-name metadata/endpoint validation, independent of installed identity. */
+	/**
+	 * Shared exact-name metadata/endpoint validation, independent of installed identity.
+	 *
+	 * @param array      $release Untrusted release metadata or validated selected release.
+	 * @param Repository $repository Validated public repository identity.
+	 * @param string     $filename Filename for the current operation.
+	 * @return self|WP_Error Validated result or operation outcome.
+	 */
 	private static function select_named( array $release, Repository $repository, string $filename ): self|WP_Error {
 		if ( ! isset( $release['tag_name'], $release['assets'] ) || ! is_string( $release['tag_name'] ) || ! is_array( $release['assets'] ) || ! array_is_list( $release['assets'] ) ) {
 			return self::invalid_metadata();
@@ -105,6 +114,10 @@ final readonly class Release_Asset {
 	 * Discover one uploaded ZIP without inventing a main file/registration.
 	 * Supporting assets are also checked for malformed identity/endpoints.
 	 * The filename root is a hint only; no archive identity is established.
+	 *
+	 * @param array      $release Untrusted release metadata or validated selected release.
+	 * @param Repository $repository Validated public repository identity.
+	 * @return self|WP_Error Validated result or operation outcome.
 	 */
 	public static function discover( array $release, Repository $repository ): self|WP_Error {
 		if ( ! isset( $release['tag_name'], $release['assets'] ) || ! is_string( $release['tag_name'] ) || ! is_array( $release['assets'] ) || ! array_is_list( $release['assets'] ) ) {
@@ -115,20 +128,27 @@ final readonly class Release_Asset {
 			return $version;
 		}
 		$matches = array();
-		$ids = array();
-		$names = array();
+		$ids     = array();
+		$names   = array();
 		foreach ( $release['assets'] as $asset ) {
 			if ( ! is_array( $asset ) || ! isset( $asset['name'] ) || ! is_string( $asset['name'] ) || '' === $asset['name'] ) {
 				return self::invalid_metadata();
 			}
-			$checked = self::select_named( array( 'tag_name' => $release['tag_name'], 'assets' => array( $asset ) ), $repository, $asset['name'] );
+			$checked = self::select_named(
+				array(
+					'tag_name' => $release['tag_name'],
+					'assets'   => array( $asset ),
+				),
+				$repository,
+				$asset['name']
+			);
 			if ( $checked instanceof WP_Error ) {
 				return $checked;
 			}
 			if ( isset( $ids[ $checked->id ] ) || isset( $names[ $checked->name ] ) ) {
 				return self::discovery_error( 'ambiguous' );
 			}
-			$ids[ $checked->id ] = true;
+			$ids[ $checked->id ]     = true;
 			$names[ $checked->name ] = true;
 			if ( ! preg_match( '/\.zip[.\s]*\z/i', $checked->name ) ) {
 				continue;
@@ -145,7 +165,12 @@ final readonly class Release_Asset {
 		return 1 === count( $matches ) ? $matches[0] : self::discovery_error( array() === $matches ? 'missing' : 'ambiguous' );
 	}
 
-	/** Fixed diagnostics without untrusted filenames/URLs. */
+	/**
+	 * Fixed diagnostics without untrusted filenames/URLs.
+	 *
+	 * @param string $code Fixed local diagnostic suffix.
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private static function discovery_error( string $code ): WP_Error {
 		return new WP_Error( 'github_updater_install_asset_' . $code, __( 'The selected release must contain one unambiguous uploaded plugin ZIP with a portable filename and a declared size no greater than 50 MiB. No older release or source archive was selected.', 'wordpress-github-updater' ) );
 	}
@@ -153,10 +178,10 @@ final readonly class Release_Asset {
 	/**
 	 * Pin host/path exactly, allowing only owner/repository letter-case variation.
 	 *
-	 * @param string     $url        External metadata URL.
-	 * @param string     $host       Required literal HTTPS host.
+	 * @param string     $url External metadata URL.
+	 * @param string     $host Required literal HTTPS host.
 	 * @param Repository $repository Registered repository identity.
-	 * @param string     $tail       Required encoded path after repository name.
+	 * @param string     $tail Required encoded path after repository name.
 	 * @return bool
 	 */
 	private static function matches_url( string $url, string $host, Repository $repository, string $tail ): bool {
@@ -167,7 +192,11 @@ final readonly class Release_Asset {
 			&& strtolower( $matches[2] ) === $repository->name;
 	}
 
-	/** @return WP_Error No untrusted asset contents in the diagnostic. */
+	/**
+	 * Create the fixed invalid-asset metadata diagnostic.
+	 *
+	 * @return WP_Error No untrusted asset contents in the diagnostic.
+	 */
 	private static function invalid_metadata(): WP_Error {
 		return new WP_Error( 'github_updater_invalid_asset_metadata', __( 'GitHub returned incomplete or invalid uploaded ZIP asset metadata.', 'wordpress-github-updater' ) );
 	}

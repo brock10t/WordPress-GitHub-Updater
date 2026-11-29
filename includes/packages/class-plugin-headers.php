@@ -1,5 +1,10 @@
 <?php
-/** Parse bounded in-memory plugin headers without executing code. @package TenTGitHubUpdater */
+/**
+ * Parse bounded in-memory plugin headers without executing code.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\Packages;
 
 use WP_Error;
@@ -11,13 +16,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Core 6.6 header syntax plus explicit ambiguity rejection. */
 final class Plugin_Headers {
 	public const FIELDS = array(
-		'Name' => 'Plugin Name', 'Version' => 'Version', 'UpdateURI' => 'Update URI',
-		'RequiresWP' => 'Requires at least', 'RequiresPHP' => 'Requires PHP',
+		'Name'            => 'Plugin Name',
+		'Version'         => 'Version',
+		'UpdateURI'       => 'Update URI',
+		'RequiresWP'      => 'Requires at least',
+		'RequiresPHP'     => 'Requires PHP',
 		'RequiresPlugins' => 'Requires Plugins',
-		'Network' => 'Network', '_sitewide' => 'Site Wide Only',
+		'Network'         => 'Network',
+		'_sitewide'       => 'Site Wide Only',
 	);
 
-	/** Native get_plugin_data() Network/Site Wide Only fallback semantics. */
+	/**
+	 * Native get_plugin_data() Network/Site Wide Only fallback semantics.
+	 *
+	 * @param array $headers Raw plugin headers to validate or escape when rendered.
+	 * @return bool Validated result or operation outcome.
+	 */
 	public static function network_only( array $headers ): bool {
 		$network = $headers['Network'] ?? '';
 		if ( is_bool( $network ) ) {
@@ -29,7 +43,12 @@ final class Plugin_Headers {
 		return is_string( $network ) && 'true' === strtolower( $network );
 	}
 
-	/** @param string $prefix Raw bounded bytes. @return array<string, string>|WP_Error */
+	/**
+	 * Parse the bounded packaged header prefix without evaluating PHP.
+	 *
+	 * @param string $prefix Raw bounded bytes.
+	 * @return array<string, string>|WP_Error
+	 */
 	public static function parse( string $prefix ): array|WP_Error {
 		$data    = str_replace( "\r", "\n", substr( $prefix, 0, Zip_Contents::PREFIX_BYTES ) );
 		$headers = array();

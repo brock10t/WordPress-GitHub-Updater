@@ -55,8 +55,8 @@ final class Api_Client {
 	 * No latest-release assumptions, eligibility filtering or pagination loop.
 	 *
 	 * @param Repository $repository Validated repository identity.
-	 * @param int        $page       Positive page number.
-	 * @param int        $per_page   Entries requested, from 1 to 100.
+	 * @param int        $page Positive page number.
+	 * @param int        $per_page Entries requested, from 1 to 100.
 	 * @return array<int, mixed>|WP_Error
 	 */
 	public function get_releases_page( Repository $repository, int $page = 1, int $per_page = 100 ): array|WP_Error {
@@ -71,11 +71,11 @@ final class Api_Client {
 	 * Request only internally constructed endpoints on the fixed GitHub API host.
 	 *
 	 * @param Repository $repository Validated identity.
-	 * @param string     $suffix     Internal endpoint suffix, never user input.
-	 * @param bool       $list       Whether a JSON list is expected.
+	 * @param string     $suffix Internal endpoint suffix, never user input.
+	 * @param bool       $require_list Whether a JSON list is expected.
 	 * @return array<mixed>|WP_Error
 	 */
-	private function request( Repository $repository, string $suffix, bool $list ): array|WP_Error {
+	private function request( Repository $repository, string $suffix, bool $require_list ): array|WP_Error {
 		$url      = 'https://api.github.com/repos/' . rawurlencode( $repository->owner ) . '/' . rawurlencode( $repository->name ) . $suffix;
 		$response = wp_safe_remote_get(
 			$url,
@@ -127,7 +127,7 @@ final class Api_Client {
 			return $this->invalid_response();
 		}
 		$root = ltrim( $body )[0] ?? '';
-		if ( ! is_array( $data ) || ( $list ? '[' : '{' ) !== $root ) {
+		if ( ! is_array( $data ) || ( $require_list ? '[' : '{' ) !== $root ) {
 			return $this->invalid_response();
 		}
 
@@ -149,7 +149,10 @@ final class Api_Client {
 			$timeout
 				? __( 'The GitHub API request timed out. Try again later.', 'wordpress-github-updater' )
 				: __( 'The GitHub API request failed. Check connectivity and try again later.', 'wordpress-github-updater' ),
-			array( 'transport_code' => $error->get_error_code(), 'retryable' => true )
+			array(
+				'transport_code' => $error->get_error_code(),
+				'retryable'      => true,
+			)
 		);
 	}
 
@@ -157,7 +160,7 @@ final class Api_Client {
 	 * Classify HTTP errors and bounded server retry guidance without retrying.
 	 *
 	 * @param array<mixed> $response WordPress HTTP response.
-	 * @param int          $status   HTTP status.
+	 * @param int          $status HTTP status.
 	 * @return WP_Error
 	 */
 	private function http_error( array $response, int $status ): WP_Error {
@@ -166,9 +169,12 @@ final class Api_Client {
 		$remaining = $this->header_integer( wp_remote_retrieve_header( $response, 'x-ratelimit-remaining' ) );
 		$reset     = $this->header_integer( wp_remote_retrieve_header( $response, 'x-ratelimit-reset' ) );
 		$limited   = 429 === $status || ( 403 === $status && ( 0 === $remaining || null !== $retry || $this->secondary_limit( $response ) ) );
-		$data      = array( 'http_status' => $status, 'retryable' => $limited || $status >= 500 || 408 === $status );
+		$data      = array(
+			'http_status' => $status,
+			'retryable'   => $limited || $status >= 500 || 408 === $status,
+		);
 		if ( $limited ) {
-			$delay = max( 60, $retry ?? 0, 0 === $remaining && null !== $reset ? min( self::MAX_RETRY_DELAY, max( 0, $reset - $now ) ) : 0 );
+			$delay               = max( 60, $retry ?? 0, 0 === $remaining && null !== $reset ? min( self::MAX_RETRY_DELAY, max( 0, $reset - $now ) ) : 0 );
 			$data['retry_after'] = $delay;
 			$data['retry_at']    = $now + $delay;
 			return new WP_Error( 'github_updater_api_rate_limited', __( 'GitHub has limited API requests. Wait for the cooldown before checking again.', 'wordpress-github-updater' ), $data );
@@ -218,8 +224,10 @@ final class Api_Client {
 	}
 
 	/**
+	 * Parse a bounded server retry hint relative to the current time.
+	 *
 	 * @param mixed $value Retry-After header.
-	 * @param int   $now   Local UTC epoch, never the admin display timezone.
+	 * @param int   $now Local UTC epoch, never the admin display timezone.
 	 * @return int|null
 	 */
 	private function retry_delay( mixed $value, int $now ): ?int {
@@ -258,7 +266,11 @@ final class Api_Client {
 			&& 1 === preg_match( '/\b(?:API rate limit exceeded|secondary rate limit|abuse detection)\b/i', $data['message'] );
 	}
 
-	/** @return WP_Error Malformed-response guidance without untrusted body text. */
+	/**
+	 * Create the fixed malformed-response diagnostic.
+	 *
+	 * @return WP_Error Malformed-response guidance without untrusted body text.
+	 */
 	private function invalid_response(): WP_Error {
 		return new WP_Error( 'github_updater_api_invalid_response', __( 'GitHub returned invalid or unexpected metadata.', 'wordpress-github-updater' ) );
 	}

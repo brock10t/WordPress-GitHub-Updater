@@ -37,7 +37,7 @@ final class Plugin {
 		}
 
 		$router = new Updates\Native_Router();
-		$guard = new Updates\Upgrade_Guard( router: $router );
+		$guard  = new Updates\Upgrade_Guard( router: $router );
 		$guard->register_hooks();
 		$router->register_hooks();
 		$metadata = new Updates\Update_Metadata();

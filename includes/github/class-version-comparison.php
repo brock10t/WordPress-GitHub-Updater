@@ -24,7 +24,7 @@ final class Version_Comparison {
 	 * Missing trailing components count as zero, so 1.2 equals 1.2.0. Preserve
 	 * original strings; padding applies only to the internal comparison inputs.
 	 *
-	 * @param string $release_tag       Original GitHub tag_name.
+	 * @param string $release_tag Original GitHub tag_name.
 	 * @param string $installed_version Installed plugin's raw Version header.
 	 * @return int|WP_Error -1 for older, 0 for equivalent, 1 for newer, or error.
 	 */

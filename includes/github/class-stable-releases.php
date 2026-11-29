@@ -22,7 +22,11 @@ final class Stable_Releases {
 	public const MAX_PAGES = 5;
 	public const PER_PAGE  = 100;
 
-	/** @param Api_Client $client Public GitHub metadata transport. */
+	/**
+	 * Initialize stable releases state and concrete dependencies.
+	 *
+	 * @param Api_Client $client Public GitHub metadata transport.
+	 */
 	public function __construct( private readonly Api_Client $client = new Api_Client() ) {}
 
 	/**
@@ -67,7 +71,7 @@ final class Stable_Releases {
 					return new WP_Error( 'github_updater_release_scan_changed', __( 'GitHub repeated a release during pagination. Check again later; no partial release list was selected.', 'wordpress-github-updater' ) );
 				}
 				$seen[ $release['id'] ] = true;
-				$candidates[]         = $parsed;
+				$candidates[]           = $parsed;
 			}
 		}
 
@@ -98,12 +102,14 @@ final class Stable_Releases {
 				return self::invalid_release();
 			}
 			$seen[ $release['id'] ] = true;
-			$candidates[]         = $parsed;
+			$candidates[]           = $parsed;
 		}
 		return self::sort_candidates( $candidates );
 	}
 
 	/**
+	 * Validate one untrusted release record and exclude non-stable entries.
+	 *
 	 * @param mixed $release External metadata entry.
 	 * @return array<string, mixed>|WP_Error|null Parsed candidate or excluded entry.
 	 */
@@ -134,10 +140,15 @@ final class Stable_Releases {
 		if ( false === $published || $published->format( 'Y-m-d\TH:i:s\Z' ) !== $release['published_at'] ) {
 			return self::invalid_release();
 		}
-		return array( 'release' => $release, 'published' => $published->getTimestamp() );
+		return array(
+			'release'   => $release,
+			'published' => $published->getTimestamp(),
+		);
 	}
 
 	/**
+	 * Order validated releases by publication time and then release ID.
+	 *
 	 * @param array<int, array<string, mixed>> $candidates Parsed candidates.
 	 * @return array<int, array<string, mixed>>
 	 */
@@ -145,13 +156,18 @@ final class Stable_Releases {
 		usort(
 			$candidates,
 			static function ( array $left, array $right ): int {
-				return ( $right['published'] <=> $left['published'] ) ?: ( $right['release']['id'] <=> $left['release']['id'] );
+				$publication_order = $right['published'] <=> $left['published'];
+				return 0 !== $publication_order ? $publication_order : ( $right['release']['id'] <=> $left['release']['id'] );
 			}
 		);
 		return array_column( $candidates, 'release' );
 	}
 
-	/** @return WP_Error Safe malformed-metadata diagnostic. */
+	/**
+	 * Create the fixed invalid-release metadata diagnostic.
+	 *
+	 * @return WP_Error Safe malformed-metadata diagnostic.
+	 */
 	private static function invalid_release(): WP_Error {
 		return new WP_Error( 'github_updater_invalid_release_metadata', __( 'GitHub returned malformed release metadata. No partial release list was selected.', 'wordpress-github-updater' ) );
 	}

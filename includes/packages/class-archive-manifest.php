@@ -39,7 +39,7 @@ final class Archive_Manifest {
 	 * compressed_size (integer), encrypted (boolean), method (integer: 0 or 8).
 	 * No extraction, network, disk reads, header checks or writes take place.
 	 *
-	 * @param array<mixed> $entries      Complete reader-produced manifest.
+	 * @param array<mixed> $entries Complete reader-produced manifest.
 	 * @param Registration $registration Expected installed directory/main file.
 	 * @return true|WP_Error Manifest policy passed, or a fixed safe diagnostic.
 	 */
@@ -47,12 +47,25 @@ final class Archive_Manifest {
 		return self::validate( $entries, $registration->plugin_slug, $registration->plugin_basename );
 	}
 
-	/** Root-only discovery policy; does NOT establish a main file or package approval. */
+	/**
+	 * Root-only discovery policy; does NOT establish a main file or package approval.
+	 *
+	 * @param array  $entries Complete raw archive entry declarations.
+	 * @param string $root Canonical local traversal root.
+	 * @return true|WP_Error Validated result or operation outcome.
+	 */
 	public static function check_root( array $entries, string $root ): true|WP_Error {
 		return self::validate( $entries, $root, null );
 	}
 
-	/** Shared complete path/type/resource policy; known identities still require their main. */
+	/**
+	 * Shared complete path/type/resource policy; known identities still require their main.
+	 *
+	 * @param array       $entries Complete raw archive entry declarations.
+	 * @param string      $root Canonical local traversal root.
+	 * @param string|null $main Main for the current operation.
+	 * @return true|WP_Error Validated result or operation outcome.
+	 */
 	private static function validate( array $entries, string $root, ?string $main ): true|WP_Error {
 		if ( ! array_is_list( $entries ) || array() === $entries || count( $entries ) > self::MAX_ENTRIES ) {
 			return self::error( 'limits', __( 'The package has an empty, invalid or excessive archive entry list.', 'wordpress-github-updater' ) );
@@ -76,7 +89,7 @@ final class Archive_Manifest {
 			}
 			$name      = $entry['name'];
 			$directory = 'directory' === $entry['type'];
-			if ( $directory !== str_ends_with( $name, '/' ) || strlen( $name ) > self::MAX_PATH_BYTES ) {
+			if ( str_ends_with( $name, '/' ) !== $directory || strlen( $name ) > self::MAX_PATH_BYTES ) {
 				return self::unsafe_path();
 			}
 			$path  = $directory ? substr( $name, 0, -1 ) : $name;
@@ -125,7 +138,11 @@ final class Archive_Manifest {
 				if ( null !== $known && ( $known['path'] !== $prefix || $known['type'] !== $type || ( $leaf && $known['explicit'] ) ) ) {
 					return self::error( 'collision', __( 'The archive contains duplicate paths, case collisions or file/directory conflicts.', 'wordpress-github-updater' ) );
 				}
-				$nodes[ $key ] = array( 'path' => $prefix, 'type' => $type, 'explicit' => $leaf || ( $known['explicit'] ?? false ) );
+				$nodes[ $key ] = array(
+					'path'     => $prefix,
+					'type'     => $type,
+					'explicit' => $leaf || ( $known['explicit'] ?? false ),
+				);
 			}
 			if ( $path === $main && ! $directory && $size > 0 ) {
 				$main_found = true;
@@ -137,12 +154,22 @@ final class Archive_Manifest {
 		return true;
 	}
 
-	/** @return WP_Error No untrusted path is reflected in this diagnostic. */
+	/**
+	 * Create the fixed unsafe-archive-path diagnostic.
+	 *
+	 * @return WP_Error No untrusted path is reflected in this diagnostic.
+	 */
 	private static function unsafe_path(): WP_Error {
 		return self::error( 'path', __( 'The archive contains an unsafe or unsupported path. Paths are not repaired automatically.', 'wordpress-github-updater' ) );
 	}
 
-	/** @param string $suffix Fixed code suffix. @param string $message Fixed text. @return WP_Error */
+	/**
+	 * Create a fixed local error without exposing untrusted diagnostics.
+	 *
+	 * @param string $suffix Fixed code suffix.
+	 * @param string $message Fixed text.
+	 * @return WP_Error
+	 */
 	private static function error( string $suffix, string $message ): WP_Error {
 		return new WP_Error( 'github_updater_archive_' . $suffix, $message );
 	}

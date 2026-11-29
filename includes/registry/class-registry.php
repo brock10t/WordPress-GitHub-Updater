@@ -26,9 +26,9 @@ final class Registry {
 	/**
 	 * Compose the concrete registry components without a dependency container.
 	 *
-	 * @param Option_Storage    $storage   Registry persistence.
+	 * @param Option_Storage    $storage Registry persistence.
 	 * @param Installed_Plugins $installed Installed-plugin discovery.
-	 * @param Registry_Lock     $lock      Mutation coordination.
+	 * @param Registry_Lock     $lock Mutation coordination.
 	 */
 	public function __construct(
 		private readonly Option_Storage $storage = new Option_Storage(),
@@ -64,6 +64,9 @@ final class Registry {
 	 * Read-only availability for a prospective identity; no installation approval.
 	 * Includes orphan registrations. Caller owns fresh installed/disk inspection,
 	 * capabilities and repeating this check under coordination before mutation.
+	 *
+	 * @param Registration $candidate Selected immutable release metadata.
+	 * @return true|WP_Error Validated result or operation outcome.
 	 */
 	public function check_new_registration( Registration $candidate ): true|WP_Error {
 		$updater = plugin_basename( dirname( __DIR__, 2 ) . '/wordpress-github-updater.php' );
@@ -89,6 +92,12 @@ final class Registry {
 	 * state() distinguishes absent/registered/uncertain so failed completion must
 	 * never cause deletion underneath a potentially persisted registration.
 	 * Concrete lock/version dependencies must be explicitly loaded by consumers.
+	 *
+	 * @param Registration $expected Expected identity or validation snapshot.
+	 * @param string       $tag Original selected stable release tag.
+	 * @param Upgrade_Lock $tree Tree for the current operation.
+	 * @param callable     $consume Synchronous consumer within the protected resource lifetime.
+	 * @return mixed Validated result or operation outcome.
 	 */
 	public function with_installation( Registration $expected, string $tag, Upgrade_Lock $tree, callable $consume ): mixed {
 		$permission = $this->installation_permission();
@@ -102,95 +111,105 @@ final class Registry {
 		if ( ! $tree->is_owned() ) {
 			return $this->installation_error( 'ownership' );
 		}
-		return $this->lock->run( function () use ( $expected, $tag, $tree, $consume ) {
-			$owns = fn() => $tree->is_owned() && $this->lock->is_owned();
-			if ( ! $owns() ) {
-				return $this->installation_error( 'ownership' );
-			}
-			$available = $this->check_new_registration( $expected );
-			if ( $available instanceof WP_Error ) {
-				return $available;
-			}
-			$this->refresh_installed();
-			foreach ( $this->installed->all() as $basename => $headers ) {
-				if ( strtolower( dirname( $basename ) ) === strtolower( $expected->plugin_slug ) ) {
-					return $this->installation_error( 'installed' );
+		return $this->lock->run(
+			function () use ( $expected, $tag, $tree, $consume ) {
+				$owns = fn() => $tree->is_owned() && $this->lock->is_owned();
+				if ( ! $owns() ) {
+						return $this->installation_error( 'ownership' );
 				}
-			}
-			$permission = $this->installation_permission();
-			if ( $permission instanceof WP_Error || ! $owns() ) {
-				return $permission instanceof WP_Error ? $permission : $this->installation_error( 'ownership' );
-			}
-			$active = true;
-			$attempted = false;
-			$completed = false;
-			$state = function () use ( &$active, $owns, $expected ) {
-				if ( ! $active || ! $owns() ) {
-					return 'uncertain';
-				}
-				$this->refresh_registry();
-				$records = $this->all();
-				if ( $records instanceof WP_Error || ! $owns() ) {
-					return 'uncertain';
-				}
-				if ( ! isset( $records[$expected->plugin_basename] ) ) {
-					// Another identity in the same directory/repository also prevents cleanup.
-					return true === $this->check_new_registration( $expected ) && $owns() ? 'absent' : 'uncertain';
-				}
-				return $records[$expected->plugin_basename]->to_array() === $expected->to_array() ? 'registered' : 'uncertain';
-			};
-			$complete = function () use ( &$active, &$attempted, &$completed, $owns, $expected, $tag, $state ) {
-				if ( ! $active || $attempted || ! $owns() ) {
-					return $this->installation_error( 'ownership' );
-				}
-				$attempted = true;
-				$permission = $this->installation_permission();
-				if ( $permission instanceof WP_Error ) {
-					return $permission;
+				$available = $this->check_new_registration( $expected );
+				if ( $available instanceof WP_Error ) {
+					return $available;
 				}
 				$this->refresh_installed();
-				$headers = $this->installed->get( $expected->plugin_basename );
-				if ( $headers instanceof WP_Error ) {
-					return $headers;
+				foreach ( $this->installed->all() as $basename => $headers ) {
+					if ( strtolower( dirname( $basename ) ) === strtolower( $expected->plugin_slug ) ) {
+						return $this->installation_error( 'installed' );
+					}
 				}
-				$comparison = Version_Comparison::compare( $tag, is_string( $headers['Version'] ?? null ) ? $headers['Version'] : '' );
-				if ( $comparison instanceof WP_Error || 0 !== $comparison ) {
-					return $this->installation_error( 'version' );
+				$permission = $this->installation_permission();
+				if ( $permission instanceof WP_Error || ! $owns() ) {
+					return $permission instanceof WP_Error ? $permission : $this->installation_error( 'ownership' );
 				}
-				if ( ! $owns() ) {
-					return $this->installation_error( 'ownership' );
-				}
-				// Reuse strict native identity/header/conflict validation without reacquiring lock.
-				$result = $this->register_locked( $expected->plugin_basename, $expected->repository_url, false, $owns );
-				if ( ! $owns() || 'registered' !== $state() ) {
-					return $this->installation_error( 'completion' );
-				}
-				if ( $result instanceof WP_Error ) {
+				$active    = true;
+				$attempted = false;
+				$completed = false;
+				$state     = function () use ( &$active, $owns, $expected ) {
+					if ( ! $active || ! $owns() ) {
+						return 'uncertain';
+					}
+					$this->refresh_registry();
+					$records = $this->all();
+					if ( $records instanceof WP_Error || ! $owns() ) {
+						return 'uncertain';
+					}
+					if ( ! isset( $records[ $expected->plugin_basename ] ) ) {
+						// Another identity in the same directory/repository also prevents cleanup.
+						return true === $this->check_new_registration( $expected ) && $owns() ? 'absent' : 'uncertain';
+					}
+					return $records[ $expected->plugin_basename ]->to_array() === $expected->to_array() ? 'registered' : 'uncertain';
+				};
+				$complete  = function () use ( &$active, &$attempted, &$completed, $owns, $expected, $tag, $state ) {
+					if ( ! $active || $attempted || ! $owns() ) {
+						return $this->installation_error( 'ownership' );
+					}
+					$attempted  = true;
+					$permission = $this->installation_permission();
+					if ( $permission instanceof WP_Error ) {
+						return $permission;
+					}
+					$this->refresh_installed();
+					$headers = $this->installed->get( $expected->plugin_basename );
+					if ( $headers instanceof WP_Error ) {
+						return $headers;
+					}
+					$comparison = Version_Comparison::compare( $tag, is_string( $headers['Version'] ?? null ) ? $headers['Version'] : '' );
+					if ( $comparison instanceof WP_Error || 0 !== $comparison ) {
+						return $this->installation_error( 'version' );
+					}
+					if ( ! $owns() ) {
+						return $this->installation_error( 'ownership' );
+					}
+					// Reuse strict native identity/header/conflict validation without reacquiring lock.
+					$result = $this->register_locked( $expected->plugin_basename, $expected->repository_url, false, $owns );
+					if ( ! $owns() || 'registered' !== $state() ) {
+						return $this->installation_error( 'completion' );
+					}
+					if ( $result instanceof WP_Error ) {
+						return $result;
+					}
+					$completed = true;
 					return $result;
+				};
+				try {
+						$result = $consume( $complete, $state );
+					if ( ! $owns() ) {
+						return $this->installation_error( 'ownership' );
+					}
+					if ( $result instanceof WP_Error ) {
+						return $result;
+					}
+					return $completed && 'registered' === $state() ? $result : $this->installation_error( 'completion' );
+				} finally {
+					$active = false;
 				}
-				$completed = true;
-				return $result;
-			};
-			try {
-				$result = $consume( $complete, $state );
-				if ( ! $owns() ) {
-					return $this->installation_error( 'ownership' );
-				}
-				if ( $result instanceof WP_Error ) {
-					return $result;
-				}
-				return $completed && 'registered' === $state() ? $result : $this->installation_error( 'completion' );
-			} finally {
-				$active = false;
 			}
-		} );
+		);
 	}
 
+	/**
+	 * Require the current installation context and capabilities.
+	 *
+	 * @return true|WP_Error Validated result or operation outcome.
+	 */
 	private function installation_permission(): true|WP_Error {
 		$permission = $this->authorize_mutation();
 		return $permission instanceof WP_Error ? $permission : ( current_user_can( 'install_plugins' ) ? true : $this->installation_error( 'forbidden' ) );
 	}
 
+	/**
+	 * Refresh native discovery before reading installed plugin headers.
+	 */
 	private function refresh_installed(): void {
 		if ( ! function_exists( 'wp_clean_plugins_cache' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
@@ -198,6 +217,9 @@ final class Registry {
 		wp_clean_plugins_cache( false );
 	}
 
+	/**
+	 * Refresh local option snapshots before reading registry state.
+	 */
 	private function refresh_registry(): void {
 		if ( is_multisite() ) {
 			$id = get_current_network_id();
@@ -210,6 +232,12 @@ final class Registry {
 		}
 	}
 
+	/**
+	 * Create a conservative installation-result diagnostic.
+	 *
+	 * @param string $code Fixed local diagnostic suffix.
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private function installation_error( string $code ): WP_Error {
 		return new WP_Error( 'github_updater_install_registry_' . $code, __( 'Installation registration could not be safely completed. Inspect installed files and registry state before retrying; completion may be uncertain.', 'wordpress-github-updater' ) );
 	}
@@ -220,9 +248,9 @@ final class Registry {
 	 * Missing headers permit a pending record; all other incompatibilities fail.
 	 * Call check_update_uri() after success to display pending-header guidance.
 	 *
-	 * @param string $basename       Exact installed plugin basename.
+	 * @param string $basename Exact installed plugin basename.
 	 * @param string $repository_url Administrator-supplied GitHub repository URL.
-	 * @param bool   $allow_pending  Permit a missing-header pending registration.
+	 * @param bool   $allow_pending Permit a missing-header pending registration.
 	 * @return Registration|WP_Error
 	 */
 	public function register( string $basename, string $repository_url, bool $allow_pending = true ): Registration|WP_Error {
@@ -236,9 +264,10 @@ final class Registry {
 	/**
 	 * Validate against the latest snapshot while holding the mutation lock.
 	 *
-	 * @param string $basename       Exact installed basename.
-	 * @param string $repository_url Selected GitHub URL.
-	 * @param bool   $allow_pending  Permit a missing-header pending registration.
+	 * @param string        $basename Exact installed basename.
+	 * @param string        $repository_url Selected GitHub URL.
+	 * @param bool          $allow_pending Permit a missing-header pending registration.
+	 * @param callable|null $owns Owns for the current operation.
 	 * @return Registration|WP_Error
 	 */
 	private function register_locked( string $basename, string $repository_url, bool $allow_pending, ?callable $owns = null ): Registration|WP_Error {
@@ -282,9 +311,10 @@ final class Registry {
 				return $permission instanceof WP_Error ? $permission : $this->installation_error( 'ownership' );
 			}
 		}
-		$saved                = $this->storage->save( $records );
+		$saved = $this->storage->save( $records );
 
-		if ( $saved instanceof WP_Error ) { return $saved; }
+		if ( $saved instanceof WP_Error ) {
+			return $saved; }
 		$invalidated = $this->invalidate_update_cache();
 		return $invalidated instanceof WP_Error ? $invalidated : $record;
 	}
@@ -353,7 +383,11 @@ final class Registry {
 		);
 	}
 
-	/** Save has already happened; a failure here must never trigger blind rollback. */
+	/**
+	 * Save has already happened; a failure here must never trigger blind rollback.
+	 *
+	 * @return true|WP_Error Validated result or operation outcome.
+	 */
 	private function invalidate_update_cache(): true|WP_Error {
 		delete_site_transient( 'update_plugins' );
 		return false === get_site_transient( 'update_plugins' ) ? true : new WP_Error(
@@ -366,13 +400,13 @@ final class Registry {
 	 * Enforce one plugin identity and directory per normalized repository.
 	 *
 	 * @param Registration                $candidate Candidate or existing record.
-	 * @param array<string, Registration> $records   Current persisted snapshot.
+	 * @param array<string, Registration> $records Current persisted snapshot.
 	 * @param bool                        $skip_self Ignore exact self for readiness.
 	 * @return true|WP_Error
 	 */
 	private function find_conflict( Registration $candidate, array $records, bool $skip_self = false ): true|WP_Error {
 		require_once __DIR__ . '/class-self-registration.php';
-		$self = Self_Registration::get();
+		$self       = Self_Registration::get();
 		$repository = Repository::from_url( $candidate->repository_url );
 		if ( strtolower( $candidate->plugin_slug ) === $self->plugin_slug || ( $repository instanceof Repository && $repository->url === $self->repository_url ) ) {
 			return new WP_Error( 'github_updater_self_registration_reserved', __( 'The updater’s directory and repository are reserved for built-in self-updates. No registration was changed.', 'wordpress-github-updater' ) );
@@ -420,6 +454,8 @@ final class Registry {
 	}
 
 	/**
+	 * Create the fixed shared-directory identity diagnostic.
+	 *
 	 * @return WP_Error
 	 */
 	private function directory_conflict(): WP_Error {

@@ -22,10 +22,18 @@ final class Cached_Releases {
 	public const FAILURE_TTL    = 300;
 	private const MAX_BACKOFF   = 86400;
 
-	/** @var array<string, bool> Guard nested refresh/invalidation calls. */
+	/**
+	 * Guard nested refresh/invalidation calls.
+	 *
+	 * @var array<string, bool>
+	 */
 	private static array $active = array();
 
-	/** @param Stable_Releases $reader Complete uncached retrieval. */
+	/**
+	 * Initialize cached releases state and concrete dependencies.
+	 *
+	 * @param Stable_Releases $reader Complete uncached retrieval.
+	 */
 	public function __construct( private readonly Stable_Releases $reader = new Stable_Releases() ) {}
 
 	/**
@@ -36,11 +44,11 @@ final class Cached_Releases {
 	 * exposing force/invalidate through HTTP must enforce capabilities and nonces.
 	 *
 	 * @param Repository $repository Canonical repository identity.
-	 * @param bool       $force      Explicit manual refresh, not automatic retry.
+	 * @param bool       $force Explicit manual refresh, not automatic retry.
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
 	public function get( Repository $repository, bool $force = false ): array|WP_Error {
-		$key = $this->key( $repository );
+		$key    = $this->key( $repository );
 		$cached = $this->cached_result( $key, $repository, $force );
 		if ( null !== $cached ) {
 			return $cached;
@@ -75,7 +83,7 @@ final class Cached_Releases {
 					'repository_url' => $repository->url,
 					'created_at'     => time(),
 				);
-				$ttl = self::SUCCESS_TTL;
+				$ttl    = self::SUCCESS_TTL;
 				if ( $result instanceof WP_Error ) {
 					$data = $result->get_error_data();
 					$safe = array();
@@ -85,7 +93,11 @@ final class Cached_Releases {
 						}
 					}
 					$record['kind']  = 'error';
-					$record['error'] = array( 'code' => (string) $result->get_error_code(), 'message' => $result->get_error_message(), 'data' => $safe );
+					$record['error'] = array(
+						'code'    => (string) $result->get_error_code(),
+						'message' => $result->get_error_message(),
+						'data'    => $safe,
+					);
 					$ttl             = $this->failure_ttl( $safe );
 					$this->remember_cooldown( $key, $record['error'] );
 				} else {
@@ -105,6 +117,7 @@ final class Cached_Releases {
 	 * Never fetch, lock, invalidate or schedule a retry. Native transient reads
 	 * may perform their usual expired-record cleanup. Not a fresh remote check.
 	 *
+	 * @param Repository $repository Validated public repository identity.
 	 * @return array<int, array<string, mixed>>|WP_Error|null
 	 */
 	public function peek( Repository $repository ): array|WP_Error|null {
@@ -130,7 +143,11 @@ final class Cached_Releases {
 				$this->refresh_local_cache( $key . '_cooldown' );
 				$known = $this->read( $key, $repository );
 				if ( $known instanceof WP_Error && $this->active_retry( $known ) && null === $this->read_cooldown( $key ) ) {
-					$error = array( 'code' => $known->get_error_code(), 'message' => $known->get_error_message(), 'data' => $known->get_error_data() );
+					$error = array(
+						'code'    => $known->get_error_code(),
+						'message' => $known->get_error_message(),
+						'data'    => $known->get_error_data(),
+					);
 					if ( ! $this->remember_cooldown( $key, $error ) ) {
 						return new WP_Error( 'github_updater_release_cooldown_write_failed', __( 'The GitHub retry deadline could not be preserved. The cache was not cleared; wait before trying again.', 'wordpress-github-updater' ) );
 					}
@@ -140,14 +157,25 @@ final class Cached_Releases {
 		);
 	}
 
-	/** @param Repository $repository Identity. @return string */
+	/**
+	 * Derive a repository and site or network metadata-cache key.
+	 *
+	 * @param Repository $repository Identity.
+	 * @return string
+	 */
 	private function key( Repository $repository ): string {
 		// site-transient is a global object-cache group: include network explicitly.
 		$scope = is_multisite() ? 'network:' . get_current_network_id() : 'site:' . get_current_blog_id();
 		return '10t_gu_releases_v' . self::SCHEMA_VERSION . '_' . hash( 'sha256', $scope . ':' . Api_Client::API_VERSION . ':' . Stable_Releases::MAX_PAGES . ':' . Stable_Releases::PER_PAGE . ':' . $repository->url );
 	}
 
-	/** @param string $key Cache key. @param Repository $repository Identity. @return array<mixed>|WP_Error|null */
+	/**
+	 * Read and validate the complete cached release envelope.
+	 *
+	 * @param string     $key Cache key.
+	 * @param Repository $repository Identity.
+	 * @return array<mixed>|WP_Error|null
+	 */
 	private function read( string $key, Repository $repository ): array|WP_Error|null {
 		$record = get_site_transient( $key );
 		if (
@@ -176,7 +204,14 @@ final class Cached_Releases {
 		return null;
 	}
 
-	/** @param string $key Scoped key. @param Repository $repository Identity. @param bool $force Manual bypass. @return array<mixed>|WP_Error|null */
+	/**
+	 * Resolve a usable cached success, failure or recorded cooldown.
+	 *
+	 * @param string     $key Scoped key.
+	 * @param Repository $repository Identity.
+	 * @param bool       $force Manual bypass.
+	 * @return array<mixed>|WP_Error|null
+	 */
 	private function cached_result( string $key, Repository $repository, bool $force ): array|WP_Error|null {
 		$cached = $this->read( $key, $repository );
 		if ( ! $force ) {
@@ -185,7 +220,12 @@ final class Cached_Releases {
 		return $cached instanceof WP_Error && $this->active_retry( $cached ) ? $cached : null;
 	}
 
-	/** @param WP_Error $error Cached or current server error. @return bool */
+	/**
+	 * Read a still-active bounded retry deadline from a stored error.
+	 *
+	 * @param WP_Error $error Cached or current server error.
+	 * @return bool
+	 */
 	private function active_retry( WP_Error $error ): bool {
 		$data = $error->get_error_data();
 		return in_array( $error->get_error_code(), array( 'github_updater_api_rate_limited', 'github_updater_api_unavailable' ), true )
@@ -193,14 +233,24 @@ final class Cached_Releases {
 			&& $data['retry_at'] > time() && $data['retry_at'] - time() <= self::MAX_BACKOFF;
 	}
 
-	/** @param string $key Scoped key. @param array<string, mixed> $error Plain error record. @return bool */
+	/**
+	 * Preserve the server deadline separately from ordinary metadata.
+	 *
+	 * @param string               $key Scoped key.
+	 * @param array<string, mixed> $error Plain error record.
+	 * @return bool
+	 */
 	private function remember_cooldown( string $key, array $error ): bool {
 		$created = time();
 		$until   = $error['data']['retry_at'] ?? null;
 		if ( ! is_int( $until ) || $until <= $created || $until - $created > self::MAX_BACKOFF ) {
 			return false;
 		}
-		$record = array( 'created_at' => $created, 'until' => $until, 'error' => $error );
+		$record = array(
+			'created_at' => $created,
+			'until'      => $until,
+			'error'      => $error,
+		);
 		return set_site_transient( $key . '_cooldown', $record, $until - $created ) || get_site_transient( $key . '_cooldown' ) === $record;
 	}
 
@@ -233,13 +283,23 @@ final class Cached_Releases {
 		return new WP_Error( $error['code'], $error['message'], $error['data'] );
 	}
 
-	/** @param array<mixed> $data Safe error hints. @return int */
+	/**
+	 * Choose a bounded cache lifetime for a failed metadata request.
+	 *
+	 * @param array<mixed> $data Safe error hints.
+	 * @return int
+	 */
 	private function failure_ttl( array $data ): int {
 		$retry = $data['retry_after'] ?? 0;
 		return max( self::FAILURE_TTL, is_int( $retry ) ? min( max( 0, $retry ), self::MAX_BACKOFF ) : 0 );
 	}
 
-	/** @param string $key Cache key. @return true|WP_Error */
+	/**
+	 * Clear ordinary cached metadata without erasing a live server cooldown.
+	 *
+	 * @param string $key Cache key.
+	 * @return true|WP_Error
+	 */
 	private function clear( string $key ): true|WP_Error {
 		delete_site_transient( $key );
 		return false === get_site_transient( $key )
@@ -247,7 +307,11 @@ final class Cached_Releases {
 			: new WP_Error( 'github_updater_release_cache_clear_failed', __( 'The GitHub release cache could not be cleared. Please try again later.', 'wordpress-github-updater' ) );
 	}
 
-	/** @param string $key Cache key. Refresh local snapshots after lock acquisition. */
+	/**
+	 * Discard local option snapshots before checking shared cache state.
+	 *
+	 * @param string $key Cache key. Refresh local snapshots after lock acquisition.
+	 */
 	private function refresh_local_cache( string $key ): void {
 		if ( wp_using_ext_object_cache() ) {
 			wp_cache_get( $key, 'site-transient', true );
@@ -266,7 +330,13 @@ final class Cached_Releases {
 		}
 	}
 
-	/** @param string $key Cache key. @param callable $operation Coordinated work. @return mixed */
+	/**
+	 * Run the operation within its cooperative database lock.
+	 *
+	 * @param string   $key Cache key.
+	 * @param callable $operation Coordinated work.
+	 * @return mixed
+	 */
 	private function locked( string $key, callable $operation ): mixed {
 		global $wpdb;
 		$table = is_multisite() ? $wpdb->sitemeta : $wpdb->options;
@@ -294,18 +364,27 @@ final class Cached_Releases {
 		return $result;
 	}
 
-	/** @param string $sql Prepared lock query. @return mixed */
+	/**
+	 * Run a caller-prepared lock query against the live primary connection.
+	 *
+	 * @param string $sql Prepared lock query.
+	 * @return mixed
+	 */
 	private function query( string $sql ): mixed {
 		global $wpdb;
 		$previous = $wpdb->suppress_errors( true );
 		try {
-			return $wpdb->get_var( $sql );
+			return $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Private callers prepare every query; lock ownership must be read uncached from the primary connection.
 		} finally {
 			$wpdb->suppress_errors( $previous );
 		}
 	}
 
-	/** @return WP_Error */
+	/**
+	 * Create the fixed cooperative-lock contention diagnostic.
+	 *
+	 * @return WP_Error
+	 */
 	private function busy(): WP_Error {
 		return new WP_Error( 'github_updater_release_refresh_busy', __( 'A GitHub release refresh is already in progress. Please try again shortly.', 'wordpress-github-updater' ) );
 	}

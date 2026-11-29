@@ -17,14 +17,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Canonical repository identity, without any existence or visibility assertion.
  */
 final readonly class Repository {
-	/** @var string HTTPS repository root with lowercase identity components. */
+	/**
+	 * HTTPS repository root with lowercase identity components.
+	 *
+	 * @var string
+	 */
 	public string $url;
 
 	/**
 	 * Only validated URLs may create an identity.
 	 *
 	 * @param string $owner Normalized GitHub owner.
-	 * @param string $name  Normalized repository name.
+	 * @param string $name Normalized repository name.
 	 */
 	private function __construct( public string $owner, public string $name ) {
 		$this->url = 'https://github.com/' . $owner . '/' . $name;

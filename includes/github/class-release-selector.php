@@ -1,5 +1,10 @@
 <?php
-/** Numeric release selection from a completed scan. @package TenTGitHubUpdater */
+/**
+ * Numeric release selection from a completed scan.
+ *
+ * @package TenTGitHubUpdater
+ */
+
 namespace TenT\GitHubUpdater\GitHub;
 
 use TenT\GitHubUpdater\Registry\Registration;
@@ -16,8 +21,8 @@ final class Release_Selector {
 	 * Unsupported stable tags fail the whole check. Equivalent highest versions
 	 * on distinct releases are ambiguous, independent of publication order.
 	 *
-	 * @param array<mixed> $releases          Completed stable candidate scan.
-	 * @param Registration $registration     Exact registered identity.
+	 * @param array<mixed> $releases Completed stable candidate scan.
+	 * @param Registration $registration Exact registered identity.
 	 * @param string       $installed_version Current installed Version header.
 	 * @return Release_Candidate|Check_State|WP_Error
 	 */

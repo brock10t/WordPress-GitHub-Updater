@@ -20,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Read-only discovery result, never an install permit or persisted registration. */
 final readonly class Package_Discovery {
+	/**
+	 * Capture the discovered main-file identity and raw plugin headers.
+	 *
+	 * @param Registration $registration Immutable selected plugin identity.
+	 * @param array        $headers Raw plugin headers to validate or escape when rendered.
+	 */
 	private function __construct(
 		public Registration $registration,
 		public array $headers
@@ -30,13 +36,17 @@ final readonly class Package_Discovery {
 	 * First pass validates every raw record/payload before exposing prefixes.
 	 * Second pass enforces the full known-identity package/header/runtime policy.
 	 * No extraction, code execution, installation, registration or destination check.
+	 *
+	 * @param string            $path Absolute caller-owned local path.
+	 * @param Release_Discovery $release Untrusted release metadata or validated selected release.
+	 * @return self|WP_Error Validated result or operation outcome.
 	 */
 	public static function check( string $path, Release_Discovery $release ): self|WP_Error {
 		$repository = Repository::from_url( $release->repository_url );
 		if ( $repository instanceof WP_Error ) {
 			return $repository;
 		}
-		$root = substr( $release->asset->name, 0, -4 );
+		$root     = substr( $release->asset->name, 0, -4 );
 		$prefixes = ( new Zip_Contents() )->discovery_prefixes( $path, $root );
 		if ( $prefixes instanceof WP_Error ) {
 			return $prefixes;
@@ -66,6 +76,11 @@ final readonly class Package_Discovery {
 		return $headers instanceof WP_Error ? $headers : new self( $registration, $headers );
 	}
 
+	/**
+	 * Create the fixed ambiguous-package identity diagnostic.
+	 *
+	 * @return WP_Error Validated result or operation outcome.
+	 */
 	private static function identity_error(): WP_Error {
 		return new WP_Error( 'github_updater_install_package_identity', __( 'The package must declare exactly one plugin entry point in a PHP file directly inside its expected directory. No files were installed.', 'wordpress-github-updater' ) );
 	}

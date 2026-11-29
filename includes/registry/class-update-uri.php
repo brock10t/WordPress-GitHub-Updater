@@ -25,7 +25,7 @@ final class Update_URI {
 	 * Every error supplies the expected header value as unescaped diagnostic data.
 	 *
 	 * @param array<string, mixed> $plugin_data Installed plugin headers.
-	 * @param Repository          $repository Explicitly selected repository.
+	 * @param Repository           $repository Explicitly selected repository.
 	 * @return true|WP_Error
 	 */
 	public static function check( array $plugin_data, Repository $repository ): true|WP_Error {

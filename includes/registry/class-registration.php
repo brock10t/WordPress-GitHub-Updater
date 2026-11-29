@@ -17,24 +17,40 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Immutable identity record; does not establish installation or repository trust.
  */
 final readonly class Registration {
-	/** @var string Installed directory name, independent of the repository name. */
+	/**
+	 * Installed directory name, independent of the repository name.
+	 *
+	 * @var string
+	 */
 	public string $plugin_slug;
 
-	/** @var string Main PHP filename within the installed plugin directory. */
+	/**
+	 * Main PHP filename within the installed plugin directory.
+	 *
+	 * @var string
+	 */
 	public string $main_file;
 
-	/** @var string Canonical HTTPS repository URL derived from owner/name. */
+	/**
+	 * Canonical HTTPS repository URL derived from owner/name.
+	 *
+	 * @var string
+	 */
 	public string $repository_url;
 
-	/** @var string Required uploaded release ZIP filename. */
+	/**
+	 * Required uploaded release ZIP filename.
+	 *
+	 * @var string
+	 */
 	public string $asset_name;
 
 	/**
 	 * Build a record from canonical identity components, not an arbitrary URL.
 	 *
-	 * @param string $plugin_basename  Installed plugin basename, preserving case.
+	 * @param string $plugin_basename Installed plugin basename, preserving case.
 	 * @param string $repository_owner GitHub repository owner.
-	 * @param string $repository_name  GitHub repository name.
+	 * @param string $repository_name GitHub repository name.
 	 * @throws InvalidArgumentException When identity components are malformed.
 	 */
 	public function __construct(
@@ -89,14 +105,14 @@ final readonly class Registration {
 		$fields = array( 'plugin_basename', 'plugin_slug', 'main_file', 'repository_owner', 'repository_name', 'repository_url', 'asset_name' );
 		foreach ( $fields as $field ) {
 			if ( ! isset( $data[ $field ] ) || ! is_string( $data[ $field ] ) ) {
-				throw new InvalidArgumentException( 'Registration field must be a string: ' . $field );
+				throw new InvalidArgumentException( 'Registration field must be a string: ' . $field ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering.
 			}
 		}
 
 		$registration = new self( $data['plugin_basename'], $data['repository_owner'], $data['repository_name'] );
 		foreach ( $registration->to_array() as $field => $expected ) {
 			if ( $data[ $field ] !== $expected ) {
-				throw new InvalidArgumentException( 'Registration field conflicts with its identity: ' . $field );
+				throw new InvalidArgumentException( 'Registration field conflicts with its identity: ' . $field ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering.
 			}
 		}
 
