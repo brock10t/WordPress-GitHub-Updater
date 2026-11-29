@@ -423,3 +423,11 @@ Milestone 6 is complete for the administration and lifecycle scope below. It is 
 The final audit reran `tests/check-state.php`, `tests/admin.php`, `tests/install-page.php`, `tests/admin-authorization.php`, `tests/manual-check.php` and `tests/registry-update-cache.php`, plus native registry `audit` mode and `native-standard-behavior.php`. All passed on PHP8.5.4/native WordPress7.1.5. Recent full44-runner and real two-network management/lifecycle results remain valid; they were not unnecessarily repeated for documentation-only changes. Original source/options stayed unchanged in the native fixtures.
 
 The audit corrected stale current-status claims about pending shared-registry verification and the absence of a manual refresh control. No production PHP changed. Minimum-version execution, authenticated browser/accessibility, real health HTTP, persistent caches/routers and crash/failover remain unrun as documented above. Self-updates have no configured source or acceptance evidence yet.
+
+## Self-update repository configuration
+
+The checkout origin is `git@github.com:brock10t/WordPress-GitHub-Updater.git`. An unauthenticated GitHub API read confirmed matching public identity, `private=false`, `archived=false` and `disabled=false`. Plugin URI and Update URI now use the normalized root `https://github.com/brock10t/wordpress-github-updater`, including the lowercase `github.com` native-hook hostname. The managed test repository remains a separate identity.
+
+This first Milestone7 checkpoint configures headers only. Version remains0.1.0; built-in release checks, registration-independent ownership, guarded self-replacement and successful/failed self-update acceptance are not yet implemented or verified. Do not manually register the updater to work around that boundary. Future self-update offers require the same mandatory package/replacement gates as managed plugins.
+
+Native get_plugin_data recognized both new URI headers on WordPress7.1.5/PHP8.5.4 without requesting an update. Foundation, unsupported-environment wordpress, update-metadata, registry, upgrade-guard, repository and update-uri checks passed; bootstrap lint and git diff --check passed. Actual PHP8.2/WordPress6.6 and old-PHP reruns remain unrun. No package was fetched and no version bump, update, commit or push was performed.
