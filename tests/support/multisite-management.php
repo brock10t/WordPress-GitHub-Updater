@@ -37,7 +37,7 @@ $http=static function($pre,$args,$url)use(&$requests,$zip){
   ms_fixture_assert(empty($args['stream']),'Core fixture checks must be metadata-only.');
   return array('response'=>array('code'=>200),'headers'=>array('content-type'=>'application/json'),'body'=>json_encode(array('offers'=>array(),'plugins'=>array(),'themes'=>array(),'no_update'=>array(),'translations'=>array())));
  }
- foreach(array('network-fixture'=>'1.1','new-network-fixture'=>'1.0')as$repository=>$version){
+ foreach(array('network-fixture'=>'1.1','new-network-fixture'=>'1.0','network-only-fixture'=>'1.0')as$repository=>$version){
   $api='https://api.github.com/repos/owner/'.$repository;
   if($url===$api){$data=array('full_name'=>'owner/'.$repository,'private'=>false);}
   elseif(str_starts_with($url,$api.'/releases?')){
@@ -65,6 +65,7 @@ $database_records=static function(int $id)use($wpdb,$key): array {
  $rows=$wpdb->get_results($wpdb->prepare("SELECT meta_value FROM $wpdb->sitemeta WHERE site_id=%d AND meta_key=%s",$id,$key),ARRAY_A);
  ms_fixture_assert(1===count($rows),'Expected exactly one registry envelope per network.');$value=maybe_unserialize($rows[0]['meta_value']);ms_fixture_assert(is_array($value)&&1===$value['schema_version']&&is_array($value['registrations']),'Registry SQL envelope malformed.');return $value['registrations'];
 };
+if(str_starts_with($phase,'lifecycle-')||'other-network-lifecycle'===$phase){require __DIR__.'/multisite-lifecycle.php';return;}
 if('management-create'===$phase){
  mkdir(WP_PLUGIN_DIR.'/network-fixture');file_put_contents(WP_PLUGIN_DIR.'/'.$managed,"<?php\n/*\nPlugin Name: <script>Network fixture</script>\nVersion: 1.0\nUpdate URI: $repo\n*/\n");wp_clean_plugins_cache(false);
  do_action('network_admin_menu');ms_fixture_assert(has_action('network_admin_edit_10t_gu_register')&&has_action('network_admin_edit_10t_gu_install'),'Network menu routes missing.');

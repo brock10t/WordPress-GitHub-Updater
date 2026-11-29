@@ -7,7 +7,7 @@ Contributor workflow, tests, verification limits and release packaging. See [REA
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
 | Recognition and safeguards | Native single-site activation on WordPress 7.1.5 / PHP 8.5.4; earlier real PHP 8.1.34 with WordPress doubles and process-local native activation version override | Actual WordPress 6.6 / PHP 8.2 and full unsupported-runtime matrix |
-| Multisite activation | Real disposable two-site network: native Network:true promotion, explicit network activation, fresh network/site-admin bootstrap and inert forced site-only state | Managed-plugin activation/update/role lifecycle, minimum runtimes and persistent caches |
+| Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, minimum runtimes and persistent caches |
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and self-update source/configuration |
@@ -368,3 +368,25 @@ Verified on WordPress 7.1.5 / PHP 8.5.4:
 GitHub and native WordPress core/plugin/theme metadata endpoints are mocked. An initial strict mock rejected core/version-check during installation; after that fixture correction, final runs used unmodified production code. Temporary caught-exception instrumentation was confined to the owned copied updater during diagnosis and removed before final verification. No production code change was needed. Actor selection and cookie-session parsing are process fixtures, not real browser login or signed-cookie authentication. The broader managed-plugin activation/update/automatic/bulk/rollback matrix is still separate.
 
 All 38 owned tables, private users/options and files are removed, and the source-installation snapshot remains unchanged. Cleanup has explicit phase completion checks; an independent original-connection read verifies no fixture tables remain. Targeted admin/authorization/option-storage/registry/lock/install-page regressions pass. New/changed fixture PHP lint and documentation checks pass; the full 44 standalone suite was not repeated because runtime code did not change. Real persistent object caches, concurrent MS writers/refreshes, DB routers/failover, minimum runtimes and browser/accessibility interaction remain open.
+
+
+## Managed-plugin Multisite activation matrix
+
+```sh
+php tests/integration/native-multisite-activation.php /absolute/path/to/standard-single-site-wordpress --create-disposable-network --lifecycle
+```
+
+Lifecycle mode includes the management matrix and adds eight fresh-process phases through tests/support/multisite-lifecycle.php. It uses the same two real networks/three sites, private table prefix/users/files, blocked or mocked HTTP/mail, source snapshot and explicit completion/cleanup checks. No production behavior changed.
+
+Verified on WordPress 7.1.5 / PHP 8.5.4:
+
+- An actual ordinary site administrator is denied native activation when network Plugins-menu policy is off, then can activate the already installed normal managed plugin on site2 when enabled. Registration is unchanged and the main site remains inactive.
+- A fresh site2 request executes the site-active benign fixture. Native local deactivation remains available; network-only activation and network auto-update controls are not offered there.
+- Explicit super-admin network activation of the normal managed plugin and core promotion of a managed Network:true plugin preserve pre-existing site-local activation. Fresh network processes load both; both first-network sites share native auto-update flags, while the second network inherits neither activation nor preferences.
+- Native Network Deactivate and auto-update UI (when permitted by host policy) remain available. Check now, active deregistration and re-registration preserve registry identity, source, local/network activation and auto flags. Registry snapshots compare canonical record ordering, not insertion order.
+- Native network deactivation leaves the earlier site2 activation intact. An ordinary site administrator explicitly deactivates that remaining local instance. A subsequent fresh inactive request does not execute either fixture.
+- Complete real ZIP/preflight checks reject normal→network-only and network-only→normal requirement changes while network-active and again when inactive. Installed source hashes, registry and local/network/auto snapshots stay unchanged; no extraction or replacement is performed.
+
+The additional network-only plugin is a new owned fixture, not an edited managed installation. Its explicit deregistration and test menu/auto-setting restoration leave the original fixture records intact for the prior management-removal checks. WordPress capability/activation/deactivation APIs and native row rendering are exercised; actual login cookies and browser activation/toggle POSTs are not. The initial native-row assertion incorrectly expected a networkwide query flag; it now checks core's actual Network Admin context, action and target instead. No updater code change was needed.
+
+The full real lifecycle/management/activation flow passes and removes all 38 owned tables and private files. The source-installation hash is unchanged; an independent database read confirms no disposable tables remain. Replacement-check, packaged-plugin, registry, admin, foundation and unsupported-environment wordpress checks pass; current PHP is 8.5.4 with a WordPress-version double for the unsupported case. WordPress 6.6 capability/deactivation source was reviewed, not executed. The full 44 standalone suite was not repeated for fixture-only changes. Minimum runtimes, real older-PHP reruns, authenticated browser/accessibility, persistent cache/DB routers, successful Multisite updates/automatic/bulk/rollback and crash/failover remain release gaps.
