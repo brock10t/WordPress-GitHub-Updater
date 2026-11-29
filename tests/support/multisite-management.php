@@ -37,6 +37,13 @@ $http=static function($pre,$args,$url)use(&$requests,$zip){
   ms_fixture_assert(empty($args['stream']),'Core fixture checks must be metadata-only.');
   return array('response'=>array('code'=>200),'headers'=>array('content-type'=>'application/json'),'body'=>json_encode(array('offers'=>array(),'plugins'=>array(),'themes'=>array(),'no_update'=>array(),'translations'=>array())));
  }
+ // Native post-install checks now include the active updater's built-in identity.
+ $self_api='https://api.github.com/repos/brock10t/wordpress-github-updater';
+ if($url===$self_api||in_array($url,array($self_api.'/releases?per_page=100&page=1',$self_api.'/releases?per_page=100&page=2'),true)){
+  ms_fixture_assert(empty($args['stream']),'Self fixture checks must remain metadata-only.');
+  $data=$url===$self_api?array('full_name'=>'brock10t/WordPress-GitHub-Updater','private'=>false):array();
+  return array('response'=>array('code'=>200),'headers'=>array('content-type'=>'application/json'),'body'=>json_encode($data));
+ }
  foreach(array('network-fixture'=>'1.1','new-network-fixture'=>'1.0','network-only-fixture'=>'1.0')as$repository=>$version){
   $api='https://api.github.com/repos/owner/'.$repository;
   if($url===$api){$data=array('full_name'=>'owner/'.$repository,'private'=>false);}

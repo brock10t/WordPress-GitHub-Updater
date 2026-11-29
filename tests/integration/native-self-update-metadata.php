@@ -12,6 +12,9 @@ require $root . '/wp-load.php';
 if ( wp_using_ext_object_cache() ) { throw new RuntimeException( 'Fixture requires the default process-local object cache, not a persistent cache.' ); }
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once dirname( __DIR__, 2 ) . '/includes/updates/class-self-update-metadata.php';
+foreach ( array( 'registry/class-option-storage.php', 'registry/class-registry-lock.php', 'registry/class-registry.php', 'updates/class-update-metadata.php' ) as $file ) {
+ require_once dirname( __DIR__, 2 ) . '/includes/' . $file;
+}
 $reader = new TenT\GitHubUpdater\Updates\Self_Update_Metadata();
 $identity = $reader->identity();
 $path = WP_PLUGIN_DIR . '/' . $identity->plugin_basename;
@@ -39,6 +42,8 @@ wp_using_ext_object_cache( true );
 try {
  $candidate = $reader->get();
  if ( ! $candidate instanceof TenT\GitHubUpdater\GitHub\Release_Candidate || $candidate->version !== $version || $candidate->plugin_basename !== $identity->plugin_basename || 3 !== count( $requests ) ) { throw new RuntimeException( 'Native composed self metadata failed.' ); }
+ $offer = ( new TenT\GitHubUpdater\Updates\Update_Metadata() )->update( false, $headers, $identity->plugin_basename, array() );
+ if ( ! is_array( $offer ) || ( $offer['version'] ?? null ) !== $version || ( $offer['package'] ?? null ) !== $endpoint . '/releases/assets/101' ) { throw new RuntimeException( 'Native built-in update adapter did not resolve self identity.' ); }
  $cached = $reader->get();
  if ( ! $cached instanceof TenT\GitHubUpdater\GitHub\Release_Candidate || 3 !== count( $requests ) ) { throw new RuntimeException( 'Native self metadata cache did not suppress HTTP.' ); }
 } finally {
@@ -46,4 +51,4 @@ try {
  remove_filter( 'pre_http_request', $http, PHP_INT_MAX );
 }
 if ( $before !== $snapshot() ) { throw new RuntimeException( 'Native self metadata changed registry/source/activation/automatic-update state.' ); }
-echo "PASS: native updater header discovery, composed self candidate and cache reuse with three mocked metadata requests; registry/source/activation/automatic-update state unchanged, no package download or native offer.\n";
+echo "PASS: native updater header discovery, composed self candidate and cache reuse with three mocked metadata requests; registry/source/activation/automatic-update state unchanged, no package download or replacement; native metadata adapter resolves built-in self identity.\n";

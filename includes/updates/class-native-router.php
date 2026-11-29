@@ -6,6 +6,7 @@
  */
 namespace TenT\GitHubUpdater\Updates;
 use TenT\GitHubUpdater\Registry\Registry;
+use TenT\GitHubUpdater\Registry\Managed_Plugins;
 use TenT\GitHubUpdater\GitHub\Release_Candidate;
 use TenT\GitHubUpdater\GitHub\Release_Check;
 use WP_Error;
@@ -37,7 +38,7 @@ final class Native_Router {
 		$extra = $options['hook_extra'] ?? null;
 		$plugin = is_array( $extra ) ? ( $extra['plugin'] ?? null ) : null;
 		if ( ! is_string( $plugin ) || ! in_array( $extra['type'] ?? 'plugin', array( 'plugin' ), true ) || ! in_array( $extra['action'] ?? 'update', array( 'update' ), true ) ) { return $options; }
-		$record = $this->registry->get( $plugin );
+		$record = $this->managed()->get( $plugin );
 		if ( $record instanceof WP_Error ) { return $options; }
 		if ( ( $options['destination'] ?? null ) !== WP_PLUGIN_DIR || true !== ( $options['clear_destination'] ?? null ) || true !== ( $options['clear_working'] ?? null ) ) { return $options; }
 		$backup = array( 'slug' => $record->plugin_slug, 'src' => WP_PLUGIN_DIR, 'dir' => 'plugins' );
@@ -183,4 +184,10 @@ final class Native_Router {
 		}
 	}
 	private function error( string $code ): WP_Error { return new WP_Error( 'github_updater_route_' . $code, __( 'The native managed update could not be validated or coordinated. Refresh before retrying; inspect any retained backup or cleanup error.', 'wordpress-github-updater' ) ); }
+	/** Resolve built-in ownership without persisting a normal registration. */
+	private function managed(): Managed_Plugins {
+		require_once dirname( __DIR__ ) . '/registry/class-managed-plugins.php';
+		return new Managed_Plugins( $this->registry );
+	}
+
 }

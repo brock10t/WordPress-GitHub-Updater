@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class Self_Update_Metadata {
 	/** Fixed installed identity; neither registry records nor headers choose its repository. */
 	public function identity(): Registration {
-		require_once dirname( __DIR__ ) . '/registry/class-registration.php';
-		return new Registration( 'wordpress-github-updater/wordpress-github-updater.php', 'brock10t', 'wordpress-github-updater' );
+		require_once dirname( __DIR__ ) . '/registry/class-self-registration.php';
+		return \TenT\GitHubUpdater\Registry\Self_Registration::get();
 	}
 
 	/**

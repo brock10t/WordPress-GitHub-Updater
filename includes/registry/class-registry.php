@@ -371,7 +371,13 @@ final class Registry {
 	 * @return true|WP_Error
 	 */
 	private function find_conflict( Registration $candidate, array $records, bool $skip_self = false ): true|WP_Error {
+		require_once __DIR__ . '/class-self-registration.php';
+		$self = Self_Registration::get();
 		$repository = Repository::from_url( $candidate->repository_url );
+		if ( strtolower( $candidate->plugin_slug ) === $self->plugin_slug || ( $repository instanceof Repository && $repository->url === $self->repository_url ) ) {
+			return new WP_Error( 'github_updater_self_registration_reserved', __( 'The updater’s directory and repository are reserved for built-in self-updates. No registration was changed.', 'wordpress-github-updater' ) );
+		}
+
 		if ( $repository instanceof WP_Error ) {
 			return $repository;
 		}
