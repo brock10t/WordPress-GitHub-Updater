@@ -46,6 +46,7 @@ php tests/repository.php
 php tests/update-uri.php
 php tests/registry.php
 php tests/registry-lock.php
+php tests/registry-update-cache.php
 php tests/admin.php
 php tests/api-client.php
 php tests/api-resilience.php
@@ -223,7 +224,7 @@ The full standalone suite passed PHP8.5.4 before the final post-operation expiry
 php tests/integration/native-install.php /absolute/path/to/disposable-wordpress all
 ```
 
-Requires a disposable single-site installation with standard config/admin identity. Twenty-two native scenarios: duplicate-installed, duplicate-empty, duplicate-case, duplicate-registered, malformed-preview, malformed-confirm, admin, success, post-failure, tamper, registration-failure, uncertain-registration, foreign-target, ownership-loss, post-tamper, replaced-target, bad-options, wrong-token, replay, partial-copy, fresh-filesystem, http-exception. All passed on WordPress7.1.5/PHP8.5.4. Metadata/package/loopback HTTP is mocked; actual core copying, real advisory locks, token-bound native nonce functions and review-option persistence run. Actor/session uses a process-local current-user/cookie fixture, not authenticated browser login.
+Requires a disposable single-site installation with standard config/admin identity. Twenty-three native scenarios: cache-clear-failure, duplicate-installed, duplicate-empty, duplicate-case, duplicate-registered, malformed-preview, malformed-confirm, admin, success, post-failure, tamper, registration-failure, uncertain-registration, foreign-target, ownership-loss, post-tamper, replaced-target, bad-options, wrong-token, replay, partial-copy, fresh-filesystem, http-exception. All passed on WordPress7.1.5/PHP8.5.4. Metadata/package/loopback HTTP is mocked; actual core copying, real advisory locks, token-bound native nonce functions and review-option persistence run. Actor/session uses a process-local current-user/cookie fixture, not authenticated browser login.
 
 Random private content/plugin/temp plus shadow core isolate replacements and cleanup. Registry read/write filters redirect to a distinct real non-autoloaded fixture option and return the unchanged value to avoid writing the actual registry. Cold-cache readback verifies persisted fixture registrations; fixture review/registry options and files are removed. Existing review state aborts before use; cleanup only targets owned fixture state. Actual registry/activation/auto-update options stay unchanged. The real managed test plugin is never removed/downgraded/updated by this harness.
 
@@ -308,3 +309,18 @@ php tests/integration/native-registry-management.php /absolute/path/to/disposabl
 The audit mode adds50 rejected requests through real page processors/native nonce and capability functions: method, empty/expired/legacy/wrong-site nonce, target substitution, denied map_meta_cap, anonymous actor and changed parsed login-session token. Expired fixtures use native hashes for an old nonce tick; no waiting or production nonce lifespan changes. It first verifies a valid current nonce for each purpose. HTTP denial counters and native-cache snapshots remain unchanged, and the usual source/registry/preference guards remain. User/session selection is process-local, not a real login or authenticated browser request; fake cookie parser input is not proof of authentication. Real Multisite/network switching and role/browser workflows remain separate.
 
 All43 standalone runners passed PHP8.5.4 (unsupported-environment wordpress only); final pending-null/false and native-expiry extensions passed targeted admin/audit checks afterward. All22 native installation scenarios and native manual-check mode pass with scoped actions on WordPress7.1.5/PHP8.5.4. Changed PHP lint and diff/documentation checks are recorded in the local roadmap. Old open forms are intentionally invalid after the action change; refresh/reinspect rather than accepting legacy nonces. No review-schema migration, option/user/role mutation, production installation change or version bump was needed. Minimum versions, old-PHP reruns, authenticated browser rejection and real Multisite remain unverified.
+
+
+## M6 standard single-site behavior
+
+`php tests/registry-update-cache.php` checks registration and removal invalidate only the native offer transient under Registry_Lock after a successful save; unrelated repository metadata survives. It verifies saved registration/removal remain saved after invalidation failure, failed storage/unauthorized attempts do not invalidate, and no lease remains. Site/network storage is doubled, not real Multisite.
+
+```sh
+php tests/integration/native-standard-behavior.php /absolute/path/to/disposable-wordpress
+```
+
+The fixture boots an owned shadow core/content/plugins/language/temp tree, loads the actual Plugin coordinator and chooses an existing administrator in process. Registration, active_plugins and auto_update_plugins writes are redirected to distinct real non-autoloaded fixture options with cold-cache readback; unchanged canonical return values prevent actual option writes. A global option-update guard rejects unrelated persistent mutations. The benign managed fixture executes a counter only through native activation. No actual installed plugin code/tree is activated, deactivated or deleted.
+
+The sequence verifies registration without activation or preference changes; native activation; core automatic-choice option storage; two-provider core update composition; Check now preserving choices and invalidating; subsequent real wp_update_plugins rebuilding both providers using warm managed metadata; native Plugins table activation/update/details/auto controls (auto UI conditional on host policy); managed details without new-install action and unrelated details preservation; deregistration while active/auto-enabled preserving bytes/choices and clearing stale offers; next core check dropping the managed offer but retaining the unrelated provider; re-registration preserving choices; native deactivation/deletion; orphan display and explicit orphan removal. Deletion affects only test-owned files. Final actual registry/activation/automatic/recently-activated/uninstall snapshots match and owned fixture options/files are removed.
+
+All HTTP is deterministic/mocked and package streaming is prohibited. Auto choice is exercised through core option storage and server-rendered controls, not an authenticated Plugins-screen toggle POST. Actor selection is process-local, not browser authentication; no real Multisite, minimum runtime, live network health loopback, persistent-cache/router or crash/failover proof follows. WordPress6.6 lifecycle/choice source was reviewed; runtime evidence is WordPress7.1.5/PHP8.5.4. Warning-free final lifecycle passed, all44 standalone runners passed (unsupported-environment wordpress only), and the23-case native install matrix passed. The new cache-clear-failure installation case asserts one saved registration, exact complete installed bytes, retained-state error, no activation and no temporary leak. Existing retention behavior already handled that post-save failure correctly; no installation-session code changed.

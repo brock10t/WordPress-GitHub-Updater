@@ -56,3 +56,10 @@ function expect_registry_error( $result, $code ) {
 	check_registry( $result instanceof WP_Error && $result->get_error_code() === $code, 'Expected error: ' . $code );
 }
 
+
+function get_site_transient( $key ) { return $GLOBALS['notices'][$key] ?? false; }
+function delete_site_transient( $key ) {
+ if ( isset( $GLOBALS['registry_transient_observer'] ) ) { ( $GLOBALS['registry_transient_observer'] )( $key ); }
+ if ( $GLOBALS['registry_fail_cache_clear'] ?? false ) { return false; }
+ unset( $GLOBALS['notices'][$key] ); return true;
+}

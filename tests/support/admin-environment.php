@@ -18,8 +18,6 @@ function network_admin_url($path) { return 'https://example.test/wp-admin/networ
 function get_current_blog_id() { return $GLOBALS['admin_blog'] ?? 1; }
 function wp_get_session_token() { return $GLOBALS['admin_session'] ?? 'admin-fixture-session'; }
 function get_current_user_id() { return $GLOBALS['admin_actor'] ?? 17; }
-function get_site_transient($key) { return $GLOBALS['notices'][$key] ?? false; }
-function delete_site_transient($key) { unset($GLOBALS['notices'][$key]); }
 function wp_nonce_field($action) { echo '<input name="_wpnonce" value="' . esc_attr('nonce:' . $action) . '">'; }
 function submit_button($text, $type = '', $name = '', $wrap = true, $attributes = array()) { echo '<button' . ( isset($attributes['disabled']) ? ' disabled' : '' ) . '>' . esc_html($text) . '</button>'; }
 function wp_die($message, $title, $args) { throw new RuntimeException('denied:' . $args['response']); }

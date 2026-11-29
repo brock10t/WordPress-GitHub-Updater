@@ -284,7 +284,9 @@ final class Registry {
 		}
 		$saved                = $this->storage->save( $records );
 
-		return $saved instanceof WP_Error ? $saved : $record;
+		if ( $saved instanceof WP_Error ) { return $saved; }
+		$invalidated = $this->invalidate_update_cache();
+		return $invalidated instanceof WP_Error ? $invalidated : $record;
 	}
 
 	/**
@@ -345,8 +347,18 @@ final class Registry {
 				}
 
 				unset( $records[ $basename ] );
-				return $this->storage->save( $records );
+				$saved = $this->storage->save( $records );
+				return $saved instanceof WP_Error ? $saved : $this->invalidate_update_cache();
 			}
+		);
+	}
+
+	/** Save has already happened; a failure here must never trigger blind rollback. */
+	private function invalidate_update_cache(): true|WP_Error {
+		delete_site_transient( 'update_plugins' );
+		return false === get_site_transient( 'update_plugins' ) ? true : new WP_Error(
+			'github_updater_registry_update_cache_clear_failed',
+			__( 'The registry changed, but WordPress’s plugin-update cache could not be cleared. The saved registry change was not rolled back. Refresh the registry and inspect current update offers before retrying.', 'wordpress-github-updater' )
 		);
 	}
 
