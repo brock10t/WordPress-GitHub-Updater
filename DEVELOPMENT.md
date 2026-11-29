@@ -431,3 +431,16 @@ The checkout origin is `git@github.com:brock10t/WordPress-GitHub-Updater.git`. A
 This first Milestone7 checkpoint configures headers only. Version remains0.1.0; built-in release checks, registration-independent ownership, guarded self-replacement and successful/failed self-update acceptance are not yet implemented or verified. Do not manually register the updater to work around that boundary. Future self-update offers require the same mandatory package/replacement gates as managed plugins.
 
 Native get_plugin_data recognized both new URI headers on WordPress7.1.5/PHP8.5.4 without requesting an update. Foundation, unsupported-environment wordpress, update-metadata, registry, upgrade-guard, repository and update-uri checks passed; bootstrap lint and git diff --check passed. Actual PHP8.2/WordPress6.6 and old-PHP reruns remain unrun. No package was fetched and no version bump, update, commit or push was performed.
+
+## Built-in self-update metadata verification
+
+```sh
+php tests/self-update-metadata.php
+php tests/integration/native-self-update-metadata.php /absolute/path/to/wordpress
+```
+
+The offline runner composes the production self reader and full metadata pipeline with deterministic HTTP/cache/discovery/DB doubles. Any ordinary/network registry option access or hook registration throws. Coverage includes fixed basename/repository/asset identity, complete selection, cache reuse, fresh installed versions, wrong/missing/disabled/host-case headers, unknown versions, renamed/missing installations, empty/equal/older releases, mismatched repository and ZIP, failed forced refresh without success fallback, forced cooldown enforcement, and changed/removed installed headers during retrieval. No package or native offer is created.
+
+The opt-in native runner reads the actual updater's installed headers, redirects only metadata HTTP into a fixed response allowlist, uses native process-local transient caching and checks source/registry/local-network activation/automatic-update snapshots. It requires the default nonpersistent object cache and matching configured updater headers. It rejects any unexpected endpoint, including package downloads. Both the candidate and warm-cache response passed on WordPress7.1.5/PHP8.5.4 with three metadata requests and unchanged installation state. This uses synthetic releases, not public release eligibility, real self replacement, authenticated browser or minimum-runtime evidence.
+
+New PHP lint, self-update-metadata, release-selection, api-response-matrix and foundation checks passed; diff checks passed. Native self-update hooks remain unwired pending registry-independent ownership and replacement integration. No public test-release bump is needed at this metadata-only checkpoint.
