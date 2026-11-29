@@ -76,7 +76,7 @@ try {
   assert_zip( ! str_contains( page_capture( fn() => $page->render() ), 'action=activate' ), 'No activation offer if active or denied' );
  }
  $page_active = false; $handoff_permissions = array(); $multisite = true; $service_network_admin = false;
- page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $service_network_admin = true; $page_hooks = array(); $page->register_hooks();
+ page_error( $page->process_request( 'inspect', $post, 'POST' ), 'forbidden' ); $service_network_admin = true; $post['_wpnonce'] = 'nonce:' . Review_Service::preview_action(); $page_hooks = array(); $page->register_hooks();
  assert_zip( isset( $page_hooks['network_admin_menu'], $page_hooks['network_admin_edit_10t_gu_install'] ) && count( $page_hooks ) === 2, 'Network actions use edit.php hooks' );
  $html = page_capture( fn() => $page->render() ); assert_zip( str_contains( $html, 'network/plugins.php?page=' . Install_Page::SLUG ) && ! str_contains( $html, 'admin-post.php' ) && ! str_contains( $html, 'notice-success' ), 'Network form route and notice scope isolation' );
  service_reset(); $network_preview = $page->process_request( 'inspect', $post, 'POST' );

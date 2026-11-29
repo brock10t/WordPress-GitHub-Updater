@@ -3,30 +3,7 @@
 use TenT\GitHubUpdater\Admin\Registry_Page;
 use TenT\GitHubUpdater\Registry\Registry;
 
-require __DIR__ . '/support/registry-environment.php';
-require dirname(__DIR__) . '/includes/admin/class-registry-page.php';
-function wp_safe_remote_get(...$args) { throw new RuntimeException('Registry view attempted HTTP'); }
-function is_admin() { return $GLOBALS['admin_context']; }
-function is_network_admin() { return $GLOBALS['network_context']; }
-function wp_unslash($value) { return stripslashes($value); }
-function wp_verify_nonce($nonce, $action) { return $nonce === 'nonce:' . $action; }
-function esc_html($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }
-function esc_attr($value) { return esc_html($value); }
-function esc_html__($value, $domain) { return esc_html($value); }
-function esc_url($value) { return esc_attr($value); }
-function add_action($hook, $callback) { $GLOBALS['hooks'][$hook][] = $callback; }
-function add_plugins_page(...$arguments) { $GLOBALS['menus'][] = $arguments; }
-function admin_url($path) { return 'https://example.test/wp-admin/' . $path; }
-function network_admin_url($path) { return 'https://example.test/wp-admin/network/' . $path; }
-function get_current_blog_id() { return 1; }
-function wp_get_session_token() { return $GLOBALS['admin_session'] ?? 'admin-fixture-session'; }
-function get_current_user_id() { return 17; }
-function get_site_transient($key) { return $GLOBALS['notices'][$key] ?? false; }
-function delete_site_transient($key) { unset($GLOBALS['notices'][$key]); }
-function wp_nonce_field($action) { echo '<input name="_wpnonce" value="' . esc_attr('nonce:' . $action) . '">'; }
-function submit_button($text, $type = '', $name = '', $wrap = true, $attributes = array()) { echo '<button' . ( isset($attributes['disabled']) ? ' disabled' : '' ) . '>' . esc_html($text) . '</button>'; }
-function wp_die($message, $title, $args) { throw new RuntimeException('denied:' . $args['response']); }
-
+require __DIR__ . '/support/admin-environment.php';
 foreach (array(false, true) as $multisite) {
     $options = array(); $networks = array(); $network = 1; $writes = 0; $fail_write = false;
     $admin_context = true; $network_context = $multisite;
@@ -50,7 +27,8 @@ foreach (array(false, true) as $multisite) {
     check_registry(!isset($hooks['admin_post_nopriv_10t_gu_register']), 'No anonymous write route');
     $page->add_menu();
     check_registry(count($menus) === 1, 'Authorized management menu');
-    $post = array('plugin_basename' => 'fixture/main.php', 'repository_url' => 'https://github.com/owner/fixture', '_wpnonce' => 'nonce:10t_gu_register');
+    $scope_suffix = $multisite ? ':network:1' : ':site:1';
+    $post = array('plugin_basename' => 'fixture/main.php', 'repository_url' => 'https://github.com/owner/fixture', '_wpnonce' => 'nonce:10t_gu_register' . $scope_suffix);
     expect_registry_error($page->process_request('register', $post, 'GET'), 'github_updater_invalid_request_method');
     $bad = $post; unset($bad['_wpnonce']);
     expect_registry_error($page->process_request('register', $bad, 'POST'), 'github_updater_invalid_nonce');
@@ -77,7 +55,7 @@ foreach (array(false, true) as $multisite) {
         expect_registry_error($page->process_request('register', $post, 'POST'), 'github_updater_admin_forbidden');
         $permissions['manage_network_plugins'] = true;
     }
-    $check = array('plugin_basename'=>'fixture/main.php','_wpnonce'=>'nonce:10t_gu_check_other/main.php');
+    $check = array('plugin_basename'=>'fixture/main.php','_wpnonce'=>'nonce:10t_gu_check_other/main.php' . $scope_suffix);
     expect_registry_error($page->process_request('check', $check, 'POST'), 'github_updater_invalid_nonce');
     expect_registry_error($page->process_request('check', $check, 'GET'), 'github_updater_invalid_request_method');
     $bad_check=$check; $bad_check['plugin_basename']=array(); expect_registry_error($page->process_request('check', $bad_check, 'POST'), 'github_updater_invalid_admin_input');
@@ -88,7 +66,7 @@ foreach (array(false, true) as $multisite) {
     check_registry(!str_contains($html, '<script>') && str_contains($html, '&lt;script&gt;fixture'), 'Escape plugin header and notice output');
     check_registry(str_contains($html, '<br>Installed</td>'), 'Registered installed status visible');
     check_registry(str_contains($html, '&lt;unsafe&gt;') && str_contains($html, 'Update URI: https://github.com/owner/fixture'), 'Escaped version and pending correction visible');
-    check_registry(str_contains($html, 'nonce:10t_gu_check_fixture/main.php') && str_contains($html, 'Check now') && str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_check' : 'value="10t_gu_check"'), 'Check form uses basename nonce and correct endpoint');
+    check_registry(str_contains($html, 'nonce:10t_gu_check_fixture/main.php' . $scope_suffix) && str_contains($html, 'Check now') && str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_check' : 'value="10t_gu_check"'), 'Check form uses basename nonce and correct endpoint');
     check_registry(str_contains($html, 'legacy.php') && str_contains($html, ' disabled'), 'Standalone entries visible but disabled');
     check_registry(1 === preg_match('/<input[^>]+name="allow_pending"[^>]*>/', $html, $pending_input) && !preg_match('/\schecked(?:[\s=>])/', $pending_input[0]), 'Pending checkbox defaults unchecked');
     check_registry(str_contains($html, $multisite ? 'network/edit.php?action=10t_gu_register' : 'admin-post.php'), 'Form uses correct native endpoint');
@@ -128,9 +106,9 @@ foreach (array(false, true) as $multisite) {
     check_registry(str_contains($html, 'Unsupported installed version') && !str_contains($html, 'GitHub request timed out'), 'Current local version failure takes precedence over cached remote result');
     check_registry($writes === $before_writes, 'Status rendering never writes registrations');
     unset($notices[$cache_key], $notices[$cache_key . '_cooldown']);
-    $remove = array('plugin_basename' => 'fixture/main.php', '_wpnonce' => 'nonce:10t_gu_remove_other/main.php');
+    $remove = array('plugin_basename' => 'fixture/main.php', '_wpnonce' => 'nonce:10t_gu_remove_other/main.php' . $scope_suffix);
     expect_registry_error($page->process_request('remove', $remove, 'POST'), 'github_updater_invalid_nonce');
-    $remove['_wpnonce'] = 'nonce:10t_gu_remove_fixture/main.php';
+    $remove['_wpnonce'] = 'nonce:10t_gu_remove_fixture/main.php' . $scope_suffix;
     $before = $plugins;
     check_registry(true === $page->process_request('remove', $remove, 'POST'), 'Nonce-bound removal succeeds');
     check_registry($before === $plugins && array() === (new Registry())->all(), 'Only registry record removed');
@@ -149,7 +127,7 @@ foreach (array(false, true) as $multisite) {
     $before_writes = $writes; $before_plugins = $plugins;
     ob_start(); $page->render(); $html = ob_get_clean();
     check_registry($before_writes === $writes && $before_plugins === $plugins, 'Management rendering writes no registry or installed state');
-    check_registry(str_contains($html, 'Not installed — registration retained') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php'), 'Orphan explicitly identified and exact removal remains available');
+    check_registry(str_contains($html, 'Not installed — registration retained') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php' . $scope_suffix), 'Orphan explicitly identified and exact removal remains available');
     check_registry(str_contains($html, '<br>Installed</td>') === false, 'Only registered orphan appears in this table');
     check_registry(str_contains($html, 'plugins.php?page=wordpress-github-updater-install') && str_contains($html, 'Manage installed plugins'), 'Existing native/install workflow links present with capabilities');
     check_registry(str_contains($html, $multisite ? 'network/plugins.php' : 'wp-admin/plugins.php'), 'Navigation uses proper administration context');
@@ -168,6 +146,6 @@ foreach (array(false, true) as $multisite) {
     ob_start(); $page->render(); $html = ob_get_clean();
     check_registry(!str_contains($html, 'Install from GitHub') && !str_contains($html, 'Manage installed plugins'), 'Navigation omitted without corresponding capabilities');
     check_registry(str_contains($html, 'No eligible installed plugins') && str_contains($html, '<button disabled>Register plugin'), 'Empty eligible set explains disabled registration');
-    check_registry(str_contains($html, 'Remove registration') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php'), 'Empty eligible set never blocks orphan removal');
+    check_registry(str_contains($html, 'Remove registration') && str_contains($html, 'nonce:10t_gu_remove_orphan/main.php' . $scope_suffix), 'Empty eligible set never blocks orphan removal');
     echo 'PASS: ' . ($multisite ? 'network' : 'single-site') . " admin routing, authorization, POST/nonces, pending consent and escaped rendering\n";
 }

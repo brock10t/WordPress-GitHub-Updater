@@ -52,6 +52,8 @@ Open **Plugins → Install from GitHub** (Network Admin on Multisite), enter a p
 
 A successful installation stays inactive. Use the separate **Activate plugin** link when ready. Only install code you trust. If completion is uncertain, inspect the registry, Plugins screen and retained destination before retrying with a new review.
 
+If a management form expires or cannot be verified, refresh the page and use the new form. Forms are specific to the current site or network and login session.
+
 ## Current scope
 
 Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, real Multisite and minimum runtimes remain release-test gaps. Private repositories, themes and updater self-updates are not configured/supported yet.

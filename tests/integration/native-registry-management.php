@@ -1,15 +1,15 @@
 <?php
 /**
  * Opt-in read-only native management rendering on an isolated single-site tree.
- * Usage: php tests/integration/native-registry-management.php /absolute/disposable/wp
+ * Usage: php tests/integration/native-registry-management.php /absolute/disposable/wp [render|check|audit]
  * Uses real DB reads for existing state snapshots; no registry/user/plugin writes.
  *
  * @package TenTGitHubUpdater
  */
 $mode = $argv[2] ?? 'render';
 $wordpress_root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
-if ( ! in_array( $mode, array( 'render', 'check' ), true ) || false === $wordpress_root || ! is_file( $wordpress_root . '/wp-load.php' ) || ! is_file( $wordpress_root . '/wp-config.php' ) ) {
- fwrite( STDERR, "Usage: php tests/integration/native-registry-management.php /absolute/disposable/wp\n" );
+if ( ! in_array( $mode, array( 'render', 'check', 'audit' ), true ) || false === $wordpress_root || ! is_file( $wordpress_root . '/wp-load.php' ) || ! is_file( $wordpress_root . '/wp-config.php' ) ) {
+ fwrite( STDERR, "Usage: php tests/integration/native-registry-management.php /absolute/disposable/wp [render|check|audit]\n" );
  exit( 2 );
 }
 $fixture = sys_get_temp_dir() . '/10t-management-' . bin2hex( random_bytes( 6 ) );
@@ -49,7 +49,8 @@ $orphan = new TenT\GitHubUpdater\Registry\Registration( 'orphan/main.php', 'owne
 $envelope = array( 'schema_version' => 1, 'registrations' => array( $registration->plugin_basename => $registration->to_array(), $orphan->plugin_basename => $orphan->to_array() ) );
 $registry_read = static fn() => $envelope;
 $deny_write = static function () { throw new RuntimeException( 'Unexpected registry write during render.' ); };
-$deny_http = static function () { throw new RuntimeException( 'Unexpected HTTP during render.' ); };
+$denied_http=0;
+$deny_http = static function () use ( &$denied_http ) { ++$denied_http; throw new RuntimeException( 'Unexpected HTTP during render.' ); };
 add_filter( 'pre_option_wordpress_github_updater_registry', $registry_read );
 add_filter( 'pre_update_option_wordpress_github_updater_registry', $deny_write );
 add_filter( 'pre_http_request', $deny_http );
@@ -85,6 +86,63 @@ try {
   if ( ! str_contains( $status_html, $expected ) || str_contains( $status_html, 'REMOTE_SECRET' ) || str_contains( $status_html, '/releases/assets/10' ) || str_contains( $status_html, '/download/v2.0/' ) ) { throw new RuntimeException( 'Native cache-only status failure: ' . $state ); }
  }
  wp_cache_delete( $cache_key, 'site-transient' ); wp_cache_delete( $cache_key . '_cooldown', 'site-transient' );
+ if ( 'audit' === $mode ) {
+  require_once dirname( __DIR__, 2 ) . '/includes/admin/class-install-page.php';
+  $registry_page = new TenT\GitHubUpdater\Admin\Registry_Page();
+  $install_page = new TenT\GitHubUpdater\Admin\Install_Page();
+  $token = str_repeat( 'a', 64 );
+  $actions = array(
+   array( $registry_page, 'register', 'plugin_basename', 'fixture/main.php', '10t_gu_register', array( 'update_plugins' ) ),
+   array( $registry_page, 'remove', 'plugin_basename', 'fixture/main.php', '10t_gu_remove_fixture/main.php', array( 'update_plugins' ) ),
+   array( $registry_page, 'check', 'plugin_basename', 'fixture/main.php', '10t_gu_check_fixture/main.php', array( 'update_plugins' ) ),
+   array( $install_page, 'inspect', 'repository_url', 'https://github.com/owner/fixture', '10t_gu_install_preview', array( 'update_plugins', 'install_plugins' ) ),
+   array( $install_page, 'install', 'review_token', $token, '10t_gu_install_confirm_' . hash( 'sha256', $token ), array( 'update_plugins', 'install_plugins' ) ),
+  );
+  $audit_denials = 0;
+  wp_cache_set( 'update_plugins', (object) array( 'sentinel'=>true ), 'site-transient' );
+  $native_cache = serialize( get_site_transient( 'update_plugins' ) );
+  foreach ( $actions as [$page,$operation,$field,$value,$purpose,$caps] ) {
+   $action = TenT\GitHubUpdater\Admin_Nonce::action( $purpose );
+   $nonce = wp_create_nonce( $action );
+   if ( ! wp_verify_nonce( $nonce, $action ) ) { throw new RuntimeException( 'Native current-action nonce failed.' ); }
+   $post = array( $field=>$value, '_wpnonce'=>$nonce, 'repository_url'=>'https://github.com/owner/fixture' );
+   if ( 'inspect' === $operation ) { $post[$field] = $value; }
+   $expired = substr( wp_hash( ( wp_nonce_tick( $action )-2 ) . '|' . $action . '|' . get_current_user_id() . '|' . wp_get_session_token(), 'nonce' ), -12, 10 );
+   if ( wp_verify_nonce( $expired, $action ) ) { throw new RuntimeException( 'Old native nonce accepted.' ); }
+   $bad_requests = array( array( $post, 'GET' ) );
+   foreach ( array( '', $expired, wp_create_nonce( $purpose ), wp_create_nonce( $purpose . ':site:' . ( get_current_blog_id()+1 ) ), array( 'nonce' ) ) as $wrong_nonce ) {
+    $bad=$post; $bad['_wpnonce']=$wrong_nonce; $bad_requests[]=array( $bad, 'POST' );
+   }
+   if ( in_array( $operation, array( 'remove', 'check', 'install' ), true ) ) {
+    $bad=$post; $bad[$field]='install'===$operation?str_repeat('b',64):'other/main.php'; $bad_requests[]=array( $bad, 'POST' );
+   }
+   foreach ( $bad_requests as [$bad,$method] ) {
+    if ( ! is_wp_error( $page->process_request( $operation, $bad, $method ) ) ) { throw new RuntimeException( 'Native request was not rejected: '.$operation ); }
+    ++$audit_denials;
+   }
+   foreach ( $caps as $denied_cap ) {
+    $deny_cap = static fn( $mapped, $cap ) => $cap === $denied_cap ? array( 'do_not_allow' ) : $mapped;
+    add_filter( 'map_meta_cap', $deny_cap, PHP_INT_MAX, 2 );
+    try { if ( ! is_wp_error( $page->process_request( $operation, $post, 'POST' ) ) ) { throw new RuntimeException( 'Native missing capability accepted.' ); } ++$audit_denials; }
+    finally { remove_filter( 'map_meta_cap', $deny_cap, PHP_INT_MAX ); }
+   }
+   // Native nonce verification changes with actor and parsed login-session token.
+   wp_set_current_user( 0 );
+   try {
+    if ( wp_verify_nonce( $nonce, $action ) || ! is_wp_error( $page->process_request( $operation, $post, 'POST' ) ) ) { throw new RuntimeException( 'Anonymous actor reused native nonce.' ); }
+    ++$audit_denials;
+   } finally { wp_set_current_user( $admins[0]->ID ); }
+   $saved_cookie=$_COOKIE[LOGGED_IN_COOKIE]??null;
+   $_COOKIE[LOGGED_IN_COOKIE]=$admins[0]->user_login.'|'.(time()+3600).'|different-audit-session|unused-signature';
+   try {
+    if ( wp_verify_nonce( $nonce, $action ) || ! is_wp_error( $page->process_request( $operation, $post, 'POST' ) ) ) { throw new RuntimeException( 'Another parsed session reused nonce.' ); }
+    ++$audit_denials;
+   } finally { if(null===$saved_cookie){unset($_COOKIE[LOGGED_IN_COOKIE]);}else{$_COOKIE[LOGGED_IN_COOKIE]=$saved_cookie;} }
+   if ( 0 !== $denied_http || $native_cache !== serialize( get_site_transient( 'update_plugins' ) ) ) { throw new RuntimeException( 'Rejected request touched HTTP/native cache.' ); }
+  }
+  wp_cache_delete( 'update_plugins', 'site-transient' );
+  echo 'PASS: '.$audit_denials.' native denied action requests and real nonce scope/actor/session checks; no HTTP or native-cache mutation (not authenticated browser requests).' . "\n";
+ }
  if ( 'check' === $mode ) {
   // Only process-local caches change; HTTP is mocked and no installed code is executed.
   remove_filter( 'pre_http_request', $deny_http );
@@ -100,7 +158,7 @@ try {
   add_filter( 'pre_http_request', $http, 10, 3 );
   $page = new TenT\GitHubUpdater\Admin\Registry_Page();
   $_SERVER['REQUEST_METHOD'] = 'POST';
-  $_POST = array( 'plugin_basename'=>'fixture/main.php', '_wpnonce'=>wp_create_nonce( '10t_gu_check_fixture/main.php' ), 'package'=>'https://evil.test/ignored.zip' );
+  $_POST = array( 'plugin_basename'=>'fixture/main.php', '_wpnonce'=>wp_create_nonce( TenT\GitHubUpdater\Admin_Nonce::action( '10t_gu_check_fixture/main.php' ) ), 'package'=>'https://evil.test/ignored.zip' );
   $redirect = static function ( $url, $status ) { $GLOBALS['management_redirect'] = array( $url, $status ); throw new RuntimeException( 'fixture_redirect' ); };
   add_filter( 'wp_redirect', $redirect, 10, 2 );
   try {

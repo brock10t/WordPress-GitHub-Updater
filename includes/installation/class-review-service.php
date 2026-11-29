@@ -2,6 +2,7 @@
 /** Compose protected inspection and actor-bound review without installing. @package TenTGitHubUpdater */
 namespace TenT\GitHubUpdater\Installation;
 
+use TenT\GitHubUpdater\Admin_Nonce;
 use TenT\GitHubUpdater\GitHub\Cached_Releases;
 use TenT\GitHubUpdater\GitHub\Repository;
 use TenT\GitHubUpdater\Packages\Asset_Downloader;
@@ -10,6 +11,8 @@ use WP_Error;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/class-admin-nonce.php';
 
 /** No hooks/HTTP handlers, extraction, install session, activation or registry mutation. */
 final class Review_Service {
@@ -24,7 +27,7 @@ final class Review_Service {
 
 	/** Inspect first, persist only the completely validated preview identity. */
 	public function preview( string $url, string $nonce ): Review_Result|WP_Error {
-		$allowed = $this->authorize( $nonce, self::PREVIEW_NONCE );
+		$allowed = $this->authorize( $nonce, self::preview_action() );
 		if ( $allowed instanceof WP_Error ) {
 			return $allowed;
 		}
@@ -34,7 +37,7 @@ final class Review_Service {
 		}
 		// Explicit user inspection refreshes metadata, while honoring server cooldowns.
 		return $this->inspect( $repository, true, null, function ( $release, $package, $hash ) use ( $nonce ) {
-			$allowed = $this->authorize( $nonce, self::PREVIEW_NONCE );
+			$allowed = $this->authorize( $nonce, self::preview_action() );
 			if ( $allowed instanceof WP_Error ) {
 				return $allowed;
 			}
@@ -43,9 +46,14 @@ final class Review_Service {
 		} );
 	}
 
+	/** Bind inspection to the current site or network as well as the native actor/session. */
+	public static function preview_action(): string {
+		return Admin_Nonce::action( self::PREVIEW_NONCE );
+	}
+
 	/** Nonce is bound to this exact token; posted URLs/paths/identity are never accepted. */
 	public static function confirmation_action( string $token ): string {
-		return '10t_gu_install_confirm_' . hash( 'sha256', $token );
+		return Admin_Nonce::action( '10t_gu_install_confirm_' . hash( 'sha256', $token ) );
 	}
 
 	/**

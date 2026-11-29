@@ -7,6 +7,7 @@
 
 namespace TenT\GitHubUpdater\Admin;
 
+use TenT\GitHubUpdater\Admin_Nonce;
 use TenT\GitHubUpdater\GitHub\Check_State;
 use TenT\GitHubUpdater\GitHub\Release_Candidate;
 use TenT\GitHubUpdater\GitHub\Release_Check;
@@ -18,6 +19,8 @@ use WP_Error;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once dirname( __DIR__ ) . '/class-admin-nonce.php';
 
 /** Registry screen and metadata-check POST handlers; no plugin installation/replacement. */
 final class Registry_Page {
@@ -91,8 +94,10 @@ final class Registry_Page {
 		}
 		$basename = wp_unslash( $post['plugin_basename'] );
 		$nonce    = wp_unslash( $post['_wpnonce'] );
-		$action   = '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' );
-		if ( 'check' === $operation && ( strlen( $basename ) > 240 || strlen( $nonce ) > 256 ) ) { return $this->invalid_input(); }
+		$action   = Admin_Nonce::action( '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' ) );
+		if ( strlen( $basename ) > 511 || strlen( $nonce ) > 256 ) {
+			return $this->invalid_input();
+		}
 		if ( ! wp_verify_nonce( $nonce, $action ) ) {
 			return new WP_Error( 'github_updater_invalid_nonce', __( 'The form expired or could not be verified. Refresh the page and try again.', 'wordpress-github-updater' ) );
 		}
@@ -104,7 +109,7 @@ final class Registry_Page {
 		if ( 'remove' === $operation ) {
 			return $this->registry->remove( $basename );
 		}
-		if ( ! isset( $post['repository_url'] ) || ! is_string( $post['repository_url'] ) || ( isset( $post['allow_pending'] ) && ! is_string( $post['allow_pending'] ) ) ) {
+		if ( ! isset( $post['repository_url'] ) || ! is_string( $post['repository_url'] ) || strlen( $post['repository_url'] ) > 2048 || ( array_key_exists( 'allow_pending', $post ) && ( ! is_string( $post['allow_pending'] ) || '1' !== $post['allow_pending'] ) ) ) {
 			return $this->invalid_input();
 		}
 
@@ -331,7 +336,7 @@ final class Registry_Page {
 		if ( ! is_multisite() ) {
 			echo '<input type="hidden" name="action" value="10t_gu_' . esc_attr( $operation ) . '">';
 		}
-		wp_nonce_field( '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' ) );
+		wp_nonce_field( Admin_Nonce::action( '10t_gu_' . $operation . ( 'register' !== $operation ? '_' . $basename : '' ) ) );
 	}
 
 	/** @return string Notice key bound to site/network, user and login session. */

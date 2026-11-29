@@ -66,7 +66,7 @@ try {
 	$calls = count( $http ); service_error( confirm_review( $preview ), 'github_updater_api_rate_limited' ); assert_zip( $calls === count( $http ) && array() === $options, 'Forced confirmation honors cooldown and review remains consumed' );
 
 	service_reset(); $multisite = true; $service_network_admin = false;
-	service_error( preview_review(), 'github_updater_install_check_forbidden' ); $service_network_admin = true;
+	service_error( preview_review(), 'github_updater_install_check_forbidden' ); $service_network_admin = true; $preview_nonce = 'nonce:' . Review_Service::preview_action();
 	$handoff_permissions['manage_network_plugins'] = false; service_error( preview_review(), 'github_updater_install_check_forbidden' );
 	$handoff_permissions = array(); assert_zip( preview_review() instanceof Review_Result, 'Authorized network-context composition works with storage doubles' );
 	foreach ( $temps as $temp ) { assert_zip( ! file_exists( $temp ), 'All owned ZIP temps cleaned on success/failure' ); }
