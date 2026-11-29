@@ -1,0 +1,14 @@
+{
+    "name": "tent/github-updater-development",
+    "description": "Development-only WordPress coding standards tooling.",
+    "type": "project",
+    "require-dev": {
+        "wp-coding-standards/wpcs": "^3.0"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "sort-packages": true
+    }
+}

@@ -30,6 +30,35 @@ When reporting verification, distinguish offline doubles, native APIs with mocke
 
 Local planning documents must remain untracked and excluded through `.git/info/exclude`, rather than committed `.gitignore` rules. Verify with `git ls-files -- ROADMAP.md AGENTS.md` (no output expected) and `git check-ignore ROADMAP.md AGENTS.md`. Do not include those local files or Git metadata in release ZIPs. Public documentation belongs in the four linked Markdown files; avoid duplicating changing status across them.
 
+## WordPress coding standards
+
+Development tooling is isolated under `tools/composer.json` and `tools/composer.lock`; production does not load Composer or vendor files. Install the development dependencies in a PHP environment with their required XML extensions, then run from the checkout root:
+
+```sh
+composer --working-dir=tools install
+php tools/vendor/bin/phpcs --standard=.phpcs.xml.dist
+php tools/vendor/bin/phpcs --standard=.phpcs.xml.dist --report=json --report-file=/tmp/10t-phpcs.json
+```
+
+The ruleset scans the bootstrap and all shipped PHP under `includes/` using the full `WordPress` standard, the plugin text domain and minimum WordPress6.6. Tests, packaging scripts and vendor files are outside this runtime audit. The lock pins WordPressCS3.4.1, PHP_CodeSniffer3.13.6, PHPCSExtra1.5.1, PHPCSUtils1.2.3 and the Composer installer1.2.1. Tool vendor/cache paths are ignored in Git; local planning exclusions remain in `.git/info/exclude`. The release builder excludes tooling/dependency files.
+
+The first full scan on PHP8.5.4 found **991 errors and244 warnings across53 runtime files**, with620 automatic-fix candidates and514 documentation findings. `tools/phpcs-audit.json` records normalized per-file hashes/counts and per-sniff totals. It is an audit snapshot, not a suppression file or passing baseline. PHPCS still reports all findings and exits nonzero. The standards review is complete; remediation is an explicit next roadmap task and remains required before release. A full security-sensitive-code review remains a separate release task.
+
+Sensitive alerts were traced manually:
+
+| Findings | Reviewed contract and remediation guidance |
+| --- | --- |
+| Three nonce alerts and six REQUEST_METHOD unslash/sanitization alerts | Admin transport passes raw POST to process_request, which checks context/capabilities, exact POST, scalar bounds/unslashing and scoped native nonces before actions. Do not sanitize malformed input into an accepted identity or method. Keep these checks and document narrowly scoped tool exceptions. |
+| One escaped-output alert | Registry navigation assembles links using esc_url and esc_html__ before joining them. Preserve late escaping at each URL/label rather than escaping the completed anchor markup. |
+| Two exception-escaping alerts | Registration restoration interpolates fixed internal field names into exceptions, not rendered user data. Preserve model errors as plain text and escape at the output boundary. |
+| Nine prepared-query/direct-query/caching alerts | The three private lock-query helpers receive only wpdb::prepare results from their callers. GET_LOCK/RELEASE_LOCK/ownership queries require the live primary connection and must never be cached. Document these precise exceptions; keep prepared placeholders and ownership checks. |
+| Direct filesystem and suppressed-warning alerts | Archive/staging readers require bounded streams and lstat semantics; private temporary paths require exact modes and owned cleanup. WP_Filesystem remains mandatory for native installation/replacement. Filterable wp_delete_file or whole-file reads are not interchangeable with these security checks. Review each site and retain narrow explanations. |
+| set_error_handler alert | ZIP content checking uses a scoped warning handler restored in finally to suppress untrusted decompression diagnostics. It is production error handling, not debug logging. |
+
+Remediation should separate reviewed formatting fixes, meaningful method/property documentation and local justified exceptions. Review every automated diff before applying it to security-sensitive loops, callbacks or file operations. Preserve public hook signatures, capability/nonce checks, SQL lock behavior, direct filesystem ownership and package limits; passing PHPCS alone does not prove runtime/security correctness.
+
+For this review, Composer2.11.3 was fetched from the official distribution and SHA256 verified. The installed CLI lacked XML modules, so the matching Ubuntu php8.5-xml8.5.4 package was downloaded and extracted under `/tmp/10t-wpcs`; a temporary PHP wrapper loaded its modules only for Composer/PHPCS. No system packages/configuration or production dependencies changed. Composer validation passed with its undeclared-license warning; no license choice was invented. Targeted admin,271-denial authorization, registry-lock, cached-releases and validated-handoff regressions passed. Runtime PHP did not change, so no native database fixture or full runtime matrix was repeated. Tooling follows the [official WordPressCS installation guidance](https://github.com/WordPress/WordPress-Coding-Standards#installation).
+
 ## Manual registry checks
 
 Manual browser checks: register a test directory-based plugin using its actual public repository; try unchecked/checked pending registration, an invalid URL and conflicting header; refresh after submission; remove only its registration and verify the plugin remains installed/active as before. On a disposable Multisite installation, repeat from Network Admin and confirm site-admin/unauthorized attempts fail and a second site sees the same network registry. The user reported verifying the single-site registration controls; detailed browser/runtime attributes were not recorded. Native single-site integration verified menus, handlers, nonce checks, redirects, rendering, cross-request persistence and cleanup programmatically. The real Network Admin management and shared-registry checks described below also passed; authenticated browser repetitions remain open.

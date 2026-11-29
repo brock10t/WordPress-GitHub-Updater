@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<ruleset name="10T GitHub Updater">
+    <description>WordPress coding standards for shipped runtime PHP.</description>
+    <file>wordpress-github-updater.php</file>
+    <file>includes</file>
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+    <config name="minimum_supported_wp_version" value="6.6"/>
+    <rule ref="WordPress"/>
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array" value="wordpress-github-updater"/>
+        </properties>
+    </rule>
+</ruleset>

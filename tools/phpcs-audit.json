@@ -1,0 +1,733 @@
+{
+  "schema_version": 1,
+  "purpose": "Review snapshot only. Findings remain unresolved; this file does not suppress or grandfather violations.",
+  "standard": "WordPress via .phpcs.xml.dist",
+  "php_version": "8.5.4",
+  "packages": {
+    "dealerdirect/phpcodesniffer-composer-installer": "v1.2.1",
+    "phpcsstandards/phpcsextra": "1.5.1",
+    "phpcsstandards/phpcsutils": "1.2.3",
+    "squizlabs/php_codesniffer": "3.13.6",
+    "wp-coding-standards/wpcs": "3.4.1"
+  },
+  "totals": {
+    "files": 53,
+    "errors": 991,
+    "warnings": 244,
+    "fixable": 620
+  },
+  "findings": [
+    {
+      "source": "Squiz.Commenting.FunctionComment.MissingParamTag",
+      "type": "ERROR",
+      "count": 196,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.ControlStructures.ControlSignature.NewlineAfterOpenBrace",
+      "type": "ERROR",
+      "count": 148,
+      "fixable": 148
+    },
+    {
+      "source": "Squiz.Commenting.FunctionComment.Missing",
+      "type": "ERROR",
+      "count": 111,
+      "fixable": 0
+    },
+    {
+      "source": "Generic.Formatting.MultipleStatementAlignment.NotSameWarning",
+      "type": "WARNING",
+      "count": 101,
+      "fixable": 101
+    },
+    {
+      "source": "Generic.Commenting.DocComment.MissingShort",
+      "type": "ERROR",
+      "count": 78,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Arrays.MultipleStatementAlignment.DoubleArrowNotAligned",
+      "type": "WARNING",
+      "count": 67,
+      "fixable": 67
+    },
+    {
+      "source": "WordPress.Arrays.ArrayDeclarationSpacing.ArrayItemNoNewLine",
+      "type": "ERROR",
+      "count": 58,
+      "fixable": 58
+    },
+    {
+      "source": "Generic.Formatting.DisallowMultipleStatements.SameLine",
+      "type": "ERROR",
+      "count": 52,
+      "fixable": 52
+    },
+    {
+      "source": "Squiz.Commenting.FunctionComment.ParamCommentFullStop",
+      "type": "ERROR",
+      "count": 32,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Commenting.VariableComment.Missing",
+      "type": "ERROR",
+      "count": 32,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Commenting.FileComment.SpacingAfterComment",
+      "type": "ERROR",
+      "count": 27,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound",
+      "type": "ERROR",
+      "count": 26,
+      "fixable": 26
+    },
+    {
+      "source": "PEAR.Functions.FunctionCallSignature.MultipleArguments",
+      "type": "ERROR",
+      "count": 24,
+      "fixable": 24
+    },
+    {
+      "source": "WordPress.PHP.NoSilencedErrors.Discouraged",
+      "type": "WARNING",
+      "count": 24,
+      "fixable": 0
+    },
+    {
+      "source": "PEAR.Functions.FunctionCallSignature.CloseBracketLine",
+      "type": "ERROR",
+      "count": 23,
+      "fixable": 23
+    },
+    {
+      "source": "PEAR.Functions.FunctionCallSignature.ContentAfterOpenBracket",
+      "type": "ERROR",
+      "count": 23,
+      "fixable": 23
+    },
+    {
+      "source": "Squiz.Commenting.FileComment.MissingPackageTag",
+      "type": "ERROR",
+      "count": 22,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace",
+      "type": "ERROR",
+      "count": 15,
+      "fixable": 15
+    },
+    {
+      "source": "WordPress.Arrays.ArrayKeySpacingRestrictions.NoSpacesAroundArrayKeys",
+      "type": "ERROR",
+      "count": 13,
+      "fixable": 13
+    },
+    {
+      "source": "Generic.WhiteSpace.ScopeIndent.IncorrectExact",
+      "type": "ERROR",
+      "count": 12,
+      "fixable": 12
+    },
+    {
+      "source": "Squiz.ControlStructures.ControlSignature.SpaceAfterCloseBrace",
+      "type": "ERROR",
+      "count": 10,
+      "fixable": 10
+    },
+    {
+      "source": "WordPress.WhiteSpace.ControlStructureSpacing.BlankLineAfterEnd",
+      "type": "ERROR",
+      "count": 10,
+      "fixable": 10
+    },
+    {
+      "source": "PSR2.Namespaces.NamespaceDeclaration.BlankLineAfter",
+      "type": "ERROR",
+      "count": 9,
+      "fixable": 9
+    },
+    {
+      "source": "WordPress.PHP.YodaConditions.NotYoda",
+      "type": "ERROR",
+      "count": 9,
+      "fixable": 0
+    },
+    {
+      "source": "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition",
+      "type": "WARNING",
+      "count": 8,
+      "fixable": 0
+    },
+    {
+      "source": "PSR2.Classes.ClassDeclaration.CloseBraceAfterBody",
+      "type": "ERROR",
+      "count": 6,
+      "fixable": 6
+    },
+    {
+      "source": "Generic.CodeAnalysis.AssignmentInCondition.Found",
+      "type": "WARNING",
+      "count": 5,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Commenting.FunctionComment.SpacingAfterParamType",
+      "type": "ERROR",
+      "count": 5,
+      "fixable": 5
+    },
+    {
+      "source": "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure",
+      "type": "ERROR",
+      "count": 5,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.unlink_unlink",
+      "type": "WARNING",
+      "count": 5,
+      "fixable": 0
+    },
+    {
+      "source": "NormalizedArrays.Arrays.ArrayBraceSpacing.SpaceAfterArrayOpenerMultiLine",
+      "type": "ERROR",
+      "count": 4,
+      "fixable": 4
+    },
+    {
+      "source": "NormalizedArrays.Arrays.ArrayBraceSpacing.SpaceBeforeArrayCloserMultiLine",
+      "type": "ERROR",
+      "count": 4,
+      "fixable": 4
+    },
+    {
+      "source": "NormalizedArrays.Arrays.CommaAfterLast.MissingMultiLineCloserSameLine",
+      "type": "ERROR",
+      "count": 4,
+      "fixable": 4
+    },
+    {
+      "source": "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Commenting.FunctionComment.IncorrectTypeHint",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.Commenting.FunctionComment.ParamNameNoMatch",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "Universal.Operators.DisallowShortTernary.Found",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.DB.DirectDatabaseQuery.NoCaching",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.DB.PreparedSQL.NotPrepared",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Security.NonceVerification.Missing",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+      "type": "ERROR",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_chmod",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fread",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir",
+      "type": "WARNING",
+      "count": 3,
+      "fixable": 0
+    },
+    {
+      "source": "Generic.Commenting.DocComment.SpacingBeforeTags",
+      "type": "ERROR",
+      "count": 2,
+      "fixable": 2
+    },
+    {
+      "source": "Squiz.Commenting.ClassComment.Missing",
+      "type": "ERROR",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Arrays.ArrayIndentation.CloseBraceNotAligned",
+      "type": "ERROR",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Security.EscapeOutput.ExceptionNotEscaped",
+      "type": "ERROR",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fclose",
+      "type": "WARNING",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_fopen",
+      "type": "WARNING",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_is_writable",
+      "type": "WARNING",
+      "count": 2,
+      "fixable": 0
+    },
+    {
+      "source": "Generic.Formatting.MultipleStatementAlignment.IncorrectWarning",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 1
+    },
+    {
+      "source": "PEAR.Functions.FunctionCallSignature.Indent",
+      "type": "ERROR",
+      "count": 1,
+      "fixable": 1
+    },
+    {
+      "source": "Squiz.Commenting.VariableComment.WrongStyle",
+      "type": "ERROR",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "Squiz.PHP.DisallowSizeFunctionsInLoops.Found",
+      "type": "ERROR",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "Universal.NamingConventions.NoReservedKeywordParameterNames.defaultFound",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "Universal.NamingConventions.NoReservedKeywordParameterNames.listFound",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Arrays.MultipleStatementAlignment.LongIndexSpaceBeforeDoubleArrow",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 1
+    },
+    {
+      "source": "WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.Security.EscapeOutput.OutputNotEscaped",
+      "type": "ERROR",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 0
+    },
+    {
+      "source": "WordPress.WP.CapitalPDangit.MisspelledInText",
+      "type": "WARNING",
+      "count": 1,
+      "fixable": 1
+    }
+  ],
+  "files": [
+    {
+      "path": "includes/admin/class-install-page.php",
+      "sha256": "83f701588c6923ebf24e9fd786f40cb48fa0c85971078ec4665512bab539c576",
+      "errors": 59,
+      "warnings": 9
+    },
+    {
+      "path": "includes/admin/class-manual-check.php",
+      "sha256": "14d36d8358c4ba49b71972cef189bcd2565156ff24455935bffeea571db2b53b",
+      "errors": 7,
+      "warnings": 4
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "sha256": "10bfc639a51c16693ae4e7f4d70d07bcc40d6d42d300ec2fd30aa2a10b8ad7fe",
+      "errors": 38,
+      "warnings": 3
+    },
+    {
+      "path": "includes/class-admin-nonce.php",
+      "sha256": "a5ba4ba78c499de9ae5be5c1ef793c7fb1df521468da0f4d15f199e8eb74edef",
+      "errors": 2,
+      "warnings": 0
+    },
+    {
+      "path": "includes/class-environment.php",
+      "sha256": "977835529acb2f4abd10383c446db4429549eb2302ad4ba030d23ece4d679d80",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "path": "includes/class-plugin.php",
+      "sha256": "237f894b144867d268cc3c8d4b77eba84ef73a6fc0b53f3bd6f8604f2bb09834",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "path": "includes/github/class-api-client.php",
+      "sha256": "c5d6004f52e9e5ef8df54138e7b1e02f4604ec1ce9a7278b2b66045aaf22df4d",
+      "errors": 4,
+      "warnings": 2
+    },
+    {
+      "path": "includes/github/class-cached-releases.php",
+      "sha256": "9268e1acf88543f8d225459232aff65a9c3fe334f592d37aa5167a19fb248363",
+      "errors": 34,
+      "warnings": 4
+    },
+    {
+      "path": "includes/github/class-check-state.php",
+      "sha256": "00c160db0b96bee5d0ae6de2e94187d6970c6e0529698c07061731c3d68baa31",
+      "errors": 4,
+      "warnings": 40
+    },
+    {
+      "path": "includes/github/class-release-asset.php",
+      "sha256": "98c32635b02d108f4454e1b9a7df79c5a836781009d3d5624bdba4d6874a35ed",
+      "errors": 9,
+      "warnings": 3
+    },
+    {
+      "path": "includes/github/class-release-candidate.php",
+      "sha256": "cecde36a2d4b01b28b83bd9fbba37d09d8c4714a5031b320ce73c3f7e73b7921",
+      "errors": 3,
+      "warnings": 0
+    },
+    {
+      "path": "includes/github/class-release-check.php",
+      "sha256": "fc571cba6506ac8cdd175804b18386dbe4b32d57b5b80aa896f06b4fc9851acf",
+      "errors": 5,
+      "warnings": 0
+    },
+    {
+      "path": "includes/github/class-release-selector.php",
+      "sha256": "f9e4dc5f75db2c859e85eea1958f4fed8a4e03b662a2750f35b4870ec0f2395a",
+      "errors": 2,
+      "warnings": 0
+    },
+    {
+      "path": "includes/github/class-release-tag.php",
+      "sha256": "c5f580933d3e8c8b84850f2dc0cc8bf19243b91f135508ef829659f6d62cbdc4",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "path": "includes/github/class-repository.php",
+      "sha256": "e07a4a24945b24f034b7cad458151d6cc464081f268d3b7bb047c6cc3bd19721",
+      "errors": 1,
+      "warnings": 0
+    },
+    {
+      "path": "includes/github/class-stable-releases.php",
+      "sha256": "fb14b2304f49593844069ef24acaf70b0b7a56b0a3c2816906e46b31f1c0c2da",
+      "errors": 7,
+      "warnings": 2
+    },
+    {
+      "path": "includes/github/class-version-comparison.php",
+      "sha256": "e46c66c469d9569cc9470c80d80ac5d662bac2b9943ead67267b3fb3e5d998ea",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "sha256": "30462edffccdba8b657b944eb0b6d1182f7b8e5332cbfd77bdac52d0759fb343",
+      "errors": 5,
+      "warnings": 5
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "sha256": "be83cd3de25ea7c07c55715b655da095d9ea7950f455253b31f59bca3ea7541f",
+      "errors": 141,
+      "warnings": 19
+    },
+    {
+      "path": "includes/installation/class-install-upgrader.php",
+      "sha256": "91efd9477c90fbefa5a06a4600702103e6921a1d11114a0edf9372d4bb5f53f7",
+      "errors": 12,
+      "warnings": 0
+    },
+    {
+      "path": "includes/installation/class-package-discovery.php",
+      "sha256": "0bc4b39bc269a9179997bf4208b82ad7bd9f9bba818ef829ff76488da3f9195c",
+      "errors": 4,
+      "warnings": 1
+    },
+    {
+      "path": "includes/installation/class-release-discovery.php",
+      "sha256": "22a33acd0a915b1c5959abf73d92e3f659e223d90e568545c34f5f1f79f57edc",
+      "errors": 3,
+      "warnings": 4
+    },
+    {
+      "path": "includes/installation/class-review-record.php",
+      "sha256": "b51097eb7edd0f5ca0df758325dd8785908241dc9d899a2045fb0de4de959266",
+      "errors": 41,
+      "warnings": 22
+    },
+    {
+      "path": "includes/installation/class-review-result.php",
+      "sha256": "c0c2df77197243b3c9abe9a666160cef0b733f11176bc0647f1269dc0e37d474",
+      "errors": 4,
+      "warnings": 0
+    },
+    {
+      "path": "includes/installation/class-review-service.php",
+      "sha256": "51cd2abd5971715dae1f587ccfc4512575e055e72d37b62fa66fedb9ac9dd6ec",
+      "errors": 28,
+      "warnings": 1
+    },
+    {
+      "path": "includes/installation/class-review-storage.php",
+      "sha256": "c309b1b7c11d60239cc34eb34a0a014e02309463f63812006acdcf98a10c90ac",
+      "errors": 19,
+      "warnings": 2
+    },
+    {
+      "path": "includes/packages/class-archive-manifest.php",
+      "sha256": "a9ffbb89dd22761b69fe14af07d1a0e816d650e7b82b5751fb8d71f4c28de45d",
+      "errors": 11,
+      "warnings": 0
+    },
+    {
+      "path": "includes/packages/class-asset-downloader.php",
+      "sha256": "150cf9f4a8072064ada544503636e0bccd12ed5c7d5dcf00f079345f149b2696",
+      "errors": 22,
+      "warnings": 7
+    },
+    {
+      "path": "includes/packages/class-packaged-plugin.php",
+      "sha256": "c3db971a6ef9fafcf048f68ad5967a12c286960e48916f1e86c7d8e789b52e5e",
+      "errors": 10,
+      "warnings": 1
+    },
+    {
+      "path": "includes/packages/class-plugin-headers.php",
+      "sha256": "c26aaf343d97329202736c54ac3aae3c947b4c5ee61cde6b4a841b5acf673ef2",
+      "errors": 9,
+      "warnings": 6
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "sha256": "8243017eab95396c46f46d0b421a47eadb00b3a7b0d036baf6d23a137bd28ca8",
+      "errors": 21,
+      "warnings": 8
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "sha256": "57d54ece7fcfcb7143c30834662d4702818ba101c42ab42cc9f2cd90486b8255",
+      "errors": 27,
+      "warnings": 16
+    },
+    {
+      "path": "includes/packages/class-zip-contents.php",
+      "sha256": "1aea279ac48d49bbf434a62a258728f382e1d7563b75f5dcd25025f8f712e1ac",
+      "errors": 29,
+      "warnings": 3
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "sha256": "995b6d8401cd9f160610d5921f2b1469371ef443866dd059808f41e38f4b8d3a",
+      "errors": 34,
+      "warnings": 9
+    },
+    {
+      "path": "includes/registry/class-installed-plugins.php",
+      "sha256": "633e39a6fc8709c8dd290962436ec377bc6c97e1b46540a54d1d1aa564107e38",
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "path": "includes/registry/class-managed-plugins.php",
+      "sha256": "112bc71c6d86c86202a648c150d344c318d767d3db44f5cdc9fa1727750b15e7",
+      "errors": 16,
+      "warnings": 0
+    },
+    {
+      "path": "includes/registry/class-option-storage.php",
+      "sha256": "f0da396d89bb7dc768e65c7058eae86b799963d3a0a03266b66d53d160dcb735",
+      "errors": 0,
+      "warnings": 1
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "sha256": "974be54bce52d5e3cff86860b0ad66ee3b91dc2cf6c22d6e27bb7493858acfa7",
+      "errors": 6,
+      "warnings": 0
+    },
+    {
+      "path": "includes/registry/class-registry-lock.php",
+      "sha256": "d72a627e52eb0a3f37155c6c78cac33392f29bdcfb92126c6f4ad0450f438b60",
+      "errors": 3,
+      "warnings": 2
+    },
+    {
+      "path": "includes/registry/class-registry.php",
+      "sha256": "76d8cf9289989120164d9890717557fdcc886c544952152dd219ea0054a8c024",
+      "errors": 16,
+      "warnings": 6
+    },
+    {
+      "path": "includes/registry/class-self-registration.php",
+      "sha256": "69f871d87f0d834eb0df1379f424b976a7cc4bb065e7d22ec58b8e55569d9c71",
+      "errors": 5,
+      "warnings": 0
+    },
+    {
+      "path": "includes/registry/class-update-uri.php",
+      "sha256": "86fab0dac4fadbe87ec1af84b9b5dc34aa364b8ed25c67b009d5e9054e8ac8b4",
+      "errors": 1,
+      "warnings": 0
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "sha256": "aa0a1a9ed0aa2bc1680dc02230d8176a330d387ffa6b1ff13dae211ce2ef1d45",
+      "errors": 110,
+      "warnings": 19
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "sha256": "547213d673cd7a50a57ada5b7d35b4852cdde74a5893c0b3376e8b48ac61c09a",
+      "errors": 86,
+      "warnings": 27
+    },
+    {
+      "path": "includes/updates/class-plugin-information.php",
+      "sha256": "cc5d812a9f619d5e67e512435441a9c5e6d725f30e06c5a92a68ffa7b033e006",
+      "errors": 7,
+      "warnings": 0
+    },
+    {
+      "path": "includes/updates/class-request-handoff.php",
+      "sha256": "dd4f0703234c9979b0df83a6f7ac0a63eae039b00181f62eff754f02da18f4c6",
+      "errors": 41,
+      "warnings": 4
+    },
+    {
+      "path": "includes/updates/class-self-update-metadata.php",
+      "sha256": "6907e01dc153a00a3dff138ac137d6b70bb3eb0e4c9c1824937094309a54fab4",
+      "errors": 2,
+      "warnings": 0
+    },
+    {
+      "path": "includes/updates/class-session-upgrader.php",
+      "sha256": "cbedf5b06ae94287fa640389bf735f8275141056014056f67bf5d518f0dcc244",
+      "errors": 9,
+      "warnings": 0
+    },
+    {
+      "path": "includes/updates/class-update-metadata.php",
+      "sha256": "c389692959e823b11534a65934232f38d5a62623b05eb0fc6e94ed08751033dd",
+      "errors": 12,
+      "warnings": 1
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "sha256": "a87bd9d9af32b32f5bf264d36ea167ed563504e9ab5a8f2e7c8b7170cc6fcfe5",
+      "errors": 29,
+      "warnings": 3
+    },
+    {
+      "path": "includes/updates/class-upgrade-lock.php",
+      "sha256": "dfae15530270af4fc6b51fa7ffe5b02147e3941066820f7a26bd2ce58628aca3",
+      "errors": 10,
+      "warnings": 4
+    },
+    {
+      "path": "includes/updates/class-validated-handoff.php",
+      "sha256": "8113df6801d6fe9fbe17812f45b6c6883f589d72e480b463fae290edb1eabe66",
+      "errors": 43,
+      "warnings": 5
+    },
+    {
+      "path": "wordpress-github-updater.php",
+      "sha256": "7147cd1fd2f4b3aaea5a4f81ea88f3304daf2a62a8005d6137a428ba685b9c1d",
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "ruleset_sha256": "9e72b1cda6f636c3ce81f0c3fb168f66caa3f7a2f3db51e7c117132c5a62f95e",
+  "lock_sha256": "cbf8202b5fa92cc55cd123dfcc3501c493b2333e496bcd0ed92b547034f025cd"
+}
