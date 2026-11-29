@@ -56,7 +56,7 @@ If a management form expires or cannot be verified, refresh the page and use the
 
 ## Current scope
 
-Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, Multisite updates/rollback and minimum runtimes remain release-test gaps. The updater’s own repository is [brock10t/WordPress-GitHub-Updater](https://github.com/brock10t/WordPress-GitHub-Updater). Its built-in identity is wired into native update checks and the guarded update path without a manual registration. Release packaging has local validation and isolated bootstrap coverage; successful self-replacement still needs verification. Private repositories and themes remain unsupported.
+Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, Multisite updates/rollback and minimum runtimes remain release-test gaps. The updater’s own repository is [brock10t/WordPress-GitHub-Updater](https://github.com/brock10t/WordPress-GitHub-Updater). Its built-in identity is wired into native update checks and the guarded update path without a manual registration. Release packaging, native self-replacement and fresh post-update loading have isolated verification; failure-path and broader release testing remain in progress. Private repositories and themes remain unsupported.
 
 ## Documentation
 
