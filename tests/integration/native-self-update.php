@@ -1,9 +1,10 @@
 <?php
 /**
  * Native active self replacement and fresh post-update bootstrap in a private tree.
- * Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0
+ * Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures]
  * Uses real locks and one owned disposable SQL option; no source-site mutation.
  */
+require_once dirname( __DIR__ ) . '/support/self-update-failures.php';
 function self_assert( bool $ok, string $message ): void { if ( ! $ok ) { throw new RuntimeException( $message ); } }
 function self_erase( string $path ): void {
  if ( is_link( $path ) || ! is_dir( $path ) ) { if ( file_exists( $path ) || is_link( $path ) ) { unlink( $path ); } return; }
@@ -15,6 +16,10 @@ function self_source_hash(): string {
  sort( $files ); return hash( 'sha256', implode( '', array_map( 'hash_file_for_self_fixture', $files ) ) );
 }
 function hash_file_for_self_fixture( string $file ): string { return hash_file( 'sha256', $file ); }
+function self_tree_hash( string $root ): string {
+ $files=array();foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS))as$file){if($file->isFile()){$files[substr($file->getPathname(),strlen($root)+1)]=hash_file('sha256',$file->getPathname());}}
+ ksort($files);return hash('sha256',serialize($files));
+}
 function self_worker( string $root, string $state_path, string $phase ): bool {
  $process = proc_open( array( PHP_BINARY, __FILE__, $root, '--worker', $state_path, $phase ), array( 1=>array( 'pipe', 'w' ), 2=>array( 'pipe', 'w' ) ), $pipes );
  self_assert( is_resource( $process ), 'Cannot start native self-update worker.' );
@@ -27,9 +32,11 @@ function self_worker( string $root, string $state_path, string $phase ): bool {
 }
 $root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
 if ( false === $root || ! is_file( $root . '/wp-load.php' ) || ! is_file( $root . '/wp-config.php' ) || ! isset( $argv[2], $argv[3] ) ) {
- fwrite( STDERR, "Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0\n" ); exit( 2 );
+ fwrite( STDERR, "Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures]\n" ); exit( 2 );
 }
 if ( '--worker' !== $argv[2] ) {
+ $failures = 'failures' === ( $argv[4] ?? '' );
+ self_assert( ! isset( $argv[4] ) || $failures, 'Optional mode must be failures.' );
  $asset = realpath( $argv[2] );
  self_assert( false !== $asset && 'wordpress-github-updater.zip' === basename( $asset ) && ! is_link( $argv[2] ), 'Expected the uploaded-asset ZIP.' );
  $id = bin2hex( random_bytes( 6 ) ); $fixture = sys_get_temp_dir() . '/10t-self-update-' . $id;
@@ -42,7 +49,12 @@ if ( '--worker' !== $argv[2] ) {
  file_put_contents( $state_path, json_encode( array( 'fixture'=>$fixture, 'key'=>'10t_self_update_' . $id, 'tag'=>$argv[3], 'owns_option'=>false, 'source_hash'=>self_source_hash() ) ) ); chmod( $state_path, 0600 );
  $ok = false; $clean = false;
  try {
-  $ok = self_worker( $root, $state_path, 'prepare' ) && self_worker( $root, $state_path, 'upgrade' ) && self_worker( $root, $state_path, 'fresh' );
+  $ok = self_worker( $root, $state_path, 'prepare' );
+  if ( $ok && $failures ) {
+   foreach ( array_keys( self_failure_cases() ) as $case ) { if ( ! self_worker( $root, $state_path, 'failure:' . $case ) ) { $ok = false; break; } }
+   if ( $ok ) { $ok = self_worker( $root, $state_path, 'failure-fresh' ); }
+  }
+  if ( $ok ) { $ok = self_worker( $root, $state_path, 'upgrade' ) && self_worker( $root, $state_path, 'fresh' ); }
  } finally {
   $clean = self_worker( $root, $state_path, 'cleanup' );
   $final_state = json_decode( file_get_contents( $state_path ), true );
@@ -51,7 +63,7 @@ if ( '--worker' !== $argv[2] ) {
  }
  exit( $ok && $clean ? 0 : 1 );
 }
-self_assert( isset( $argv[4] ) && in_array( $argv[4], array( 'prepare', 'upgrade', 'fresh', 'cleanup' ), true ), 'Unknown private worker phase.' );
+self_assert( isset( $argv[4] ) && ( in_array( $argv[4], array( 'prepare', 'upgrade', 'fresh', 'cleanup', 'failure-fresh' ), true ) || ( str_starts_with( $argv[4], 'failure:' ) && isset( self_failure_cases()[substr( $argv[4], 8 )] ) ) ), 'Unknown private worker phase.' );
 $state_path = $argv[3]; $phase = $argv[4]; $state = json_decode( file_get_contents( $state_path ), true, 512, JSON_THROW_ON_ERROR );
 $fixture = $state['fixture']; $key = $state['key'];
 self_assert( realpath( $fixture ) === $fixture && dirname( $state_path ) === $fixture && 1 === preg_match( '/\A10t_self_update_[a-f0-9]{12}\z/', $key ), 'Invalid ownership manifest.' );
@@ -62,7 +74,7 @@ define( 'ABSPATH', $fixture . '/core/' ); define( 'WP_ADMIN', true ); define( 'W
 define( 'WP_CONTENT_DIR', $fixture . '/content' ); define( 'WP_PLUGIN_DIR', WP_CONTENT_DIR . '/plugins' );
 define( 'WP_LANG_DIR', WP_CONTENT_DIR . '/languages' ); define( 'WP_TEMP_DIR', $fixture . '/temp' ); define( 'FS_METHOD', 'direct' ); define( 'DISABLE_WP_CRON', true );
 $pre = static function ( string $hook, callable $callback, int $args = 0 ): void { $GLOBALS['wp_filter'][$hook][10][] = array( 'function'=>$callback, 'accepted_args'=>$args ); };
-$pre( 'pre_option_active_plugins', static fn() => in_array( $phase, array( 'upgrade', 'fresh' ), true ) ? array( $basename, $other ) : array() );
+$pre( 'pre_option_active_plugins', static fn() => ( in_array( $phase, array( 'upgrade', 'fresh', 'failure-fresh' ), true ) || str_starts_with( $phase, 'failure:' ) ) ? array( $basename, $other ) : array() );
 $pre( 'pre_option_auto_update_plugins', static fn() => array( $basename, $other ) );
 $pre( 'pre_option_' . $registry_name, static fn() => get_option( $key, false ) );
 $pre( 'pre_option_cron', static fn() => array( 'version'=>2, ( time() + 3600 )=>array( 'wp_delete_temp_updater_backups'=>array( md5( serialize( array() ) )=>array( 'schedule'=>'weekly', 'args'=>array(), 'interval'=>604800 ) ) ) ) );
@@ -104,6 +116,7 @@ if ( 'prepare' === $phase ) {
  $ordinary = new TenT\GitHubUpdater\Registry\Registration( $other, 'owner', 'other' );
  $envelope = array( 'schema_version'=>1, 'registrations'=>array( $other=>$ordinary->to_array() ) );
  self_assert( add_option( $key, $envelope, '', false ), 'Disposable SQL option collision.' );
+ $state['baseline_hash'] = self_tree_hash( WP_PLUGIN_DIR . '/wordpress-github-updater' );
  $state['owns_option'] = true; $state['version'] = $headers['Version']; $state['registry_raw'] = $raw_registry(); $state['other_hash'] = hash_file( 'sha256', WP_PLUGIN_DIR . '/' . $other ); $save();
  self_assert( $state['actual'] === $actual(), 'Preparation changed source-site options.' );
  echo "PASS: protected complete target ZIP validated; private 0.0.9 baseline and unrelated SQL registration prepared.\n";
@@ -114,20 +127,35 @@ if ( 'prepare' === $phase ) {
 } else {
  self_assert( class_exists( 'TenT\\GitHubUpdater\\Plugin', false ) && str_starts_with( ( new ReflectionClass( 'TenT\\GitHubUpdater\\Plugin' ) )->getFileName(), WP_PLUGIN_DIR . '/' ), 'Fresh bootstrap did not load isolated updater code.' );
  self_assert( $state['registry_raw'] === $raw_registry(), 'Private registration changed across requests.' );
- $package_requests = 0;
+ $package_requests = 0; $metadata_requests = 0;
+ $failure_case = str_starts_with( $phase, 'failure:' ) ? substr( $phase, 8 ) : '';
+ $http_profile = 'forced_refresh_failure' === $failure_case ? '' : $failure_case;
+ $package_body = self_failure_package( $http_profile, $zip, $state['version'] );
  $api = 'https://api.github.com/repos/brock10t/wordpress-github-updater';
- $release = array( 'id'=>1, 'tag_name'=>$state['tag'], 'draft'=>false, 'prerelease'=>false, 'published_at'=>'2026-11-29T12:00:00Z', 'assets'=>array( array( 'id'=>10, 'name'=>'wordpress-github-updater.zip', 'state'=>'uploaded', 'size'=>filesize( $zip ), 'url'=>$api . '/releases/assets/10', 'browser_download_url'=>'https://github.com/brock10t/wordpress-github-updater/releases/download/' . $state['tag'] . '/wordpress-github-updater.zip' ) ) );
- $GLOBALS['self_fixture_http'] = static function ( $pre, $args, $url ) use ( $api, $release, $zip, &$package_requests ) {
-  if ( $url === $api . '/releases/assets/10' && ! empty( $args['stream'] ) ) { ++$package_requests; self_assert( str_starts_with( $args['filename'], WP_TEMP_DIR . '/' ), 'Download escaped private temp directory.' ); copy( $zip, $args['filename'] ); return array( 'response'=>array( 'code'=>200 ), 'headers'=>array(), 'body'=>'' ); }
+ $release = array( 'id'=>1, 'tag_name'=>$state['tag'], 'draft'=>false, 'prerelease'=>false, 'published_at'=>'2026-11-29T12:00:00Z', 'assets'=>array( array( 'id'=>10, 'name'=>'wordpress-github-updater.zip', 'state'=>'uploaded', 'size'=>strlen( $package_body ), 'url'=>$api . '/releases/assets/10', 'browser_download_url'=>'https://github.com/brock10t/wordpress-github-updater/releases/download/' . $state['tag'] . '/wordpress-github-updater.zip' ) ) );
+ $release = self_failure_release( $http_profile, $release );
+ $GLOBALS['self_fixture_http'] = static function ( $pre, $args, $url ) use ( $api, $release, $package_body, &$package_requests, &$metadata_requests, &$http_profile ) {
+  if ( $url === $api . '/releases/assets/10' && ! empty( $args['stream'] ) ) { ++$package_requests; self_assert( str_starts_with( $args['filename'], WP_TEMP_DIR . '/' ), 'Download escaped private temp directory.' ); if ( 'download_not_found' === $http_profile ) { return self_failure_response( array(), 404 ); }
+   if ( 'download_redirect' === $http_profile ) { return self_failure_response( '', 302, array( 'location'=>'https://evil.example/REMOTE_SECRET.zip' ) ); }
+   file_put_contents( $args['filename'], $package_body ); return array( 'response'=>array( 'code'=>200 ), 'headers'=>array(), 'body'=>'' ); }
+  if ( str_starts_with( $url, $api ) ) { ++$metadata_requests; }
+  $override = self_failure_http( $http_profile, $url, $api ); if ( null !== $override ) { return $override; }
   if ( $url === $api ) { $data = array( 'full_name'=>'brock10t/WordPress-GitHub-Updater', 'private'=>false ); }
-  elseif ( in_array( $url, array( $api . '/releases?per_page=100&page=1', $api . '/releases?per_page=100&page=2' ), true ) ) { $data = str_ends_with( $url, 'page=1' ) ? array( $release ) : array(); }
+  elseif ( in_array( $url, array( $api . '/releases?per_page=100&page=1', $api . '/releases?per_page=100&page=2' ), true ) ) { $data = str_ends_with( $url, 'page=1' ) && 'no_releases' !== $http_profile ? array( $release ) : array(); }
   elseif ( 'https://api.github.com/repos/owner/other' === $url ) { $data = array( 'full_name'=>'owner/other', 'private'=>false ); }
   elseif ( in_array( $url, array( 'https://api.github.com/repos/owner/other/releases?per_page=100&page=1', 'https://api.github.com/repos/owner/other/releases?per_page=100&page=2' ), true ) ) { $data = array(); }
   elseif ( 'api.wordpress.org' === parse_url( $url, PHP_URL_HOST ) && in_array( parse_url( $url, PHP_URL_PATH ), array( '/plugins/update-check/1.1/', '/core/version-check/1.7/', '/themes/update-check/1.1/' ), true ) ) { $data = array( 'offers'=>array(), 'plugins'=>array(), 'themes'=>array(), 'no_update'=>array(), 'translations'=>array() ); }
   else { throw new RuntimeException( 'Unexpected self-update HTTP endpoint.' ); }
   return array( 'response'=>array( 'code'=>200 ), 'headers'=>array( 'content-type'=>'application/json' ), 'body'=>wp_json_encode( $data ) );
  };
- if ( 'upgrade' === $phase ) {
+ if ( '' !== $failure_case ) {
+  self_failure_run( $failure_case, $state, $basename, $zip, $package_requests, $metadata_requests, $http_profile );
+ } elseif ( 'failure-fresh' === $phase ) {
+  self_assert( $state['baseline_hash'] === self_tree_hash( WP_PLUGIN_DIR . '/wordpress-github-updater' ) && true === ( $GLOBALS['self_baseline_fixture_booted'] ?? null ) && is_plugin_active( $basename ) && has_filter( 'upgrader_pre_download' ), 'Fresh request did not preserve/load failed-check baseline.' );
+  wp_update_plugins( array( 'self_failure_recovered'=>true ) ); $updates = get_site_transient( 'update_plugins' );
+  self_assert( ( $updates->response[$basename]->new_version ?? null ) === $state['version'] && 0 === $package_requests, 'Fresh healthy metadata did not recover an eligible self offer.' );
+  echo "PASS: fresh request after failures boots unchanged active updater and recovers native self offer without package download.\n";
+ } elseif ( 'upgrade' === $phase ) {
   self_assert( '0.0.9' === get_plugins()[$basename]['Version'] && true === ( $GLOBALS['self_baseline_fixture_booted'] ?? null ) && is_file( WP_PLUGIN_DIR . '/wordpress-github-updater/includes/obsolete-fixture.php' ), 'Baseline version/marker/obsolete file was not loaded.' );
   wp_update_plugins( array( 'self_fixture'=>true ) ); $updates = get_site_transient( 'update_plugins' ); $offer = $updates->response[$basename] ?? null;
   self_assert( is_object( $offer ) && $offer->new_version === $state['version'] && $offer->package === $api . '/releases/assets/10', 'Native core did not compose built-in self offer.' );
