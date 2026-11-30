@@ -8,6 +8,7 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
+| Normal single-site installation | Native local-ZIP installation, exact release file hashes, inactive-after-install, activation, fresh-process hooks, deactivation and fresh inactive bootstrap on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 | Authenticated browser upload/activation; final v1 release artifact |
 | Recognition and safeguards | Real PHP8.2–8.5 / WordPress6.6 and7.1.5 activation, fresh bootstrap, SQL registry, metadata offer and package gates; real PHP8.1/WordPress6.5 native rejection and forced-active safeguards | Future runtime releases and alternate configurations |
 | Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, persistent caches and additional runtime/configuration combinations |
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
@@ -46,6 +47,21 @@ Verified on 2026-11-29:
 |8.1.34|6.6 and6.5|Real unsupported-PHP/both standalone checks, native activation rejection and safe forced-active bootstrap|
 
 The native worker uses normal core debug settings and excludes engine deprecations for old core on newer PHP; standalone plugin tests run with `E_ALL`. This does not certify upstream core as deprecation-free. Native update health requests are mocked; no browser, live GitHub release or real HTTP health evidence is added. These rows cover representative minimum/current endpoints, not every intermediate WordPress release or future PHP version. Broader Multisite updating/rollback, persistent caches, routers and crash/failover remain open release checks.
+
+## Normal single-site installation audit
+
+Use a new private output directory and the existing rootless harness:
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-normal-install-new-run \
+  --normal-install-only --php 8.2 8.5
+```
+
+The container-only `tests/integration/native-normal-install.php` creates a fresh private WordPress database without loading the updater. It removes the known inactive source copy, then installs the newly built ZIP with native `Plugin_Upgrader` and direct filesystem access. Installation must succeed with no skin errors, leave the plugin inactive, expose the correct native headers and produce exactly the ZIP's complete file inventory and SHA256 hashes. Native activation must succeed; a separate process must load the installed coordinator/admin/update/guard hooks. Native deactivation must leave files, registry and automatic-update choices intact, and another process must remain inactive without loading updater classes or update/guard hooks. Activation must not persist a self-registration. No maintenance file may remain.
+
+All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-11-29. Each phase requires an explicit success marker, not merely exit status zero. HTTP and mail are disabled before bootstrap; private database readiness waits for TCP rather than MariaDB's temporary initialization socket. Container and network cleanup passed. This is native API/CLI evidence for a development ZIP, not an authenticated browser upload, alternate filesystem test or certification of the future v1.0.0 artifact. The local development installations are not used as mutation targets.
 
 ## Contribution workflow
 
