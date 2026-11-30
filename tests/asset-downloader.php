@@ -22,6 +22,7 @@ namespace {
 		verify_download( $args['stream'] && $args['sslverify'] && 0 === $args['redirection'] && false === $args['decompress'] && 0 < $args['timeout'] && $args['timeout'] <= 20 && 101 === $args['limit_response_size'], 'Stream/TLS/time/byte limits applied on every hop' );
 		verify_download( 'identity' === $args['headers']['Accept-Encoding'] && 'application/octet-stream' === $args['headers']['Accept'] && ! isset( $args['headers']['Authorization'] ) && array() === $args['cookies'], 'No credentials or content encoding' );
 		verify_download( str_starts_with( $url, 'https://api.github.com/' ) === isset( $args['headers']['X-GitHub-Api-Version'] ), 'API headers not forwarded to storage' );
+		clearstatcache( true, $args['filename'] );
 		verify_download( 0 === filesize( $args['filename'] ) && 0600 === ( fileperms( $args['filename'] ) & 0777 ), 'Restricted temporary file cleared before each hop' );
 		$GLOBALS['requests'][] = $url;
 		$GLOBALS['download_clock'] += $expected[3] ?? 0;

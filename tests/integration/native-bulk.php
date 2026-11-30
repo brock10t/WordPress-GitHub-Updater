@@ -47,6 +47,7 @@ if ( is_multisite() ) {
 }
 wp_installing( false );
 wp_using_ext_object_cache( true );
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once ABSPATH . 'wp-admin/includes/file.php';
 require_once ABSPATH . 'wp-admin/includes/update.php';
 require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';

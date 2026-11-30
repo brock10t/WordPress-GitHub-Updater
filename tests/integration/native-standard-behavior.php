@@ -32,7 +32,7 @@ $body="<?php\n/*\nPlugin Name: Managed lifecycle fixture\nVersion: 1.0\nUpdate U
 mkdir(WP_PLUGIN_DIR.'/'.$slug);file_put_contents(WP_PLUGIN_DIR.'/'.$managed,$body);mkdir(dirname(WP_PLUGIN_DIR.'/'.$other));file_put_contents(WP_PLUGIN_DIR.'/'.$other,"<?php\n/*\nPlugin Name: Unrelated provider fixture\nVersion: 1.0\nUpdate URI: https://example.test/provider\n*/\n");
 $managed_hash=hash_file('sha256',WP_PLUGIN_DIR.'/'.$managed);$other_hash=hash_file('sha256',WP_PLUGIN_DIR.'/'.$other);
 $names=array('active_plugins','auto_update_plugins','wordpress_github_updater_registry','recently_activated','uninstall_plugins');$actual=array();foreach($names as $name){$actual[$name]=get_option($name);}
-$initial=array('active_plugins'=>array($other),'auto_update_plugins'=>array($other),'wordpress_github_updater_registry'=>array('schema_version'=>1,'registrations'=>array()));
+$initial=array('recently_activated'=>array(),'uninstall_plugins'=>array(),'active_plugins'=>array($other),'auto_update_plugins'=>array($other),'wordpress_github_updater_registry'=>array('schema_version'=>1,'registrations'=>array()));
 $owned=array();$filters=array();$fixture_keys=array();
 $http_requests=array();
 try {

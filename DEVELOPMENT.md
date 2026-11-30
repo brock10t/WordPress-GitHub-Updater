@@ -8,19 +8,44 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 
 | Area | Recorded evidence | Still required |
 | --- | --- | --- |
-| Recognition and safeguards | Native single-site activation on WordPress 7.1.5 / PHP 8.5.4; earlier real PHP 8.1.34 with WordPress doubles and process-local native activation version override | Actual WordPress 6.6 / PHP 8.2 and full unsupported-runtime matrix |
-| Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, minimum runtimes and persistent caches |
+| Recognition and safeguards | Real PHP8.2–8.5 / WordPress6.6 and7.1.5 activation, fresh bootstrap, SQL registry, metadata offer and package gates; real PHP8.1/WordPress6.5 native rejection and forced-active safeguards | Future runtime releases and alternate configurations |
+| Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, persistent caches and additional runtime/configuration combinations |
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and live public self-update releases |
-| Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline, browser/automatic/Multisite self updates and minimum runtimes |
+| Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline and browser/automatic/Multisite self updates |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
-| New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage and minimum runtimes |
+| New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. The user subsequently reported successful web installation in a separate installation; its filesystem configuration and runtime versions were not supplied.
 
-Existing integration results assume a stable primary database and cooperative writers. They do not prove crash-safe atomicity, failover recovery or correctness against privileged uncoordinated PHP. The shared-registry Multisite acceptance criterion passed real SQL/runtime checks across two networks and three sites. Do not treat that administration evidence as proof of Multisite updating/rollback or minimum-version execution.
+Existing integration results assume a stable primary database and cooperative writers. They do not prove crash-safe atomicity, failover recovery or correctness against privileged uncoordinated PHP. The shared-registry Multisite acceptance criterion passed real SQL/runtime checks across two networks and three sites. Do not treat that administration evidence as proof of Multisite updating/rollback. The runtime matrix below separately verifies minimum-version execution.
+
+## Disposable runtime matrix
+
+Run the opt-in harness with an accessible rootless Docker daemon:
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-runtime-matrix-new-run
+```
+
+The output directory must be new. `--context` defaults to `rootless`; `--php 8.2 8.1` selects a smaller run. Docker images are development tools, never plugin dependencies. Cached official WordPress/PHP images and MariaDB10.11 are used by immutable image ID; missing tags are pulled. The report records image digests and exact runtime versions. WordPress6.6/6.5 archives are downloaded from wordpress.org and every official file checksum is verified. The current core is copied from the supplied installation's public core files only; it is recorded as a local source, not independently authenticated upstream.
+
+Containers use an internal network, a disposable MariaDB data directory and temporary filesystems. No host directories, database configuration or ports are mounted/published. Only public core, the plugin, PHP tests and the review ZIP enter the containers. The harness supplies fresh private configuration, credentials and databases; HTTP/mail are mocked or blocked. Label-checked cleanup removes only this run's containers and network, including on ordinary failures. Reports and logs remain in the private output directory. Abrupt process termination can require manual removal of the exact labelled resources named by `run_id`; never use broad pruning.
+
+Verified on 2026-11-29:
+
+| PHP | WordPress | Execution |
+| --- | --- | --- |
+|8.2.36,8.3.37,8.4.28,8.5.13|6.6 and local7.1.5|All46 standalone runners on each PHP branch; native activation/fresh hooks, real SQL registration/removal, native metadata offer and complete self-package gate on each pair|
+|8.2.36|6.6|Administration audit, standard lifecycle,23 installation cases,9 automatic and10 bulk scenarios,26 self-release failures/absence plus successful active replacement/fresh bootstrap, full two-network/three-site administration/activation lifecycle|
+|8.2.36|6.5|Native activation rejection; forced-active bootstrap stays inert and renders requirements|
+|8.1.34|6.6 and6.5|Real unsupported-PHP/both standalone checks, native activation rejection and safe forced-active bootstrap|
+
+The native worker uses normal core debug settings and excludes engine deprecations for old core on newer PHP; standalone plugin tests run with `E_ALL`. This does not certify upstream core as deprecation-free. Native update health requests are mocked; no browser, live GitHub release or real HTTP health evidence is added. These rows cover representative minimum/current endpoints, not every intermediate WordPress release or future PHP version. Broader Multisite updating/rollback, persistent caches, routers and crash/failover remain open release checks.
 
 ## Contribution workflow
 
@@ -549,4 +574,4 @@ The behavior-preserving code changes are limited to reviewed condition operand o
 
 Passed on WordPress7.1.5/PHP8.5.4 with the installed XML/cURL/mbstring/ZIP extensions: all46 standalone runners and six Python packaging cases; native release validation/extraction/fresh bootstrap; registry rendering/check/audit; ordinary lifecycle; all23 native installation cases; all9 automatic scenarios; all10 mixed-source bulk scenarios; all26 self failure/absence scenarios followed by valid full self replacement/fresh loading; and the complete real two-network/three-site lifecycle. Native cases ran sequentially with protected private fixtures and source/SQL snapshots. The self tests used a newly built ZIP containing the reformatted runtime, so the old packaged code could not mask regressions. ZIPArchive is now available for native extraction; this extends the earlier environment's PclZip coverage.
 
-Private SQL options/tables/files were cleaned; original registry, activation, auto-update and checked cron/email state remained unchanged in the guarded fixtures. New native checks used mocked HTTP and process-local actors/caches as documented in their sections. WordPress6.6/PHP8.2 execution, old-PHP reruns, authenticated browser, real health HTTP, persistent caches/routers/crash/failover and the broader self-update matrix remain open. Passing standards and these regressions does not replace that release matrix. No system tooling workaround, source version bump, commit or publication was needed for remediation.
+Private SQL options/tables/files were cleaned; original registry, activation, auto-update and checked cron/email state remained unchanged in the guarded fixtures. New native checks used mocked HTTP and process-local actors/caches as documented in their sections. The subsequent runtime matrix above closes the minimum-version and old-PHP rerun gaps. Authenticated browser, real health HTTP, persistent caches/routers/crash/failover and the broader self-update matrix remain open. Passing standards and these regressions does not replace that release matrix. No system tooling workaround, source version bump, commit or publication was needed for remediation.

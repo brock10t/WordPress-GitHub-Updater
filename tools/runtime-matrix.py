@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Opt-in rootless Docker compatibility matrix; no host mounts, ports or database."""
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path, PurePosixPath
+import re
+import secrets
+import stat
+import subprocess
+import tarfile
+import time
+import urllib.request
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+LABEL = 'com.10t.github-updater.runtime-matrix'
+CORE_ROOT_FILES = {'index.php','wp-activate.php','wp-blog-header.php','wp-comments-post.php','wp-cron.php','wp-links-opml.php','wp-load.php','wp-login.php','wp-mail.php','wp-settings.php','wp-signup.php','wp-trackback.php','xmlrpc.php','license.txt','readme.html'}
+CONFIG = '''<?php
+foreach(array('DB_NAME'=>'TEN_T_DB_NAME','DB_USER'=>'TEN_T_DB_USER','DB_PASSWORD'=>'TEN_T_DB_PASSWORD','DB_HOST'=>'TEN_T_DB_HOST')as$name=>$env){define($name,getenv($env));}
+define('DB_CHARSET','utf8mb4');define('DB_COLLATE','');
+$table_prefix='m'.str_replace('.','',getenv('MATRIX_PHP')).'_'.basename(__DIR__).'_';
+foreach(array('AUTH_KEY','SECURE_AUTH_KEY','LOGGED_IN_KEY','NONCE_KEY','AUTH_SALT','SECURE_AUTH_SALT','LOGGED_IN_SALT','NONCE_SALT')as$name){define($name,hash('sha256',getenv('MATRIX_SECRET').$name));}
+if(!defined('WP_DEBUG')){define('WP_DEBUG',false);}
+if(!defined('DISABLE_WP_CRON')){define('DISABLE_WP_CRON',true);}
+if(!defined('FS_METHOD')){define('FS_METHOD','direct');}
+if(!defined('WP_DEFAULT_THEME')){define('WP_DEFAULT_THEME','matrix-fixture');}
+if(!defined('ABSPATH')){define('ABSPATH',__DIR__.'/');}
+require ABSPATH.'wp-settings.php';
+'''
+
+
+def command(args, timeout=600, required=True, input_data=None):
+    result = subprocess.run(args, capture_output=True, timeout=timeout, input=input_data)
+    if required and result.returncode:
+        # Never print a command containing disposable database credentials.
+        raise RuntimeError('Command failed: ' + result.stderr.decode(errors='replace')[-1800:])
+    return result
+
+
+def fetch_core(version, folder):
+    archive_path = folder / ('wordpress-' + version + '.zip')
+    checks_path = folder / ('wordpress-' + version + '-checksums.json')
+    if not archive_path.exists() or not checks_path.exists():
+        with urllib.request.urlopen('https://wordpress.org/wordpress-' + version + '.zip', timeout=45) as response:
+            archive_path.write_bytes(response.read())
+        with urllib.request.urlopen('https://api.wordpress.org/core/checksums/1.0/?version=' + version + '&locale=en_US', timeout=30) as response:
+            checks_path.write_text(json.dumps(json.load(response)['checksums']))
+    checks = json.loads(checks_path.read_text())
+    with zipfile.ZipFile(archive_path) as archive:
+        for name, expected in checks.items():
+            if hashlib.md5(archive.read('wordpress/' + name)).hexdigest() != expected:
+                raise RuntimeError('Official WordPress file checksum mismatch: ' + version + '/' + name)
+    return {'version': version, 'files_verified': len(checks), 'sha256': hashlib.sha256(archive_path.read_bytes()).hexdigest()}
+
+
+def add_bytes(archive, name, data):
+    path = PurePosixPath(name)
+    if path.is_absolute() or '..' in path.parts or '\\' in name:
+        raise ValueError('Unsafe matrix input path.')
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    info.mode = 0o644
+    info.mtime = 0
+    archive.addfile(info, io.BytesIO(data))
+
+
+def input_archive(path, cores, current, package):
+    project_files = [ROOT / 'wordpress-github-updater.php']
+    project_files += list((ROOT / 'includes').rglob('*.php')) + list((ROOT / 'tests').rglob('*.php'))
+    project_files += [ROOT / name for name in ['README.md','ARCHITECTURE.md','DEVELOPMENT.md','DESIGN.md']]
+    with tarfile.open(path, 'w:gz') as archive:
+        for file in sorted(set(project_files)):
+            if file.is_symlink() or not file.is_file():
+                raise ValueError('Matrix inputs must be regular files.')
+            add_bytes(archive, 'wordpress-github-updater/' + file.relative_to(ROOT).as_posix(), file.read_bytes())
+        add_bytes(archive, 'wordpress-github-updater.zip', package.read_bytes())
+        for version in ['6.6','6.5']:
+            with zipfile.ZipFile(cores / ('wordpress-' + version + '.zip')) as source:
+                for entry in source.infolist():
+                    relative = PurePosixPath(entry.filename).relative_to('wordpress')
+                    if entry.is_dir() or str(relative).startswith('wp-content/'):
+                        continue
+                    if stat.S_ISLNK(entry.external_attr >> 16):
+                        raise ValueError('Core archive contains a link.')
+                    add_bytes(archive, 'cores/wp' + version.replace('.','') + '/' + str(relative), source.read(entry))
+        for base in ['wp-admin','wp-includes']:
+            for file in sorted((current / base).rglob('*')):
+                if file.is_symlink():
+                    raise ValueError('Current public core contains a symlink.')
+                if file.is_file() and not any(part.startswith('.') for part in file.relative_to(current).parts):
+                    add_bytes(archive, 'cores/current/' + file.relative_to(current).as_posix(), file.read_bytes())
+        for name in sorted(CORE_ROOT_FILES):
+            file = current / name
+            if file.is_file() and not file.is_symlink():
+                add_bytes(archive, 'cores/current/' + name, file.read_bytes())
+        # No real wp-config, wp-content, database credentials or host plugin copies.
+        for key in ['wp66','wp65','current']:
+            add_bytes(archive, 'cores/' + key + '/wp-config.php', CONFIG.encode())
+            add_bytes(archive, 'cores/' + key + '/wp-content/themes/matrix-fixture/style.css', b'/* Theme Name: Private matrix fixture */')
+            add_bytes(archive, 'cores/' + key + '/wp-content/themes/matrix-fixture/index.php', b'<?php // Private fixture theme.')
+            for file in sorted([ROOT / 'wordpress-github-updater.php', *(ROOT / 'includes').rglob('*.php')]):
+                add_bytes(archive, 'cores/' + key + '/wp-content/plugins/wordpress-github-updater/' + file.relative_to(ROOT).as_posix(), file.read_bytes())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--current-wordpress', required=True, type=Path)
+    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--context', default='rootless')
+    parser.add_argument('--core-cache', default='/tmp/10t-runtime-cores', type=Path)
+    parser.add_argument('--php', nargs='+', default=['8.2','8.3','8.4','8.5','8.1'], choices=['8.1','8.2','8.3','8.4','8.5'])
+    args = parser.parse_args()
+    output = args.output.resolve()
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    args.core_cache.mkdir(parents=True, exist_ok=True)
+    current = args.current_wordpress.resolve(strict=True)
+    docker = ['docker','--context',args.context]
+    command(docker + ['info','--format','{{.ServerVersion}}'], timeout=30)
+    run_id = '10t-runtime-' + secrets.token_hex(6)
+    network = run_id + '-net'
+    db = run_id + '-db'
+    owned = []
+    report = {'run_id':run_id,'context':args.context,'status':'running','cores':{},'images':{},'results':[],'cleanup_complete':False}
+    def save():
+        (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    def execute(container, label, argv, marker=None):
+        result = command(docker + ['exec','--workdir','/workspace/wordpress-github-updater',container,*argv], required=False)
+        text = result.stdout.decode(errors='replace')
+        errors = result.stderr.decode(errors='replace')
+        (output / (label + '.log')).write_text(text + errors)
+        ok = result.returncode == 0 and not errors and (marker is None or marker in text)
+        report['results'].append({'label':label,'passed':ok,'exit_code':result.returncode})
+        save()
+        if not ok:
+            raise RuntimeError('Matrix case failed: ' + label + '\n' + (errors or text)[-1800:])
+        print('PASS: ' + label, flush=True)
+        return text
+    try:
+        for version in ['6.6','6.5']:
+            report['cores'][version] = fetch_core(version, args.core_cache)
+        current_source = (current / 'wp-includes/version.php').read_text()
+        report['cores']['current'] = {'version':re.search(r"\$wp_version\s*=\s*'([^']+)'",current_source)[1], 'source':'local public core only; no wp-config/wp-content'}
+        package = output / 'wordpress-github-updater.zip'
+        command(['python3',str(ROOT / 'tools/build-release.py'),'--allow-dirty','--output',str(package)])
+        payload = output / 'input.tar.gz'
+        input_archive(payload, args.core_cache, current, package)
+        report['input_sha256'] = hashlib.sha256(payload.read_bytes()).hexdigest()
+        save()
+        command(docker + ['network','create','--internal','--label',LABEL+'='+run_id,network])
+        owned.append(('network',network))
+        password = secrets.token_hex(24)
+        root_password = secrets.token_hex(24)
+        secret = secrets.token_hex(32)
+        def image(tag):
+            existing = command(docker + ['image','inspect',tag], required=False)
+            if existing.returncode:
+                command(docker + ['pull',tag])
+                existing = command(docker + ['image','inspect',tag])
+            info = json.loads(existing.stdout)[0]
+            report['images'][tag] = {'id':info['Id'],'digests':info.get('RepoDigests',[])}
+            save()
+            return info['Id']
+        db_image = image('mariadb:10.11')
+        command(docker + ['run','--detach','--name',db,'--label',LABEL+'='+run_id,'--network',network,'--network-alias','database','--tmpfs','/var/lib/mysql:rw','--env','MARIADB_DATABASE=wgu','--env','MARIADB_USER=wgu','--env','MARIADB_PASSWORD='+password,'--env','MARIADB_ROOT_PASSWORD='+root_password,db_image])
+        owned.append(('container',db))
+        for attempt in range(90):
+            ready = command(docker + ['exec',db,'sh','-c','exec mariadb-admin --user=root --password="$MARIADB_ROOT_PASSWORD" ping --silent'], required=False, timeout=10)
+            if ready.returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError('Private database did not become ready.')
+        for php in args.php:
+            container = run_id + '-php' + php.replace('.','')
+            runtime_image = image('wordpress:php'+php+'-apache')
+            command(docker + ['run','--detach','--name',container,'--label',LABEL+'='+run_id,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777','--tmpfs','/workspace:rw,mode=0755','--tmpfs','/var/www/html:rw,mode=0755','--env','TEN_T_RUNTIME_MATRIX=1','--env','TEN_T_DB_HOST=database','--env','TEN_T_DB_NAME=wgu','--env','TEN_T_DB_USER=wgu','--env','TEN_T_DB_PASSWORD='+password,'--env','MATRIX_SECRET='+secret,'--env','MATRIX_PHP='+php,'--entrypoint','sleep',runtime_image,'infinity'])
+            owned.append(('container',container))
+            command(docker + ['exec','-i',container,'tar','--no-same-owner','-xzf','-','-C','/workspace'], input_data=payload.read_bytes())
+            info = execute(container,'php'+php+'-runtime',['php','-r','echo json_encode(array("php"=>PHP_VERSION,"int_size"=>PHP_INT_SIZE,"mysqli"=>extension_loaded("mysqli"),"zlib"=>function_exists("inflate_init"),"ziparchive"=>class_exists("ZipArchive")));'])
+            report['images']['wordpress:php'+php+'-apache']['runtime'] = json.loads(info)
+            runtime = json.loads(info)
+            if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
+                raise RuntimeError('Unexpected runtime capabilities.')
+            if php != '8.1':
+                php_test = '$files=glob("tests/*.php");sort($files);foreach($files as$file){$args=escapeshellarg(PHP_BINARY)." -d error_reporting=32767 ".escapeshellarg($file).(basename($file)==="unsupported-environment.php"?" wordpress":"");passthru($args,$status);if($status){exit($status);}}echo "PASS: all ".count($files)." standalone runners\\n";'
+                execute(container,'php'+php+'-standalone',['php','-r',php_test], 'PASS: all 46 standalone runners')
+                cores = ['wp66','current']
+            else:
+                for mode in ['php','both']:
+                    execute(container,'php8.1-unsupported-'+mode,['php','tests/unsupported-environment.php',mode],'PASS: '+mode)
+                cores = ['wp66','wp65']
+            if php == '8.2':
+                cores.append('wp65')
+            for key in cores:
+                core = '/workspace/cores/'+key
+                prefix = 'php'+php+'-'+key
+                execute(container,prefix+'-install',['php','tests/integration/runtime-matrix-worker.php',core,'install'],'PASS: matrix phase install complete')
+                supported = php != '8.1' and key != 'wp65'
+                phase = 'verify' if supported else 'forced-unsupported'
+                execute(container,prefix+'-'+phase,['php','tests/integration/runtime-matrix-worker.php',core,phase],'PASS: matrix phase '+phase+' complete')
+                if php == '8.2' and key == 'wp66':
+                    native = [('registry',['native-registry-management.php',core,'audit']),('lifecycle',['native-standard-behavior.php',core]),('install',['native-install.php',core,'all']),('automatic',['native-automatic.php',core,'all']),('bulk',['native-bulk.php',core,'all']),('self',['native-self-update.php',core,'/workspace/wordpress-github-updater.zip','v0.1.0','failures']),('multisite',['native-multisite-activation.php',core,'--create-disposable-network','--lifecycle'])]
+                    for name,argv in native:
+                        execute(container,prefix+'-native-'+name,['php','tests/integration/'+argv[0],*argv[1:]],'PASS:')
+        report['status'] = 'passed'
+    except Exception as error:
+        report['status'] = 'failed'
+        report['error'] = str(error)
+        print(str(error), flush=True)
+    finally:
+        clean = True
+        for kind,name in reversed(owned):
+            inspect = command(docker + ([ 'inspect',name ] if kind=='container' else ['network','inspect',name]), required=False, timeout=30)
+            if inspect.returncode:
+                clean = False
+                continue
+            value = json.loads(inspect.stdout)[0]
+            labels = value.get('Config',{}).get('Labels',{}) if kind=='container' else value.get('Labels',{})
+            if labels.get(LABEL) != run_id:
+                clean = False
+                continue
+            removed = command(docker + (['rm','--force','--volumes',name] if kind=='container' else ['network','rm',name]), required=False, timeout=60)
+            clean = clean and removed.returncode == 0
+        report['cleanup_complete'] = clean
+        save()
+        print('Cleanup complete: '+str(clean),flush=True)
+    return 0 if report['status']=='passed' and report['cleanup_complete'] else 1
+
+
+if __name__=='__main__':
+    raise SystemExit(main())

@@ -8,7 +8,7 @@ Manage updates for explicitly registered WordPress plugins hosted in public GitH
 - Direct WordPress filesystem access for installation and updates and a stable MySQL/MariaDB connection supporting advisory locks.
 - On Multisite, network activation and Network Admin management.
 
-No mandatory third-party dependencies or production Composer installation. Multisite activation and Network Admin management have native integration coverage; Multisite update/rollback coverage, minimum-version runtimes and broader browser interactions still need release testing; see [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps).
+No mandatory third-party dependencies or production Composer installation. Multisite activation and Network Admin management have native integration coverage; Multisite update/rollback coverage and broader browser interactions still need release testing; see [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps).
 
 ## Setup
 
@@ -56,7 +56,7 @@ If a management form expires or cannot be verified, refresh the page and use the
 
 ## Current scope
 
-Public URL installation, review, registration and separate activation have user-reported browser verification. Broader browser checks, Multisite updates/rollback and minimum runtimes remain release-test gaps. The updater’s own repository is [brock10t/WordPress-GitHub-Updater](https://github.com/brock10t/WordPress-GitHub-Updater). Its built-in identity is wired into native update checks and the guarded update path without a manual registration. Release packaging, native self-replacement, fresh post-update loading and failed-release recovery have isolated verification; broader release testing remains. Private repositories and themes remain unsupported.
+Public URL installation, review, registration and separate activation have user-reported browser verification. Minimum/current runtime checks pass in isolated containers. Broader browser checks and Multisite updates/rollback remain release-test gaps. The updater’s own repository is [brock10t/WordPress-GitHub-Updater](https://github.com/brock10t/WordPress-GitHub-Updater). Its built-in identity is wired into native update checks and the guarded update path without a manual registration. Release packaging, native self-replacement, fresh post-update loading and failed-release recovery have isolated verification; broader release testing remains. Private repositories and themes remain unsupported.
 
 ## Documentation
 
