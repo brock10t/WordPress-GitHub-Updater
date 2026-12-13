@@ -44,6 +44,30 @@
       "status": "passed",
       "cleanup_complete": true,
       "results": 16
+    },
+    "multisite_updates": {
+      "report": "/tmp/10t-ms-updates-20261213-final/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "operation_cases": 48,
+      "fresh_second_site_checks": 48,
+      "rollback_cases": 16,
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "http": "mocked"
+    },
+    "multisite_shared_fixture_control": {
+      "report": "/tmp/10t-ms-updates-management-control-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 11
     }
   },
   "blockers": [
@@ -70,7 +94,10 @@
     {
       "id": "multisite-updates",
       "state": "open",
-      "detail": "Successful Multisite manual/automatic/bulk/rollback and self replacement remain unverified."
+      "detail": "Native managed Multisite manual/automatic/bulk updates and rollback now pass with mocked HTTP. Multisite self-replacement/rollback remains unverified; live health and full cron/email remain separate gates.",
+      "verified_components": [
+        "48 native managed-plugin cases and48 fresh second-site checks across PHP8.2.36/8.5.13 \u00d7 WordPress6.6/local7.2, including16 exact baseline rollbacks; canonical SQL site/network choices and shared registry preserved."
+      ]
     },
     {
       "id": "self-update-matrix",
@@ -398,22 +425,26 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 193,
+    "top_level_results": 214,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
     "fresh_self_replacements": 28,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 5,
+    "byte_identical_builds": 7,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
-    "self_automatic_success_controls": 4
+    "self_automatic_success_controls": 4,
+    "multisite_update_cases": 48,
+    "multisite_fresh_site_checks": 48,
+    "multisite_rollback_cases": 16
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
     "candidate_bytes_unchanged": true,
     "runtime_php_unchanged": true,
-    "public_docs_frozen_at_candidate_checkpoint": true
+    "public_docs_frozen_at_candidate_checkpoint": true,
+    "multisite_updates": "tools/MULTISITE-UPDATES.md"
   }
 }

@@ -123,10 +123,11 @@ def main():
     parser.add_argument('--security-review-only', action='store_true', help='Verify all standalone checks, native HTTP parser bounds and critical install/update/self-update paths.')
     parser.add_argument('--publishing-only', action='store_true', help='Verify the documented generic package example and the updater documentation ZIP.')
     parser.add_argument('--self-rollback-only', action='store_true', help='Verify native automatic self failure/rollback, fresh baseline and healthy recovery.')
+    parser.add_argument('--multisite-updates-only', action='store_true', help='Verify native Multisite manual/automatic/bulk updates and rollback with fresh site checks.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -229,6 +230,14 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.multisite_updates_only:
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
+                    cases = ['manual-site','manual-network','manual-post-failure','auto-inactive','auto-site','auto-network','auto-optout','auto-fatal','auto-loopback','auto-install-failure','bulk-success','bulk-invalid']
+                    execute(container,prefix+'-multisite-updates',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--updates'],'PASS: removed ', scenarios=[kind+' '+case for case in cases for kind in ['native update','fresh verification']], scenario_pattern=r'^PASS: Multisite ((?:native update|fresh verification) [a-z-]+),')
+                continue
             if args.self_rollback_only:
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key
