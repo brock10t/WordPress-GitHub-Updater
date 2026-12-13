@@ -1,7 +1,8 @@
 <?php
 /**
  * Opt-in real disposable Multisite activation checks, using an existing core/DB connection.
- * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle]
+ * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install]
+ * --zip-install is restricted to the private runtime-matrix container.
  * Creates/drops ONLY a random private table prefix; never converts the supplied install.
  * Mail/HTTP are suppressed. Requires standard single-site config and CREATE/DROP privileges.
  *
@@ -19,11 +20,12 @@ function ms_fixture_done(string $fixture,string $phase,array $state): never {
 function ms_fixture_save(string $fixture,array $state): void { file_put_contents($fixture.'/state.json',json_encode($state,JSON_THROW_ON_ERROR));chmod($fixture.'/state.json',0600); }
 if('--worker'!==($argv[1]??'')) {
  $core=isset($argv[1])?realpath($argv[1]):false;
- if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')||(isset($argv[3])&&!in_array($argv[3],array('--management','--lifecycle'),true))){
-  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle]\n");exit(2);
+ if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')||(isset($argv[3])&&!in_array($argv[3],array('--management','--lifecycle','--zip-install'),true))){
+  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install]\n");exit(2);
  }
+ if('--zip-install'===($argv[3]??'')){ms_fixture_assert('1'===getenv('TEN_T_RUNTIME_MATRIX')&&str_starts_with($core,'/workspace/cores/')&&is_file('/workspace/wordpress-github-updater.zip'),'ZIP installation audit requires private runtime container.');}
  $id=bin2hex(random_bytes(6));$fixture=sys_get_temp_dir().'/10t-multisite-'.$id;mkdir($fixture,0700);
- $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false,'management'=>in_array($argv[3]??'',array('--management','--lifecycle'),true),'lifecycle'=>('--lifecycle'===($argv[3]??'')));
+ $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false,'management'=>in_array($argv[3]??'',array('--management','--lifecycle'),true),'zip_install'=>('--zip-install'===($argv[3]??'')),'lifecycle'=>('--lifecycle'===($argv[3]??'')));
  ms_fixture_save($fixture,$state);
  foreach(array('/core','/content','/content/plugins','/content/languages','/temp','/cleanup-plugins')as$dir){mkdir($fixture.$dir,0700);}
  foreach(array('wp-admin','wp-includes','index.php')as$name){symlink($core.'/'.$name,$fixture.'/core/'.$name);}
@@ -46,7 +48,7 @@ if('--worker'!==($argv[1]??'')) {
    if($state['lifecycle']){$phases=array_merge($phases,array('lifecycle-site-activate','lifecycle-site-read','lifecycle-network-activate','lifecycle-network-read','other-network-lifecycle','lifecycle-network-deactivate','lifecycle-site-deactivate','lifecycle-reset'));}
    $phases=array_merge($phases,array('management-remove','other-network-remove','management-removed'));
   }
-  $phases=array_merge($phases,array('site-boot','site-only-boot'));
+  $phases=$state['zip_install']?array('install','zip-install','activate','network-boot','zip-state','zip-second-boot','zip-deactivate','zip-inactive','zip-second-inactive'):array_merge($phases,array('site-boot','site-only-boot'));
   foreach($phases as$phase){$status=$run($phase);if(0!==$status){break;}}
  }finally{
   $cleanup_status=$run('cleanup');
@@ -55,7 +57,7 @@ if('--worker'!==($argv[1]??'')) {
  exit(0!==$status?$status:$cleanup_status);
 }
 $phase=$argv[2]??'';$fixture=$argv[3]??'';
-ms_fixture_assert(in_array($phase,array('install','activate','network-boot','site-boot','site-only-boot','cleanup','management-create','other-network-activate','other-network-manage','management-preview','other-network-review-denied','management-install','management-read','management-site-denied','management-remove','other-network-remove','management-removed','lifecycle-site-activate','lifecycle-site-read','lifecycle-network-activate','lifecycle-network-read','other-network-lifecycle','lifecycle-network-deactivate','lifecycle-site-deactivate','lifecycle-reset'),true),'Invalid fixture phase.');
+ms_fixture_assert(in_array($phase,array('install','activate','network-boot','site-boot','site-only-boot','cleanup','zip-install','zip-state','zip-second-boot','zip-deactivate','zip-inactive','zip-second-inactive','management-create','other-network-activate','other-network-manage','management-preview','other-network-review-denied','management-install','management-read','management-site-denied','management-remove','other-network-remove','management-removed','lifecycle-site-activate','lifecycle-site-read','lifecycle-network-activate','lifecycle-network-read','other-network-lifecycle','lifecycle-network-deactivate','lifecycle-site-deactivate','lifecycle-reset'),true),'Invalid fixture phase.');
 ms_fixture_assert((bool)preg_match('#\A'.preg_quote(sys_get_temp_dir(), '#').'/10t-multisite-([a-f0-9]{12})\z#',$fixture,$match)&&is_dir($fixture)&&!is_link($fixture)&&realpath($fixture)===$fixture,'Invalid private fixture directory.');
 $state=json_decode(file_get_contents($fixture.'/state.json'),true,512,JSON_THROW_ON_ERROR);
 ms_fixture_assert($state['prefix']==='10t_ms_'.$match[1].'_'&&is_file($state['core'].'/wp-load.php'),'Invalid fixture manifest.');
@@ -65,11 +67,11 @@ register_shutdown_function(static function()use($fixture,$phase){
  if(!$GLOBALS['ms_worker_complete']){ $output=ob_get_contents();file_put_contents($fixture.'/failure-'.$phase.'.txt',substr(strip_tags((string)$output),0,8192));while(ob_get_level()>0){ob_end_clean();}fwrite(STDERR,'Disposable network phase did not complete: '.$phase."\n");exit(1); }
 });
 $other_network=str_starts_with($phase,'other-network-');$network_id=$other_network?2:1;$request_domain=$other_network?$state['other_domain']:$state['domain'];
-$_SERVER['HTTP_HOST']=$request_domain;$_SERVER['REQUEST_URI']=in_array($phase,array('lifecycle-site-read','lifecycle-site-deactivate'),true)?'/second/':'/';$_SERVER['SERVER_NAME']=$request_domain;$_SERVER['REQUEST_METHOD']='GET';$_SERVER['PHP_SELF']='install'===$phase?'/wp-admin/install.php':'/wp-admin/plugins.php';$_SERVER['SCRIPT_FILENAME']=$fixture.'/core'.$_SERVER['PHP_SELF'];
+$_SERVER['HTTP_HOST']=$request_domain;$_SERVER['REQUEST_URI']=in_array($phase,array('lifecycle-site-read','lifecycle-site-deactivate','zip-second-boot','zip-second-inactive'),true)?'/second/':'/';$_SERVER['SERVER_NAME']=$request_domain;$_SERVER['REQUEST_METHOD']='GET';$_SERVER['PHP_SELF']='install'===$phase?'/wp-admin/install.php':'/wp-admin/plugins.php';$_SERVER['SCRIPT_FILENAME']=$fixture.'/core'.$_SERVER['PHP_SELF'];
 define('ABSPATH',$fixture.'/core/');define('WP_CONTENT_DIR',$fixture.'/content');define('WP_PLUGIN_DIR','cleanup'===$phase?$fixture.'/cleanup-plugins':WP_CONTENT_DIR.'/plugins');define('WP_LANG_DIR',WP_CONTENT_DIR.'/languages');define('WP_TEMP_DIR',$fixture.'/temp');define('FS_METHOD','direct');define('DISABLE_WP_CRON',true);define('WP_ADMIN',true);
 if(in_array($phase,array('install','cleanup'),true)){define('WP_INSTALLING',true);}else{
  define('TEN_T_MS_FIXTURE_NETWORK',true);define('MULTISITE',true);define('SUBDOMAIN_INSTALL',false);define('DOMAIN_CURRENT_SITE',$request_domain);define('PATH_CURRENT_SITE','/');define('SITE_ID_CURRENT_SITE',$network_id);define('BLOG_ID_CURRENT_SITE',$other_network?$state['other_blog']:1);
- define('WP_NETWORK_ADMIN',!in_array($phase,array('site-boot','management-site-denied','lifecycle-site-activate','lifecycle-site-read','lifecycle-site-deactivate'),true));
+ define('WP_NETWORK_ADMIN',!in_array($phase,array('site-boot','management-site-denied','lifecycle-site-activate','lifecycle-site-read','lifecycle-site-deactivate','zip-second-boot','zip-second-inactive'),true));
 }
 // Install guards before bootstrap; WP_Hook converts supported preinitialized hooks.
 $GLOBALS['ms_fixture_http_blocked']=0;$GLOBALS['ms_fixture_mail_blocked']=0;
@@ -110,6 +112,7 @@ ms_fixture_assert(is_multisite()&&$network_id===get_current_network_id(),'Real n
 require_once ABSPATH.'wp-admin/includes/plugin.php';
 wp_set_current_user($state['admin_id']);ms_fixture_assert(is_super_admin(),'Fixture network super administrator unavailable.');
 $basename='wordpress-github-updater/wordpress-github-updater.php';
+if(str_starts_with($phase,'zip-')){require dirname(__DIR__).'/support/multisite-installation.php';ms_fixture_done($fixture,$phase,$state);}
 if(str_starts_with($phase,'management-')||str_starts_with($phase,'lifecycle-')||$other_network){require dirname(__DIR__).'/support/multisite-management.php';ms_fixture_done($fixture,$phase,$state);}
 if('activate'===$phase){
  $second=wpmu_create_blog($state['domain'],'/second/','Second fixture site',$state['admin_id'],array('public'=>0),1);

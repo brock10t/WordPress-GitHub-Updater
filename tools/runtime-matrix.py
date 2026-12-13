@@ -112,9 +112,12 @@ def main():
     parser.add_argument('--core-cache', default='/tmp/10t-runtime-cores', type=Path)
     parser.add_argument('--php', nargs='+', default=['8.2','8.3','8.4','8.5','8.1'], choices=['8.1','8.2','8.3','8.4','8.5'])
     parser.add_argument('--normal-install-only', action='store_true', help='Audit native ZIP installation/activation/deactivation on supported single-site pairs only.')
+    parser.add_argument('--multisite-install-only', action='store_true', help='Audit native ZIP installation and network lifecycle on disposable Multisite.')
     args = parser.parse_args()
-    if args.normal_install_only and '8.1' in args.php:
-        parser.error('--normal-install-only requires explicitly supported --php branches')
+    if args.normal_install_only and args.multisite_install_only:
+        parser.error('Choose one installation audit mode.')
+    if (args.normal_install_only or args.multisite_install_only) and '8.1' in args.php:
+        parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     args.core_cache.mkdir(parents=True, exist_ok=True)
@@ -186,6 +189,13 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.multisite_install_only:
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-normal-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
+                    execute(container,prefix+'-multisite-install',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--zip-install'],'PASS: removed ')
+                continue
             if args.normal_install_only:
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key
