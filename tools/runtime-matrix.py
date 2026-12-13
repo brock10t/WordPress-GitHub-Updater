@@ -113,10 +113,11 @@ def main():
     parser.add_argument('--php', nargs='+', default=['8.2','8.3','8.4','8.5','8.1'], choices=['8.1','8.2','8.3','8.4','8.5'])
     parser.add_argument('--normal-install-only', action='store_true', help='Audit native ZIP installation/activation/deactivation on supported single-site pairs only.')
     parser.add_argument('--multisite-install-only', action='store_true', help='Audit native ZIP installation and network lifecycle on disposable Multisite.')
+    parser.add_argument('--registration-only', action='store_true', help='Audit persistent existing-plugin registration and native Network Admin workflow.')
     args = parser.parse_args()
-    if args.normal_install_only and args.multisite_install_only:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -189,6 +190,15 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.registration_only:
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/runtime-matrix-worker.php',core,'install'],'PASS: matrix phase install complete')
+                    for phase in ['prepare','read-remove','final']:
+                        execute(container,prefix+'-registration-'+phase,['php','tests/integration/native-registration.php',core,phase],'PASS: registration phase '+phase)
+                    execute(container,prefix+'-network-registration',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--management'],'PASS: removed ')
+                continue
             if args.multisite_install_only:
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key

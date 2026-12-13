@@ -12,6 +12,7 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 | Recognition and safeguards | Real PHP8.2–8.5 / WordPress6.6 and7.1.5 activation, fresh bootstrap, SQL registry, metadata offer and package gates; real PHP8.1/WordPress6.5 native rejection and forced-active safeguards | Future runtime releases and alternate configurations |
 | Multisite ZIP installation | Native Network Admin local-ZIP install, exact full bytes, inactive-after-install, network activation/fresh loading on two sites, network deactivation and fresh inactive checks on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5; nonempty shared registry/site activation/automatic choices preserved | Browser upload/network activation, alternate filesystems, final v1 artifact and Multisite updating/rollback |
 | Multisite activation | Real updater enforcement plus managed normal/network-only plugins, site/network role and policy cases, fresh bootstraps, preference preservation and active/inactive Network-transition preflight | Authenticated browser workflows, successful MS updates/automatic/bulk/rollback, persistent caches and additional runtime/configuration combinations |
+| Existing-plugin registration | Real SQL/fresh-process active/inactive/pending registration,15 rejected submissions plus target-bound removal nonce per runtime pair; pending diagnostics, orphan retention/removal and unchanged files/native choices; two-network administration regression on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 | Authenticated browser submission/session workflows and alternate cache/DB configurations |
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates | Offline composed HTTP/cache/DB/clock doubles, actual malicious ZIP fixtures, bounded-memory and missing-zlib subprocesses | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and live public self-update releases |
@@ -80,6 +81,23 @@ The existing disposable Multisite fixture gains `--zip-install`, restricted to t
 The added phase helper creates a nonempty shared registry through production `Registry`, records automatic-update choices and a managed plugin's active/automatic choices on both sites, then checks an independent second-site bootstrap and Network Admin management restrictions. Native network deactivation must preserve the complete installed ZIP tree, managed file, shared registry and all recorded choices. Independent Network Admin and second-site processes must remain inactive without updater hooks. Each worker requires an explicit completion marker; cleanup removes all28 owned tables and temporary files, followed by owned container/network cleanup.
 
 All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-12-13, using real private network tables, process-local actors and blocked HTTP/mail. No host database/configuration or mounted host files are used. This proves native API/CLI installation and activation lifecycle for a development ZIP; browser upload, actual browser sessions, alternate filesystems, the future final v1 artifact and successful Multisite updates/automatic/bulk/rollback remain separate release checks. Earlier two-network registry evidence remains separate from this one-network/two-site-per-pair installation audit.
+
+## Existing-plugin registration audit
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-registration-new-run \
+  --registration-only --php 8.2 8.5
+```
+
+The container-only `tests/integration/native-registration.php` exercises production admin `process_request` with native WordPress capabilities/nonces and real installed-plugin discovery. Active and inactive plugins register explicitly; missing Update URI fails by default and succeeds only with the per-submission pending checkbox. Pending records retain their missing-header diagnostic. Fifteen rejected submissions cover invalid nonce, method and actor, duplicate identity/repository, missing/disabled/mismatched/wrong-host headers, unsupported standalone files, shared entry-point directories, absent/wrong-case basenames, reserved self-registration and invalid checkbox input. Each rejection compares real SQL registry/active/automatic rows and all plugin file hashes before/after.
+
+The actual non-autoloaded schema envelope is read directly from SQL. A separate process verifies the same saved envelope and records, native rendering and pending diagnostics. A nonce for a different removal target must fail without changing SQL. The test deliberately removes only its own orphan fixture file, verifies the registration remains, then explicitly removes all four records. Another process verifies the empty envelope and preserved remaining file hashes, activation and auto-update choices. Registration and removal attempt no remote HTTP. The fixture's initial activation/choice setup and deliberate orphan creation are distinct from registration effects.
+
+Each runtime/core pair also reruns the existing real Multisite `--management` flow: two networks/three sites, native network handlers/nonces/303 redirects/notices, shared per-network SQL registry, independent network scope and nonce rejection, role/context denial, fresh reads and explicit removal. Its HTTP is mocked and it includes the existing install-preview/review regression; that does not complete the separate M8 GitHub-installation audit.
+
+All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-12-13. All38 owned Multisite tables per pair and disposable containers/networks were cleaned. This is native API/CLI evidence with process-local actors, not authenticated browser sessions. Host installations and their managed plugin choices are untouched. No shipped PHP changed.
 
 ## Contribution workflow
 
