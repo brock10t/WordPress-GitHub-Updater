@@ -18,7 +18,7 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and live public self-update releases |
 | Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline and browser/automatic/Multisite self updates |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
-| Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
+| Manual, automatic and bulk updates | Four native manual replacement/failure cases, nine automatic policy/rollback and ten mixed-source bulk cases on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5; exact bytes/choices/resources checked, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
 | New installation | Eight focused suites on PHP8.2.36/8.5.13; all23 native install/admin scenarios plus fresh-request Network Admin review/confirmation on each PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pair; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. The user subsequently reported successful web installation in a separate installation; its filesystem configuration and runtime versions were not supplied.
@@ -115,6 +115,25 @@ On 2026-12-13, all23 scenarios passed on each PHP8.2.36/8.5.13 × WordPress6.6/l
 The Network Admin flow independently proves protected inspection, a persisted network/user-scoped review, rejection of confirmation in another network without consuming the original review, fresh-request confirmation, exact installed bytes, automatic registration, consumed review, separate native Network Activate link and no activation or temporary-file leak. Its existing shared-registry and permissions checks also pass. All38 private tables per pair and the owned containers/network were cleaned; real development installations and their activation/update choices are untouched.
 
 GitHub HTTP is mocked and package bytes are synthetic valid/invalid test fixtures; no new live public repository or authenticated browser execution is claimed. Earlier user-reported public inspection/review/install/registration/separate activation evidence remains separate, with its originally unspecified runtime/browser details. Native activation links and server rendering do not establish browser/accessibility conformance. The future final v1 artifact, alternate filesystems/caches and broader release gaps remain open. No shipped PHP changed for this audit.
+
+## Manual and automatic update audit
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-updates-new-run \
+  --updates-only --php 8.2 8.5
+```
+
+This mode runs focused manual-check, metadata, upgrade-guard, native-session/router and validated-handoff suites with `E_ALL`, followed by native manual/automatic/bulk scenarios on both cores. Every expected scenario must produce exactly one explicit result; names/counts are retained in the JSON report. All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-12-13 (92 native scenario executions and12 focused runner executions).
+
+The container-only `native-manual.php` fixture uses real `Plugin_Upgrader::upgrade()` for inactive and active success, injected post-install failure/rollback, and invalid-ZIP denial. It verifies native metadata composition, exact final bytes, unchanged active/auto choices (manual updates work with automatic updates disabled), expected failure diagnostics, maintenance/temporary/backup cleanup and lease release after native shutdown callbacks. No automatic health request is expected from this manual path.
+
+The existing automatic fixture runs all nine cases: opt-out, globally disabled, VCS suppression, filter denial, inactive success, active success, mocked fatal health response, mocked loopback transport failure and post-install failure. Native eligibility must match core policy; denied cases must not download. Native filesystem rollback restores original bytes for failing active updates and reports the expected rollback status. The ten mixed-source bulk cases cover both provider orders, download/ZIP/install failures, surrounding unrelated items and unregistered GitHub coexistence, preserving per-item results and unrelated sources.
+
+All three fixtures install option guards before bootstrap or fixture read overrides. Registry/activation/automatic option mutations fail the test; cron/email writes are discarded in the fixture. Canonical registry/activation/automatic/cron/email values are compared after removing read overrides. These protections preserve private source database state; they do not prove real cron scheduling or email aggregation. Downloads, metadata and automatic health responses are mocked; copy/backup/rollback/cleanup and advisory-lock coordination use native WordPress/direct filesystem/database APIs in owned temporary trees.
+
+This audit covers native single-site API execution with synthetic packages, not authenticated browser updates, real active-plugin HTTP health, full scheduled cron execution, successful Multisite update/automatic/bulk/rollback, alternate caches/filesystems/DB routers or crash/failover. Earlier isolated public1.0.0→1.0.1 evidence remains separate. Host installations and their managed1.0.1/activation/auto choices are untouched. No new public version or shipped PHP change was needed.
 
 ## Contribution workflow
 

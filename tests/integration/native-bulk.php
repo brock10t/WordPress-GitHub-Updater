@@ -41,6 +41,9 @@ foreach ( array( 'fixture', 'other', 'second' ) as $slug ) {
 	$new[ $slug ] = str_replace( 'Version: 1.0', 'Version: 1.2', $old[ $slug ] );
 	file_put_contents( WP_PLUGIN_DIR . '/' . $slug . '/main.php', $old[ $slug ] );
 }
+// Guard canonical storage before bootstrap or any later fixture read override.
+foreach(array('cron','auto_plugin_theme_update_emails')as$option){$GLOBALS['wp_filter']['pre_update_option_'.$option][PHP_INT_MAX][]=array('function'=>static fn($new,$old)=>$old,'accepted_args'=>2);}
+foreach(array('active_plugins','auto_update_plugins','wordpress_github_updater_registry')as$option){$GLOBALS['wp_filter']['pre_update_option_'.$option][PHP_INT_MAX][]=array('function'=>static function($new,$old){if($new!==$old){throw new RuntimeException('Unexpected preference mutation during update.');}return $old;},'accepted_args'=>2);}
 require $wordpress_root . '/wp-load.php';
 if ( is_multisite() ) {
 	throw new RuntimeException( 'Single-site fixture required; Multisite coverage is separate.' );
@@ -90,7 +93,7 @@ foreach ( array(
 	require_once $root . 'includes/' . $file;
 }
 
-$actual = array( get_option( 'active_plugins' ), get_option( 'auto_update_plugins' ), get_option( 'wordpress_github_updater_registry' ) );
+$actual = array( get_option( 'active_plugins' ), get_option( 'auto_update_plugins' ), get_option( 'wordpress_github_updater_registry' ), get_option( 'cron' ), get_option( 'auto_plugin_theme_update_emails' ) );
 $records = array();
 $releases = array();
 $packages = array();
@@ -257,7 +260,7 @@ try {
 	remove_filter( 'pre_option_auto_update_plugins', $auto_filter );
 	remove_filter( 'pre_option_cron', $cron_filter );
 	remove_filter( 'pre_update_option_auto_plugin_theme_update_emails', $keep_emails, 10 );
-	if ( $actual !== array( get_option( 'active_plugins' ), get_option( 'auto_update_plugins' ), get_option( 'wordpress_github_updater_registry' ) ) ) {
+	if ( $actual !== array( get_option( 'active_plugins' ), get_option( 'auto_update_plugins' ), get_option( 'wordpress_github_updater_registry' ), get_option( 'cron' ), get_option( 'auto_plugin_theme_update_emails' ) ) ) {
 		throw new RuntimeException( 'Actual site choices changed.' );
 	}
 	erase_route_fixture( $fixture );

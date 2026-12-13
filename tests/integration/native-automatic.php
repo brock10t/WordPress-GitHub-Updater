@@ -31,13 +31,16 @@ mkdir($fixture.'/core');symlink($wordpress_root.'/wp-admin',$fixture.'/core/wp-a
 define('WP_DISABLE_FATAL_ERROR_HANDLER',true);define('WP_CONTENT_DIR',$fixture.'/content');define('WP_PLUGIN_DIR',WP_CONTENT_DIR.'/plugins');define('WP_TEMP_DIR',$fixture.'/temp');define('FS_METHOD','direct');define('DISABLE_WP_CRON',true);
 $old="<?php\n/*\nPlugin Name: Native session fixture\nVersion: 1.0\nUpdate URI: https://github.com/owner/native-session-fixture\n*/\n";
 $new=str_replace('Version: 1.0','Version: 1.2',$old);file_put_contents(WP_PLUGIN_DIR.'/fixture/main.php',$old);
+// Guard canonical storage before bootstrap or any later fixture read override.
+foreach(array('cron','auto_plugin_theme_update_emails')as$option){$GLOBALS['wp_filter']['pre_update_option_'.$option][PHP_INT_MAX][]=array('function'=>static fn($new,$old)=>$old,'accepted_args'=>2);}
+foreach(array('active_plugins','auto_update_plugins','wordpress_github_updater_registry')as$option){$GLOBALS['wp_filter']['pre_update_option_'.$option][PHP_INT_MAX][]=array('function'=>static function($new,$old){if($new!==$old){throw new RuntimeException('Unexpected preference mutation during update.');}return $old;},'accepted_args'=>2);}
 require $wordpress_root.'/wp-load.php';$mode=$scenario;$active=in_array($mode,array('active-success','active-fatal','loopback-error','install-failure'),true);$opted=$mode!=='optout';$package_requests=0;$loopbacks=0;if(is_multisite()){throw new RuntimeException('This fixture requires single-site WordPress; no Multisite coverage is claimed.');}wp_installing(false);wp_using_ext_object_cache(true);
 require_once ABSPATH . 'wp-admin/includes/plugin.php';
 require_once ABSPATH.'wp-admin/includes/file.php';require_once ABSPATH.'wp-admin/includes/update.php';WP_Filesystem();
 $root=dirname(__DIR__,2).'/';
 foreach(array('github/class-repository.php','registry/class-registration.php','registry/class-option-storage.php','registry/class-installed-plugins.php','registry/class-update-uri.php','registry/class-registry-lock.php','registry/class-registry.php','github/class-api-client.php','github/class-stable-releases.php','github/class-cached-releases.php','github/class-release-tag.php','github/class-version-comparison.php','github/class-release-asset.php','github/class-release-candidate.php','github/class-release-selector.php','github/class-check-state.php','github/class-release-check.php','packages/class-archive-manifest.php','packages/class-zip-inspector.php','packages/class-zip-contents.php','packages/class-plugin-headers.php','packages/class-packaged-plugin.php','packages/class-staged-files.php','packages/class-replacement-check.php','packages/class-asset-downloader.php','updates/class-upgrade-lock.php','updates/class-validated-handoff.php','updates/class-native-session.php','updates/class-upgrade-guard.php','updates/class-request-handoff.php','updates/class-native-router.php','updates/class-update-metadata.php')as$f){require_once $root.'includes/'.$f;}
 require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';
-$actual=array(get_option('active_plugins'),get_option('auto_update_plugins'),get_option('wordpress_github_updater_registry'));
+$actual=array(get_option('active_plugins'),get_option('auto_update_plugins'),get_option('wordpress_github_updater_registry'),get_option('cron'),get_option('auto_plugin_theme_update_emails'));
 $record=new TenT\GitHubUpdater\Registry\Registration('fixture/main.php','owner','native-session-fixture');
 $registry_filter=fn()=>array('schema_version'=>1,'registrations'=>array('fixture/main.php'=>$record->to_array()));add_filter('pre_option_wordpress_github_updater_registry',$registry_filter);
 $active_filter=fn()=>($active?array('fixture/main.php'):array());add_filter('pre_option_active_plugins',$active_filter);$auto_filter=fn()=>($opted?array('fixture/main.php'):array());add_filter('pre_option_auto_update_plugins',$auto_filter);
@@ -104,6 +107,6 @@ try{
  echo 'PASS: native automatic '.$mode.': eligibility, exact final bytes, health/backup coordination, maintenance/temp/lock cleanup and preserved choices (isolated tree, HTTP mocked).' . "\n";
 }finally{
  $router->shutdown();delete_site_transient($key);delete_site_transient($key.'_cooldown');remove_filter('pre_option_wordpress_github_updater_registry',$registry_filter);remove_filter('pre_option_active_plugins',$active_filter);remove_filter('pre_option_auto_update_plugins',$auto_filter);remove_filter('pre_site_transient_update_plugins',$update_filter);remove_filter('pre_option_cron',$cron_filter);remove_filter('pre_update_option_auto_plugin_theme_update_emails',$keep_emails,10);
- if($actual!==array(get_option('active_plugins'),get_option('auto_update_plugins'),get_option('wordpress_github_updater_registry'))){throw new RuntimeException('Actual site options changed');}
+ if($actual!==array(get_option('active_plugins'),get_option('auto_update_plugins'),get_option('wordpress_github_updater_registry'),get_option('cron'),get_option('auto_plugin_theme_update_emails'))){throw new RuntimeException('Actual site options changed');}
  erase_route_fixture($fixture);
 }
