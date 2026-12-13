@@ -1,7 +1,7 @@
 <?php
 /**
  * Native active self replacement and fresh post-update bootstrap in a private tree.
- * Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures]
+ * Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures|automatic]
  * Uses real locks and one owned disposable SQL option; no source-site mutation.
  */
 require_once dirname( __DIR__ ) . '/support/self-update-failures.php';
@@ -32,11 +32,12 @@ function self_worker( string $root, string $state_path, string $phase ): bool {
 }
 $root = isset( $argv[1] ) ? realpath( $argv[1] ) : false;
 if ( false === $root || ! is_file( $root . '/wp-load.php' ) || ! is_file( $root . '/wp-config.php' ) || ! isset( $argv[2], $argv[3] ) ) {
- fwrite( STDERR, "Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures]\n" ); exit( 2 );
+ fwrite( STDERR, "Usage: php tests/integration/native-self-update.php /absolute/wp /absolute/wordpress-github-updater.zip v0.1.0 [failures|automatic]\n" ); exit( 2 );
 }
 if ( '--worker' !== $argv[2] ) {
  $failures = 'failures' === ( $argv[4] ?? '' );
- self_assert( ! isset( $argv[4] ) || $failures, 'Optional mode must be failures.' );
+ $automatic = 'automatic' === ( $argv[4] ?? '' );
+ self_assert( ! isset( $argv[4] ) || $failures || $automatic, 'Optional mode must be failures or automatic.' );
  $asset = realpath( $argv[2] );
  self_assert( false !== $asset && 'wordpress-github-updater.zip' === basename( $asset ) && ! is_link( $argv[2] ), 'Expected the uploaded-asset ZIP.' );
  $id = bin2hex( random_bytes( 6 ) ); $fixture = sys_get_temp_dir() . '/10t-self-update-' . $id;
@@ -46,7 +47,7 @@ if ( '--worker' !== $argv[2] ) {
  file_put_contents( $fixture . '/core/wp-config.php', '<?php require ' . var_export( $root . '/wp-config.php', true ) . ';' );
  self_assert( copy( $asset, $fixture . '/package.zip' ) && chmod( $fixture . '/package.zip', 0600 ), 'Cannot protect ZIP copy.' );
  $state_path = $fixture . '/state.json';
- file_put_contents( $state_path, json_encode( array( 'fixture'=>$fixture, 'key'=>'10t_self_update_' . $id, 'tag'=>$argv[3], 'owns_option'=>false, 'source_hash'=>self_source_hash() ) ) ); chmod( $state_path, 0600 );
+ file_put_contents( $state_path, json_encode( array( 'fixture'=>$fixture, 'key'=>'10t_self_update_' . $id, 'tag'=>$argv[3], 'owns_option'=>false, 'automatic'=>$automatic, 'source_hash'=>self_source_hash() ) ) ); chmod( $state_path, 0600 );
  $ok = false; $clean = false;
  try {
   $ok = self_worker( $root, $state_path, 'prepare' );
@@ -127,14 +128,20 @@ if ( 'prepare' === $phase ) {
 } else {
  self_assert( class_exists( 'TenT\\GitHubUpdater\\Plugin', false ) && str_starts_with( ( new ReflectionClass( 'TenT\\GitHubUpdater\\Plugin' ) )->getFileName(), WP_PLUGIN_DIR . '/' ), 'Fresh bootstrap did not load isolated updater code.' );
  self_assert( $state['registry_raw'] === $raw_registry(), 'Private registration changed across requests.' );
- $package_requests = 0; $metadata_requests = 0;
+ $package_requests = 0; $metadata_requests = 0; $health_requests = 0; $automatic = !empty($state['automatic']);
  $failure_case = str_starts_with( $phase, 'failure:' ) ? substr( $phase, 8 ) : '';
  $http_profile = 'forced_refresh_failure' === $failure_case ? '' : $failure_case;
  $package_body = self_failure_package( $http_profile, $zip, $state['version'] );
  $api = 'https://api.github.com/repos/brock10t/wordpress-github-updater';
  $release = array( 'id'=>1, 'tag_name'=>$state['tag'], 'draft'=>false, 'prerelease'=>false, 'published_at'=>'2026-11-29T12:00:00Z', 'assets'=>array( array( 'id'=>10, 'name'=>'wordpress-github-updater.zip', 'state'=>'uploaded', 'size'=>strlen( $package_body ), 'url'=>$api . '/releases/assets/10', 'browser_download_url'=>'https://github.com/brock10t/wordpress-github-updater/releases/download/' . $state['tag'] . '/wordpress-github-updater.zip' ) ) );
  $release = self_failure_release( $http_profile, $release );
- $GLOBALS['self_fixture_http'] = static function ( $pre, $args, $url ) use ( $api, $release, $package_body, &$package_requests, &$metadata_requests, &$http_profile ) {
+ $GLOBALS['self_fixture_http'] = static function ( $pre, $args, $url ) use ( $api, $release, $package_body, &$package_requests, &$metadata_requests, &$http_profile, &$health_requests, $automatic ) {
+  parse_str(parse_url($url,PHP_URL_QUERY)??'', $scrape);
+  if(isset($scrape['wp_scrape_key'])){
+   self_assert($automatic&&is_file(ABSPATH.'.maintenance')&&is_file(WP_CONTENT_DIR.'/upgrade-temp-backup/plugins/wordpress-github-updater/wordpress-github-updater.php'),'Automatic self health lost maintenance/backup.');
+   ($GLOBALS['self_automatic_owns'])();++$health_requests;$scrape_key=$scrape['wp_scrape_key'];
+   return self_failure_response("###### wp_scraping_result_start:$scrape_key ######true###### wp_scraping_result_end:$scrape_key ######");
+  }
   if ( $url === $api . '/releases/assets/10' && ! empty( $args['stream'] ) ) { ++$package_requests; self_assert( str_starts_with( $args['filename'], WP_TEMP_DIR . '/' ), 'Download escaped private temp directory.' ); if ( 'download_not_found' === $http_profile ) { return self_failure_response( array(), 404 ); }
    if ( 'download_redirect' === $http_profile ) { return self_failure_response( '', 302, array( 'location'=>'https://evil.example/REMOTE_SECRET.zip' ) ); }
    file_put_contents( $args['filename'], $package_body ); return array( 'response'=>array( 'code'=>200 ), 'headers'=>array(), 'body'=>'' ); }
@@ -164,14 +171,20 @@ if ( 'prepare' === $phase ) {
   $pre_install = static function ( $value ) use ( $owns ) { $owns(); return $value; }; add_filter( 'upgrader_pre_install', $pre_install, -999 );
   $backup_checked = false;
   $backup = static function () use ( $owns, &$backup_checked ): void { if ( ! $backup_checked ) { $owns(); $backup_checked = true; } }; add_action( 'shutdown', $backup, 101 );
-  $upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() ); $result = $upgrader->upgrade( $basename );
+  if($automatic){
+   $GLOBALS['self_automatic_owns']=$owns;
+   $optout=static fn()=>array($other);add_filter('pre_option_auto_update_plugins',$optout,20);
+   $auto=new WP_Automatic_Updater();self_assert(!$auto->should_update('plugin',$offer,WP_PLUGIN_DIR)&&false===$auto->update('plugin',$offer)&&0===$package_requests,'Automatic self opt-out bypassed.');remove_filter('pre_option_auto_update_plugins',$optout,20);
+   $auto=new WP_Automatic_Updater();self_assert($auto->should_update('plugin',$offer,WP_PLUGIN_DIR),'Explicit automatic self eligibility failed.');$result=$auto->update('plugin',$offer);
+  }else{$upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() ); $result = $upgrader->upgrade( $basename );}
+  self_assert($health_requests===($automatic?1:0),'Automatic self health request count wrong.');
   self_assert( true === $result && 1 === $package_requests, 'Native self replacement failed: ' . ( $result instanceof WP_Error ? $result->get_error_code() : 'unexpected result' ) );
   do_action( 'shutdown' ); remove_action( 'shutdown', $backup, 101 ); remove_filter( 'upgrader_pre_install', $pre_install, -999 );
   self_assert( $backup_checked, 'Deferred native backup phase was not verified.' );
   foreach ( $names as $name ) { self_assert( null === $wpdb->get_var( $wpdb->prepare( 'SELECT IS_USED_LOCK(%s)', $name ) ), 'Self-update lock leaked.' ); }
   self_assert( ! file_exists( ABSPATH . '.maintenance' ) && ! file_exists( WP_CONTENT_DIR . '/upgrade-temp-backup/plugins/wordpress-github-updater' ) && ! glob( WP_TEMP_DIR . '/*' ), 'Native self-update temporary/backup cleanup incomplete.' );
   self_assert( true === ( new TenT\GitHubUpdater\Packages\Staged_Files() )->check_installed( $zip, TenT\GitHubUpdater\Registry\Self_Registration::get() ), 'Installed self files do not exactly match target ZIP.' );
-  echo "PASS: native wp_update_plugins offer and active Plugin_Upgrader self replacement 0.0.9 to " . $state['version'] . "; complete installed bytes, retained backup ownership and cleanup verified.\n";
+  echo "PASS: " . ($automatic?"automatic eligible self replacement with opt-out and mocked health verified; ":"") . "native wp_update_plugins offer and active Plugin_Upgrader self replacement 0.0.9 to " . $state['version'] . "; complete installed bytes, retained backup ownership and cleanup verified.\n";
  } else {
   self_assert( ! isset( $GLOBALS['self_baseline_fixture_booted'] ) && ! file_exists( WP_PLUGIN_DIR . '/wordpress-github-updater/includes/obsolete-fixture.php' ), 'Fresh request executed baseline code or retained an obsolete file.' );
   self_assert( $state['version'] === get_plugins()[$basename]['Version'] && has_filter( 'upgrader_pre_download' ) && has_filter( 'update_plugins_github.com' ) && has_action( 'admin_menu' ), 'Replacement did not load correctly on fresh bootstrap.' );

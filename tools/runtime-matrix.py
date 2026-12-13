@@ -117,10 +117,11 @@ def main():
     parser.add_argument('--github-install-only', action='store_true', help='Audit composed GitHub installation, all native single-site cases and Network Admin review/confirmation.')
     parser.add_argument('--updates-only', action='store_true', help='Audit manual, automatic and mixed-source bulk native updates.')
     parser.add_argument('--failures-only', action='store_true', help='Audit malformed packages, API failures, stale offers and registration conflicts.')
+    parser.add_argument('--self-update-only', action='store_true', help='Audit packaged self-update identity, manual failure/recovery and automatic native replacement.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -198,6 +199,25 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.self_update_only:
+                version = re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)
+                if version is None:
+                    raise RuntimeError('Cannot identify current self-update version.')
+                tag = 'v' + version[1]
+                for suite in ['self-update-metadata','self-update-routing','packaged-plugin','validated-handoff','native-router']:
+                    execute(container,'php'+php+'-'+suite,['php','-d','error_reporting=32767','tests/'+suite+'.php'],'PASS:')
+                cases = re.findall(r"^  '([^']+)'=>array\(",(ROOT / 'tests/support/self-update-failures.php').read_text(),re.M)
+                if not cases or len(set(cases)) != len(cases):
+                    raise RuntimeError('Invalid self-release failure scenario list.')
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
+                    execute(container,prefix+'-packaged-bootstrap',['php','tests/integration/native-release-package.php',core,'/workspace/wordpress-github-updater.zip',tag],'PASS: complete release inventory/SHA256')
+                    execute(container,prefix+'-self-metadata',['php','tests/integration/native-self-update-metadata.php',core],'PASS: native updater header discovery')
+                    execute(container,prefix+'-self-failures',['php','tests/integration/native-self-update.php',core,'/workspace/wordpress-github-updater.zip',tag,'failures'],'PASS: phase fresh complete',scenarios=cases,scenario_pattern=r'^PASS: phase failure:([a-z_]+) complete$')
+                    execute(container,prefix+'-self-automatic',['php','tests/integration/native-self-update.php',core,'/workspace/wordpress-github-updater.zip',tag,'automatic'],'PASS: automatic eligible self replacement with opt-out and mocked health verified;')
+                continue
             if args.failures_only:
                 suites = ['api-client','api-resilience','api-response-matrix','cached-releases','stable-releases','check-state','archive-manifest','zip-inspector','zip-contents','packaged-plugin','staged-files','asset-downloader','replacement-check','registry','option-storage','registry-lock','installed-plugins','update-uri','repository','install-destination','install-package-discovery','install-registry-coordination','validated-handoff','native-router','native-session']
                 for suite in suites:
