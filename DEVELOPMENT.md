@@ -206,6 +206,14 @@ On 2026-12-13, all26 native audit results passed on PHP8.2.36/8.5.13 × WordPres
 
 Evidence is `/tmp/10t-publishing-20261213-first`; its source is an isolated staged `/tmp/10t-publishing-review-source-20261213` snapshot, with no commits or working-index changes. The reviewed ZIP is development0.1.0, not the next v1.0.0 release. No tags, pushes, uploads, published releases or live post-publication checks were performed. [GitHub's official release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) were checked for the documented web workflow; plugin compatibility policy comes from this repository's implementation. Remaining release gaps and the currently absent tracked license require review before actual publication.
 
+## v1.0.0 candidate preparation
+
+The bootstrap now identifies a v1.0.0 candidate; this is not a published or release-certified version. The version change is confined to metadata, and native test tags are derived from the actual packaged header rather than the earlier0.1.0 constant. Final candidate verification and unresolved gates are recorded in the source-repository `tools/release-readiness.json` and the private artifact's sidecar files.
+
+Publication remains blocked while the owner license choice, clean reviewed release source and critical remaining workflow evidence are unresolved. In particular, authenticated browser/accessibility/negative interactions, real active-plugin HTTP health/full cron-email execution, successful Multisite replacement/automatic/bulk/rollback and self replacement, automatic self-update failure/rollback, public/historical self baselines, persistent caches/DB routers/concurrency/crash/failover remain outside the verified release scope. These require evidence or an explicit reviewed support-scope decision, not an inference from a successful ZIP build. No tag, push, upload or publication is authorized by candidate preparation.
+
+The candidate uses the required `wordpress-github-updater.zip` filename and numeric1.0.0 header for local validation; candidate status belongs in the surrounding artifact/readiness notes, not an unsupported prerelease suffix. The managed test plugin's1.0.1 baseline and actual activation/automatic-update choices are preserved. Do not publish a review artifact built with `--allow-dirty` as though it came from clean tagged source.
+
 ## Contribution workflow
 
 Use explicit requires, the `TenT\GitHubUpdater` namespace, WordPress-style filenames and readable components. Production must not require Composer. Keep changes scoped and run tests appropriate to the component; use the existing fixture environments for offline logic and mock HTTP failures. Integration harnesses require explicit disposable single-site roots and should run sequentially because registry locks intentionally coordinate participating processes.

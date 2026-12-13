@@ -162,6 +162,11 @@ def main():
             report['cores'][version] = fetch_core(version, args.core_cache)
         current_source = (current / 'wp-includes/version.php').read_text()
         report['cores']['current'] = {'version':re.search(r"\$wp_version\s*=\s*'([^']+)'",current_source)[1], 'source':'local public core only; no wp-config/wp-content'}
+        release_version = re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)
+        if release_version is None:
+            raise RuntimeError('Cannot identify packaged release version.')
+        release_tag = 'v' + release_version[1]
+        report['release_version'] = release_version[1]
         package = output / 'wordpress-github-updater.zip'
         command(['python3',str(ROOT / 'tools/build-release.py'),'--allow-dirty','--output',str(package)])
         payload = output / 'input.tar.gz'
@@ -366,7 +371,7 @@ def main():
                 phase = 'verify' if supported else 'forced-unsupported'
                 execute(container,prefix+'-'+phase,['php','tests/integration/runtime-matrix-worker.php',core,phase],'PASS: matrix phase '+phase+' complete')
                 if php == '8.2' and key == 'wp66':
-                    native = [('registry',['native-registry-management.php',core,'audit']),('lifecycle',['native-standard-behavior.php',core]),('install',['native-install.php',core,'all']),('automatic',['native-automatic.php',core,'all']),('bulk',['native-bulk.php',core,'all']),('self',['native-self-update.php',core,'/workspace/wordpress-github-updater.zip','v0.1.0','failures']),('multisite',['native-multisite-activation.php',core,'--create-disposable-network','--lifecycle'])]
+                    native = [('registry',['native-registry-management.php',core,'audit']),('lifecycle',['native-standard-behavior.php',core]),('install',['native-install.php',core,'all']),('automatic',['native-automatic.php',core,'all']),('bulk',['native-bulk.php',core,'all']),('self',['native-self-update.php',core,'/workspace/wordpress-github-updater.zip',release_tag,'failures']),('multisite',['native-multisite-activation.php',core,'--create-disposable-network','--lifecycle'])]
                     for name,argv in native:
                         execute(container,prefix+'-native-'+name,['php','tests/integration/'+argv[0],*argv[1:]],'PASS:')
         report['status'] = 'passed'

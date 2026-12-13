@@ -26,4 +26,4 @@ Only public repositories and directory-based plugins with compatible stable rele
 - [Development](DEVELOPMENT.md): verification coverage, release gaps, tests and build tooling.
 - [Design](DESIGN.md): installation design and implementation history.
 
-This is a development version. Native integration checks have passed within the scopes recorded in Development; broader browser, live HTTP health and Multisite update/rollback checks remain open before release certification.
+This v1.0.0 candidate is not yet release-certified. Native integration checks have passed within the scopes recorded in Development; broader browser, live HTTP health and Multisite update/rollback checks remain open before release certification.

@@ -227,7 +227,7 @@
     },
     {
       "path": "wordpress-github-updater.php",
-      "sha256": "7147cd1fd2f4b3aaea5a4f81ea88f3304daf2a62a8005d6137a428ba685b9c1d"
+      "sha256": "eef64402c7221227ee223e670adac82ac5d1ae28df25f29b6f384d2668d35ea1"
     }
   ],
   "evidence": {
@@ -244,5 +244,13 @@
     "self_failure_profiles_per_pair": 26,
     "self_automatic": "opt-out and success with mocked health; no self automatic failure/rollback claim"
   },
-  "release_certified": false
+  "release_certified": false,
+  "post_review_metadata_changes": [
+    {
+      "path": "wordpress-github-updater.php",
+      "previous_sha256": "7147cd1fd2f4b3aaea5a4f81ea88f3304daf2a62a8005d6137a428ba685b9c1d",
+      "sha256": "eef64402c7221227ee223e670adac82ac5d1ae28df25f29b6f384d2668d35ea1",
+      "change": "Version docblock 0.1.0 to1.0.0 only; executable source unchanged."
+    }
+  ]
 }

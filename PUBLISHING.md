@@ -1,6 +1,6 @@
 # Publish a compatible plugin release
 
-This guide is for authors distributing plugins through 10T GitHub Updater. It describes the implemented package policy, not a guarantee that plugin code is safe. For site-administrator workflows, see the [User guide](USER-GUIDE.md). The updater remains a development version with [release-test gaps](DEVELOPMENT.md#verification-status-and-release-gaps).
+This guide is for authors distributing plugins through 10T GitHub Updater. It describes the implemented package policy, not a guarantee that plugin code is safe. For site-administrator workflows, see the [User guide](USER-GUIDE.md). The updater’s v1.0.0 candidate remains under release review with [release-test gaps](DEVELOPMENT.md#verification-status-and-release-gaps).
 
 ## Keep the identities consistent
 

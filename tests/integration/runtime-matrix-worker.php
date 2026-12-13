@@ -75,7 +75,7 @@ if ( 'install' === $phase ) {
  wp_update_plugins( array( 'matrix'=>true ) ); $updates = get_site_transient( 'update_plugins' );
  matrix_native_assert( ( $updates->response[$fixture]->new_version ?? null ) === '1.1' && $updates->response[$fixture]->package === 'https://api.github.com/repos/owner/runtime-fixture/releases/assets/10', 'Native registered update offer composition failed.' );
  foreach ( array( 'packages/class-archive-manifest.php', 'packages/class-zip-inspector.php', 'packages/class-zip-contents.php', 'packages/class-plugin-headers.php', 'packages/class-packaged-plugin.php' ) as $file ) { require_once WP_PLUGIN_DIR . '/wordpress-github-updater/includes/' . $file; }
- $headers = ( new TenT\GitHubUpdater\Packages\Packaged_Plugin() )->check( '/workspace/wordpress-github-updater.zip', TenT\GitHubUpdater\Registry\Self_Registration::get(), 'v0.1.0' );
+ $headers = ( new TenT\GitHubUpdater\Packages\Packaged_Plugin() )->check( '/workspace/wordpress-github-updater.zip', TenT\GitHubUpdater\Registry\Self_Registration::get(), 'v' . get_plugins()['wordpress-github-updater/wordpress-github-updater.php']['Version'] );
  matrix_native_assert( ! is_wp_error( $headers ), 'Native complete self package/runtime gate failed.' );
  $hash = hash_file( 'sha256', WP_PLUGIN_DIR . '/' . $fixture );
  matrix_native_assert( true === $registry->remove( $fixture ) && $hash === hash_file( 'sha256', WP_PLUGIN_DIR . '/' . $fixture ) && is_plugin_active( $basename ), 'Native deregistration changed installed files/updater activation.' );

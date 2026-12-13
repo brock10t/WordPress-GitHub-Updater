@@ -1,0 +1,395 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0",
+  "intended_tag": "v1.0.0",
+  "status": "review_candidate_not_release_ready",
+  "publication_allowed": false,
+  "artifact": "/tmp/10t-v1-candidate-20261213/wordpress-github-updater.zip",
+  "sha256": "673c867a30b435e380222eb9cbafa56d8003f14cf5b5d881f0a99e87c3ca2f2e",
+  "bytes": 654604,
+  "files": 59,
+  "source_head": "b2d6ea8cb5f292b1fa5ce55e427b488e59e69aaa",
+  "dirty_source": true,
+  "license": {
+    "status": "awaiting_user_answer",
+    "included": false
+  },
+  "verification": {
+    "native_install": {
+      "report": "/tmp/10t-v1-install-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 22
+    },
+    "unsupported_runtime": {
+      "report": "/tmp/10t-v1-unsupported-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 7
+    },
+    "security_regression": {
+      "report": "/tmp/10t-v1-security-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 126
+    }
+  },
+  "blockers": [
+    {
+      "id": "license",
+      "state": "awaiting_user_answer",
+      "detail": "No license was assumed; no tracked license exists. License selection question is pending."
+    },
+    {
+      "id": "source",
+      "state": "open",
+      "detail": "Candidate is a review-only build from modified source; no release commit/tag was created."
+    },
+    {
+      "id": "browser",
+      "state": "open",
+      "detail": "Authenticated browser, accessibility and negative interactions remain unverified."
+    },
+    {
+      "id": "health-cron",
+      "state": "open",
+      "detail": "Live active-plugin HTTP health, full scheduled cron/email behavior remain unverified."
+    },
+    {
+      "id": "multisite-updates",
+      "state": "open",
+      "detail": "Successful Multisite manual/automatic/bulk/rollback and self replacement remain unverified."
+    },
+    {
+      "id": "self-update-matrix",
+      "state": "open",
+      "detail": "Automatic self failure/rollback and live public/historical self baselines remain unverified."
+    },
+    {
+      "id": "deployment-variants",
+      "state": "open",
+      "detail": "Persistent caches, alternate filesystem/DB routing, concurrency/crash/failover require recorded validation or explicit support-scope review."
+    }
+  ],
+  "public_preflight": {
+    "repository": {
+      "http_status": 200,
+      "full_name": "brock10t/WordPress-GitHub-Updater",
+      "private": false,
+      "archived": false
+    },
+    "/git/ref/tags/v1.0.0": {
+      "http_status": 404
+    },
+    "/releases/tags/v1.0.0": {
+      "http_status": 404
+    }
+  },
+  "inventory": [
+    {
+      "path": "wordpress-github-updater/ARCHITECTURE.md",
+      "bytes": 104435,
+      "sha256": "c90f64fca98a4e85eeec542305cfc36e4ba6a3cfd48ef4f1b4d52416407cc0c9"
+    },
+    {
+      "path": "wordpress-github-updater/DESIGN.md",
+      "bytes": 17151,
+      "sha256": "174c079f676815e9fb3d5b3607eaf79515c4b859e17b953f1c3de4ad7de7a012"
+    },
+    {
+      "path": "wordpress-github-updater/DEVELOPMENT.md",
+      "bytes": 118511,
+      "sha256": "d14c04f4a098ccd70dbdf7d933563f185da0f068ad96e9c3b304d6ecdc71085f"
+    },
+    {
+      "path": "wordpress-github-updater/PUBLISHING.md",
+      "bytes": 12390,
+      "sha256": "d4df56ee3324d4150f4f716166512446876f81977d34b07b7140a7160ff92595"
+    },
+    {
+      "path": "wordpress-github-updater/README.md",
+      "bytes": 2825,
+      "sha256": "6c4ea7646ebf2a98debd36146eb82fef1d118b5e64ed91aabbb00b9eebbedff8"
+    },
+    {
+      "path": "wordpress-github-updater/USER-GUIDE.md",
+      "bytes": 12947,
+      "sha256": "d85f14adc8d2ec8cdde5fb392ac1e4c74f84950530f19b42e7a9b46526170002"
+    },
+    {
+      "path": "wordpress-github-updater/includes/admin/class-install-page.php",
+      "bytes": 18787,
+      "sha256": "ebd7fe850ba13ffcab7bfb55be7e472045397979fa8d9eaf4130202dd32cd62f"
+    },
+    {
+      "path": "wordpress-github-updater/includes/admin/class-manual-check.php",
+      "bytes": 4510,
+      "sha256": "17678a78669590d9d872d70df84ee71e0e3dc2f0d9b2bce01692679be2bd85b7"
+    },
+    {
+      "path": "wordpress-github-updater/includes/admin/class-registry-page.php",
+      "bytes": 24171,
+      "sha256": "1724bc454b77881400740e7a01a00e39259cfb7bbe5eefcbc4b5a099de8f5713"
+    },
+    {
+      "path": "wordpress-github-updater/includes/class-admin-nonce.php",
+      "bytes": 684,
+      "sha256": "9611dbecdce6ac49ab90c0f4db6263076ac76b00fa80403e7c1d7107296cffed"
+    },
+    {
+      "path": "wordpress-github-updater/includes/class-environment.php",
+      "bytes": 2904,
+      "sha256": "977835529acb2f4abd10383c446db4429549eb2302ad4ba030d23ece4d679d80"
+    },
+    {
+      "path": "wordpress-github-updater/includes/class-plugin.php",
+      "bytes": 1534,
+      "sha256": "e41030abe2f6c16672566bd4f8b9903bd67490f265f056483e1a72a973359f48"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-api-client.php",
+      "bytes": 13264,
+      "sha256": "50630ae26b53069cb7ced08a1fb2eb9aacb6fb017eb35970e1a6eb0d548126ac"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-cached-releases.php",
+      "bytes": 14454,
+      "sha256": "73377146824edc25c15ebd1cd472ce9fc1276859a34bea63671eca0acb648bb0"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-check-state.php",
+      "bytes": 12991,
+      "sha256": "1c1666ddb51ab1bc1316f2a36a8452a43c99288322df482621c6a52990c61b86"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-release-asset.php",
+      "bytes": 8486,
+      "sha256": "b9d028d52df49fa548b81dd0c5642e2dca12568d481027b5e82a4e0fae232511"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-release-candidate.php",
+      "bytes": 984,
+      "sha256": "c2b8f93df2e21a06a777827fc426eacd1626764e9f755a3044b2d5952afca1d4"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-release-check.php",
+      "bytes": 3471,
+      "sha256": "397b80ac95aab024c6e362600077dbd054c4dd6c5ffaa0cbdc5831f174692dab"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-release-selector.php",
+      "bytes": 2816,
+      "sha256": "0093a8742fa97c7abb1978305d18bd610ca4addaa6d0d2565b9ee77b10c8d64d"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-release-tag.php",
+      "bytes": 1561,
+      "sha256": "c5f580933d3e8c8b84850f2dc0cc8bf19243b91f135508ef829659f6d62cbdc4"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-repository.php",
+      "bytes": 2237,
+      "sha256": "f35ff42d6697dd36f3d8e9f35f69a81bf5b72dfd14aaf7751eeb0b5392e1fc51"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-stable-releases.php",
+      "bytes": 6031,
+      "sha256": "e92cc3d1e8bd5e757a9eb3344cfb87fcc8b96de695970054686494b664dd4784"
+    },
+    {
+      "path": "wordpress-github-updater/includes/github/class-version-comparison.php",
+      "bytes": 1773,
+      "sha256": "1197fd8ba4cf759cbc457d9c700895c6426132baf0e25f4b57f1466195d98e5d"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-destination-check.php",
+      "bytes": 5882,
+      "sha256": "344025f060233bc31dbd7019c736044f3f016658cc1e8e10cc5e56734221900c"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-install-session.php",
+      "bytes": 20911,
+      "sha256": "71b127dd8c4da5c806e213fcfe98645949c1bd2a335eb305a5724819d36bc7e5"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-install-upgrader.php",
+      "bytes": 1834,
+      "sha256": "9b50eb870a9cc3b7c3b86278ea4e4dd2f2d5de3c1c7e2b70002a8f52897c16ee"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-package-discovery.php",
+      "bytes": 3143,
+      "sha256": "b02ee9e132c44a5ccd4222c910a848ae72efd2a739ff5dc09e5d23c91884016a"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-release-discovery.php",
+      "bytes": 3121,
+      "sha256": "667d686bbfb45b8282fd6f8c3f9a7d6aa8fb22b06ef61dd586b42dc9a46614ad"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-review-record.php",
+      "bytes": 11218,
+      "sha256": "c39c38797aa41384fe1071eb530dccce990a5547e7b4ec9aa77f5627943b5307"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-review-result.php",
+      "bytes": 660,
+      "sha256": "d48e6a2660668de9624343745929f839a85a92af62f5a661b9447c4c42f98e7f"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-review-service.php",
+      "bytes": 10068,
+      "sha256": "e350484f4bb4099e35fc934f62e1df37ff3c43a349ff0c3e11758299494be974"
+    },
+    {
+      "path": "wordpress-github-updater/includes/installation/class-review-storage.php",
+      "bytes": 7436,
+      "sha256": "4c90cf8b68b5a91461bff5782085feddf2a76e331e0d77aabad5c76128e516f8"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-archive-manifest.php",
+      "bytes": 7610,
+      "sha256": "f5ca2d7dde55be74be2435e863d2a568074fba01d0ec373272744fa679c7d85c"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-asset-downloader.php",
+      "bytes": 9546,
+      "sha256": "10e6f18b1248a7de521775056f0f40dea08858cbb4e4b2a9bbfe7e3e6f2e657d"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-packaged-plugin.php",
+      "bytes": 4718,
+      "sha256": "f771186e201446393eb29738e801970e276f69cb0388432c1bbe9ade515d3c42"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-plugin-headers.php",
+      "bytes": 2424,
+      "sha256": "d5182ed39e95ab4799d286de2e98a0b962863962afc198d37a18e6a5bcb98d26"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-replacement-check.php",
+      "bytes": 9211,
+      "sha256": "28a337b1297700fc86c3e57274ec660f16cdfdd169c38de10bf68638051b0eb9"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-staged-files.php",
+      "bytes": 11058,
+      "sha256": "a26c5c4db46eedb9accc4755e5e77c75d47a79a6d8eda20dca9488d99cb47137"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-zip-contents.php",
+      "bytes": 10555,
+      "sha256": "88809cd65e901fce558f719516564ca07121027243be8ddee8357455327e9642"
+    },
+    {
+      "path": "wordpress-github-updater/includes/packages/class-zip-inspector.php",
+      "bytes": 13993,
+      "sha256": "92d35a1c8239b4b11b980e965e8d156444a56586580d8a6b6bd7f50fc8626867"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-installed-plugins.php",
+      "bytes": 1858,
+      "sha256": "633e39a6fc8709c8dd290962436ec377bc6c97e1b46540a54d1d1aa564107e38"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-managed-plugins.php",
+      "bytes": 3421,
+      "sha256": "e7abc78c7520ce1e4128a6882362f41b58dca030374df93008c87c27d0d84e35"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-option-storage.php",
+      "bytes": 4281,
+      "sha256": "7d18fa8faa877f0c7fdf91a1e1b435043427bea96feb12f9f1ffd509d0321b37"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-registration.php",
+      "bytes": 5019,
+      "sha256": "3db195fe3b387d430095cce9b46a393fcaf0ef22b68d13d25a6d458c2d791387"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-registry-lock.php",
+      "bytes": 3957,
+      "sha256": "8e708e60d919c120bcb3e4dda9a5c4fc5bb7f15af792f8636878832abbab2dc5"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-registry.php",
+      "bytes": 19100,
+      "sha256": "156df94ae00c811cc6af00f1e84a6c7aa4d4bb080cf284915f35478894e77ee5"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-self-registration.php",
+      "bytes": 706,
+      "sha256": "b3c2e0e4296cbb0ee841d41d0538517d60c599802f141f2e67a3815b8f3c3eb7"
+    },
+    {
+      "path": "wordpress-github-updater/includes/registry/class-update-uri.php",
+      "bytes": 2932,
+      "sha256": "137dd5adcc9b50b38d6c7b68ce375278d264dbe81ea51ecf914b425c779e0e73"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-native-router.php",
+      "bytes": 18581,
+      "sha256": "99265074dde3da5f177eede01665c93856dc1ede1e445f7bf8b5ba0e3ebfd86c"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-native-session.php",
+      "bytes": 17557,
+      "sha256": "302cdb37696c3aa6e51a536573d3fdc257b4a23e18712a007d5c0148ce80a75b"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-plugin-information.php",
+      "bytes": 4712,
+      "sha256": "775705851e904d75da931506a9cff06e78a437761b149ab3ddb103b7fed4fd11"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-request-handoff.php",
+      "bytes": 4991,
+      "sha256": "3d3c93e39220b0e51947b31a22f62d1d5d6cdb2af4f7a1791055244a342b2786"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-self-update-metadata.php",
+      "bytes": 2947,
+      "sha256": "6f32ab73967f49f4d5d81560529761e70f2b5d2afcc445b486fd1f21f5ef2b7c"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-session-upgrader.php",
+      "bytes": 2022,
+      "sha256": "4ed372a83257fe6b0c466ac81bd0c24bdbb7f10e64cc05497fec04db444d95a3"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-update-metadata.php",
+      "bytes": 6572,
+      "sha256": "24b3b023a98d2a29c6cf8d2e08446d855a6b7fb00d98514f8a4dad2c5f15c58a"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-upgrade-guard.php",
+      "bytes": 8338,
+      "sha256": "eaa259c7026527347dc66b68dc0f99763204db3c44b8aeecc51b49242b9d682c"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-upgrade-lock.php",
+      "bytes": 3358,
+      "sha256": "be74077025502e8c1a7e18c60028251525beb33946a5ccf3f047fab593942563"
+    },
+    {
+      "path": "wordpress-github-updater/includes/updates/class-validated-handoff.php",
+      "bytes": 8656,
+      "sha256": "e4a6f06de7b1309c32234d13dab24782a7ecf0b246f24b6d5c009434946262b1"
+    },
+    {
+      "path": "wordpress-github-updater/wordpress-github-updater.php",
+      "bytes": 1337,
+      "sha256": "eef64402c7221227ee223e670adac82ac5d1ae28df25f29b6f384d2668d35ea1"
+    }
+  ],
+  "verification_totals": {
+    "top_level_results": 155,
+    "native_scenario_completions": 200,
+    "self_failure_profiles": 104,
+    "fresh_self_replacements": 8,
+    "packaging_tests": 6,
+    "wordpresscs_errors": 0,
+    "wordpresscs_warnings": 0,
+    "byte_identical_builds": 3
+  }
+}

@@ -2,7 +2,7 @@
 
 10T GitHub Updater manages public-GitHub plugins through WordPress’s native update system. It does not scan repositories and enroll plugins automatically. Register an existing plugin explicitly, or inspect and confirm a new installation from its public repository URL.
 
-This guide describes the implemented development version. See [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps) for remaining release checks.
+This guide describes the implemented v1.0.0 candidate, which remains under release review. See [verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps) for remaining release checks.
 
 ## Requirements and installation
 
