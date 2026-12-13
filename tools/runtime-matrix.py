@@ -116,10 +116,11 @@ def main():
     parser.add_argument('--registration-only', action='store_true', help='Audit persistent existing-plugin registration and native Network Admin workflow.')
     parser.add_argument('--github-install-only', action='store_true', help='Audit composed GitHub installation, all native single-site cases and Network Admin review/confirmation.')
     parser.add_argument('--updates-only', action='store_true', help='Audit manual, automatic and mixed-source bulk native updates.')
+    parser.add_argument('--failures-only', action='store_true', help='Audit malformed packages, API failures, stale offers and registration conflicts.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -197,6 +198,26 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.failures_only:
+                suites = ['api-client','api-resilience','api-response-matrix','cached-releases','stable-releases','check-state','archive-manifest','zip-inspector','zip-contents','packaged-plugin','staged-files','asset-downloader','replacement-check','registry','option-storage','registry-lock','installed-plugins','update-uri','repository','install-destination','install-package-discovery','install-registry-coordination','validated-handoff','native-router','native-session']
+                for suite in suites:
+                    execute(container,'php'+php+'-'+suite,['php','-d','error_reporting=32767','tests/'+suite+'.php'],'PASS:')
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/runtime-matrix-worker.php',core,'install'],'PASS: matrix phase install complete')
+                    for kind,pattern in [('manual',r'^PASS: native manual ([a-z-]+)[:,]'),('install',r'^PASS: native (?:confirmed install|negative preview) ([a-z-]+),')]:
+                        source = (ROOT / ('tests/integration/native-'+kind+'.php')).read_text()
+                        modes = re.search(r'\$modes = array\((.*?)\);',source,re.S)
+                        if modes is None:
+                            raise RuntimeError('Cannot identify native failure scenarios.')
+                        scenarios = re.findall(r"'([^']+)'",modes[1])
+                        if not scenarios or len(set(scenarios)) != len(scenarios):
+                            raise RuntimeError('Invalid native failure scenarios.')
+                        execute(container,prefix+'-failure-'+kind,['php','tests/integration/native-'+kind+'.php',core,'all'],'PASS:',scenarios=scenarios,scenario_pattern=pattern)
+                    for phase in ['prepare','read-remove','final']:
+                        execute(container,prefix+'-registration-'+phase,['php','tests/integration/native-registration.php',core,phase],'PASS: registration phase '+phase)
+                continue
             if args.updates_only:
                 for suite in ['manual-check','update-metadata','upgrade-guard','native-session','native-router','validated-handoff']:
                     execute(container,'php'+php+'-'+suite,['php','-d','error_reporting=32767','tests/'+suite+'.php'],'PASS:')
