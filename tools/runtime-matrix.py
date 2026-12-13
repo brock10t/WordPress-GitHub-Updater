@@ -69,7 +69,7 @@ def add_bytes(archive, name, data):
 def input_archive(path, cores, current, package):
     project_files = [ROOT / 'wordpress-github-updater.php']
     project_files += list((ROOT / 'includes').rglob('*.php')) + list((ROOT / 'tests').rglob('*.php'))
-    project_files += [ROOT / name for name in ['README.md','ARCHITECTURE.md','DEVELOPMENT.md','DESIGN.md']]
+    project_files += [ROOT / name for name in ['README.md','USER-GUIDE.md','ARCHITECTURE.md','DEVELOPMENT.md','DESIGN.md']]
     with tarfile.open(path, 'w:gz') as archive:
         for file in sorted(set(project_files)):
             if file.is_symlink() or not file.is_file():
@@ -318,6 +318,9 @@ def main():
                     core = '/workspace/cores/' + key
                     prefix = 'php' + php + '-' + key
                     for phase in ['setup','install','fresh','inactive']:
+                        if phase == 'install':
+                            tag = 'v' + re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)[1]
+                            execute(container,prefix+'-packaged-bootstrap',['php','tests/integration/native-release-package.php',core,'/workspace/wordpress-github-updater.zip',tag],'PASS: complete release inventory/SHA256')
                         execute(container,prefix+'-normal-'+phase,['php','tests/integration/native-normal-install.php',core,phase],'PASS: normal installation phase '+phase)
                 continue
             if php != '8.1':

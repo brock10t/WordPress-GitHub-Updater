@@ -1,6 +1,6 @@
 # Installation design
 
-This document records the completed M5 design and broader verification gaps. Repository URL inspection, escaped review, confirmed native installation/registration and a separate native activation link are implemented. Existing update gates remain unchanged. Isolated native administration tests pass, and the user reports successful public URL installation, review, registration and separate activation in a browser. Negative acceptance now passes isolated native and offline tests. Broader browser, real Multisite and minimum-runtime checks remain open. See [implemented administration](ARCHITECTURE.md#installation-administration).
+This document records the completed M5 design and broader verification gaps. Repository URL inspection, escaped review, confirmed native installation/registration and a separate native activation link are implemented. Existing update gates remain unchanged. Isolated native administration tests pass, and the user reports successful public URL installation, review, registration and separate activation in a browser. Negative acceptance now passes isolated native and offline tests. Native minimum/current runtime and Multisite administration/installation checks now pass within the recorded scopes; browser interaction and successful Multisite update/rollback checks remain open. See [current verification coverage](DEVELOPMENT.md#verification-status-and-release-gaps). See [implemented administration](ARCHITECTURE.md#installation-administration).
 
 ## Scope and user flow
 

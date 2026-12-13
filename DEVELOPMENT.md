@@ -1,6 +1,6 @@
 # Development
 
-Contributor workflow, tests, verification limits and release packaging. See [README](README.md) for usage, [Architecture](ARCHITECTURE.md) for implemented internals and [Design](DESIGN.md) for planned installation behavior.
+Contributor workflow, tests, verification limits and release packaging. See [README](README.md) for quick setup, [User guide](USER-GUIDE.md) for detailed usage, [Architecture](ARCHITECTURE.md) for implemented internals and [Design](DESIGN.md) for planned installation behavior.
 
 ## Verification status and release gaps
 
@@ -176,6 +176,16 @@ The 2026-12-13 trust-boundary review found and fixed SR-001: an encoded GitHub m
 See the source-repository [review report](tools/SECURITY-REVIEW.md) and [exact runtime hash inventory](tools/security-review.json) for reviewed boundaries, evidence and limits. These are developer artifacts excluded from release ZIPs. All46 standalone suites per branch and critical native install/manual/automatic/bulk/self-update paths passed after the change. The full runtime coding-standard audit remains0/0; its current catalog has70 line-local explanations (the original68 plus two exact native Requests hook-name exceptions). No security rule families were disabled.
 
 The initial source inspection and source-hashed regression review are complete, but the remaining browser/live HTTP/cron/Multisite replacement/cache/router/crash/failover and final-release gaps above remain open. The release acceptance criteria are not certified by this review.
+
+## User documentation and packaged guide
+
+The README is the short product/setup entry point. [USER-GUIDE.md](USER-GUIDE.md) owns detailed registration/pending/orphan handling, installation/review/activation, metadata checks, native updates/self-updates, Multisite administration and troubleshooting/recovery. Architecture and Design retain component/design history; this document owns verification and developer tooling. The publisher packaging/publishing guide remains the next documentation task.
+
+`USER-GUIDE.md` is a required public release input alongside the existing four Markdown files; the builder retains its tracked-input and complete runtime-inventory requirements. The runtime harness copies it into review inputs, and the native release check expects it. The normal-install audit now also validates the complete release/extraction/staged tree and fresh packaged bootstrap before installing.
+
+The 2026-12-13 documentation checkpoint passed six packaging tests and all22 native audit results on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5. The58-file development ZIP includes the new guide and excludes planning/tests/tooling. README/User Guide links and anchors were checked against the repository; controls/copy/behavior were checked against the implemented admin and package paths. This does not add authenticated browser or accessibility evidence.
+
+New required documentation must be tracked before the strict builder can use the working checkout, including `--allow-dirty`. Before that, verification can use an isolated `/tmp` source snapshot with its own staged index, without committing or modifying the working repository index. This checkpoint used `/tmp/10t-user-docs-review-source-20261213` and `/tmp/10t-user-docs-20261213-final`; the review artifact precedes the bookkeeping notes in this section and is not the final v1 release. Run Python packaging checks with `PYTHONDONTWRITEBYTECODE=1` to avoid regenerating tracked bytecode artifacts. Shipped PHP and the runtime security/standards hash inventories are unchanged.
 
 ## Contribution workflow
 

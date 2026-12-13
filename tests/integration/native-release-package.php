@@ -56,7 +56,7 @@ try {
  $contents = new TenT\GitHubUpdater\Packages\Zip_Contents();
  $fingerprints = $contents->fingerprints( $protected, $identity );
  if ( $fingerprints instanceof WP_Error ) { throw new RuntimeException( 'Package fingerprints failed.' ); }
- $expected = array( 'wordpress-github-updater.php', 'README.md', 'ARCHITECTURE.md', 'DEVELOPMENT.md', 'DESIGN.md' );
+ $expected = array( 'wordpress-github-updater.php', 'README.md', 'USER-GUIDE.md', 'ARCHITECTURE.md', 'DEVELOPMENT.md', 'DESIGN.md' );
  foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( dirname( __DIR__, 2 ) . '/includes', FilesystemIterator::SKIP_DOTS ) ) as $file ) {
   if ( $file->isFile() && 'php' === $file->getExtension() ) { $expected[] = substr( $file->getPathname(), strlen( dirname( __DIR__, 2 ) ) + 1 ); }
  }

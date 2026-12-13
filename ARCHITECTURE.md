@@ -1,6 +1,6 @@
 # Architecture
 
-Implemented components and security boundaries for 10T GitHub Updater. See [README](README.md) for setup and usage, [Development](DEVELOPMENT.md) for tests and evidence limits, and [Design](DESIGN.md) for the planned installation flow. New-install discovery/preflight libraries exist but no repository URL installation action is exposed.
+Implemented components and security boundaries for 10T GitHub Updater. See [README](README.md) for setup and usage, [Development](DEVELOPMENT.md) for tests and evidence limits, and [Design](DESIGN.md) for the implemented installation design. Repository inspection, confirmed native installation/registration and separate activation are exposed through administration screens. Component checkpoints below include historical limits; use Development for current verification status.
 
 
 ## Foundation
@@ -11,7 +11,7 @@ Implemented components and security boundaries for 10T GitHub Updater. See [READ
 
 Classes use the `TenT\GitHubUpdater` namespace and WordPress-style `class-*.php` filenames. Components load through explicit requires. Components separate registry persistence, GitHub requests, native update integration, package validation, administration and installation discovery. No repository requests or database writes occur during foundation initialization.
 
-`Update URI: false` prevents accidental WordPress.org update matching while the real self-update repository is unconfigured. It will be replaced with the confirmed repository URL when self-update support is added. No repository URL is assumed.
+The updater declares `Update URI: https://github.com/brock10t/wordpress-github-updater` and resolves its configured built-in self identity without a saved registry row. Manual registration of that identity is reserved.
 
 ## Registry data model
 
