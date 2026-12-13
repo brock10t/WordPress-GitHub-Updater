@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-13",
+  "scope": "Trust-boundary source review and automated regression checkpoint; not independent penetration testing or line-by-line certification.",
+  "finding_ids": [
+    "SR-001"
+  ],
+  "findings": [
+    {
+      "id": "SR-001",
+      "status": "fixed",
+      "impact": "Conditional metadata resource exhaustion before application size validation",
+      "path": "includes/github/class-api-client.php",
+      "pre_review_sha256": "72f29f8d6aa0a65c9e1b1c0831b2658592c6d6d20a8cbd9ec80a22dd6fe69fe1",
+      "regression": "tests/integration/native-http-encoding.php",
+      "policy": "Reject unsupported encoded metadata before native Requests inflation; retain status/retry headers."
+    }
+  ],
+  "runtime_files": [
+    {
+      "path": "includes/admin/class-install-page.php",
+      "sha256": "ebd7fe850ba13ffcab7bfb55be7e472045397979fa8d9eaf4130202dd32cd62f"
+    },
+    {
+      "path": "includes/admin/class-manual-check.php",
+      "sha256": "17678a78669590d9d872d70df84ee71e0e3dc2f0d9b2bce01692679be2bd85b7"
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "sha256": "1724bc454b77881400740e7a01a00e39259cfb7bbe5eefcbc4b5a099de8f5713"
+    },
+    {
+      "path": "includes/class-admin-nonce.php",
+      "sha256": "9611dbecdce6ac49ab90c0f4db6263076ac76b00fa80403e7c1d7107296cffed"
+    },
+    {
+      "path": "includes/class-environment.php",
+      "sha256": "977835529acb2f4abd10383c446db4429549eb2302ad4ba030d23ece4d679d80"
+    },
+    {
+      "path": "includes/class-plugin.php",
+      "sha256": "e41030abe2f6c16672566bd4f8b9903bd67490f265f056483e1a72a973359f48"
+    },
+    {
+      "path": "includes/github/class-api-client.php",
+      "sha256": "50630ae26b53069cb7ced08a1fb2eb9aacb6fb017eb35970e1a6eb0d548126ac"
+    },
+    {
+      "path": "includes/github/class-cached-releases.php",
+      "sha256": "73377146824edc25c15ebd1cd472ce9fc1276859a34bea63671eca0acb648bb0"
+    },
+    {
+      "path": "includes/github/class-check-state.php",
+      "sha256": "1c1666ddb51ab1bc1316f2a36a8452a43c99288322df482621c6a52990c61b86"
+    },
+    {
+      "path": "includes/github/class-release-asset.php",
+      "sha256": "b9d028d52df49fa548b81dd0c5642e2dca12568d481027b5e82a4e0fae232511"
+    },
+    {
+      "path": "includes/github/class-release-candidate.php",
+      "sha256": "c2b8f93df2e21a06a777827fc426eacd1626764e9f755a3044b2d5952afca1d4"
+    },
+    {
+      "path": "includes/github/class-release-check.php",
+      "sha256": "397b80ac95aab024c6e362600077dbd054c4dd6c5ffaa0cbdc5831f174692dab"
+    },
+    {
+      "path": "includes/github/class-release-selector.php",
+      "sha256": "0093a8742fa97c7abb1978305d18bd610ca4addaa6d0d2565b9ee77b10c8d64d"
+    },
+    {
+      "path": "includes/github/class-release-tag.php",
+      "sha256": "c5f580933d3e8c8b84850f2dc0cc8bf19243b91f135508ef829659f6d62cbdc4"
+    },
+    {
+      "path": "includes/github/class-repository.php",
+      "sha256": "f35ff42d6697dd36f3d8e9f35f69a81bf5b72dfd14aaf7751eeb0b5392e1fc51"
+    },
+    {
+      "path": "includes/github/class-stable-releases.php",
+      "sha256": "e92cc3d1e8bd5e757a9eb3344cfb87fcc8b96de695970054686494b664dd4784"
+    },
+    {
+      "path": "includes/github/class-version-comparison.php",
+      "sha256": "1197fd8ba4cf759cbc457d9c700895c6426132baf0e25f4b57f1466195d98e5d"
+    },
+    {
+      "path": "includes/installation/class-destination-check.php",
+      "sha256": "344025f060233bc31dbd7019c736044f3f016658cc1e8e10cc5e56734221900c"
+    },
+    {
+      "path": "includes/installation/class-install-session.php",
+      "sha256": "71b127dd8c4da5c806e213fcfe98645949c1bd2a335eb305a5724819d36bc7e5"
+    },
+    {
+      "path": "includes/installation/class-install-upgrader.php",
+      "sha256": "9b50eb870a9cc3b7c3b86278ea4e4dd2f2d5de3c1c7e2b70002a8f52897c16ee"
+    },
+    {
+      "path": "includes/installation/class-package-discovery.php",
+      "sha256": "b02ee9e132c44a5ccd4222c910a848ae72efd2a739ff5dc09e5d23c91884016a"
+    },
+    {
+      "path": "includes/installation/class-release-discovery.php",
+      "sha256": "667d686bbfb45b8282fd6f8c3f9a7d6aa8fb22b06ef61dd586b42dc9a46614ad"
+    },
+    {
+      "path": "includes/installation/class-review-record.php",
+      "sha256": "c39c38797aa41384fe1071eb530dccce990a5547e7b4ec9aa77f5627943b5307"
+    },
+    {
+      "path": "includes/installation/class-review-result.php",
+      "sha256": "d48e6a2660668de9624343745929f839a85a92af62f5a661b9447c4c42f98e7f"
+    },
+    {
+      "path": "includes/installation/class-review-service.php",
+      "sha256": "e350484f4bb4099e35fc934f62e1df37ff3c43a349ff0c3e11758299494be974"
+    },
+    {
+      "path": "includes/installation/class-review-storage.php",
+      "sha256": "4c90cf8b68b5a91461bff5782085feddf2a76e331e0d77aabad5c76128e516f8"
+    },
+    {
+      "path": "includes/packages/class-archive-manifest.php",
+      "sha256": "f5ca2d7dde55be74be2435e863d2a568074fba01d0ec373272744fa679c7d85c"
+    },
+    {
+      "path": "includes/packages/class-asset-downloader.php",
+      "sha256": "10e6f18b1248a7de521775056f0f40dea08858cbb4e4b2a9bbfe7e3e6f2e657d"
+    },
+    {
+      "path": "includes/packages/class-packaged-plugin.php",
+      "sha256": "f771186e201446393eb29738e801970e276f69cb0388432c1bbe9ade515d3c42"
+    },
+    {
+      "path": "includes/packages/class-plugin-headers.php",
+      "sha256": "d5182ed39e95ab4799d286de2e98a0b962863962afc198d37a18e6a5bcb98d26"
+    },
+    {
+      "path": "includes/packages/class-replacement-check.php",
+      "sha256": "28a337b1297700fc86c3e57274ec660f16cdfdd169c38de10bf68638051b0eb9"
+    },
+    {
+      "path": "includes/packages/class-staged-files.php",
+      "sha256": "a26c5c4db46eedb9accc4755e5e77c75d47a79a6d8eda20dca9488d99cb47137"
+    },
+    {
+      "path": "includes/packages/class-zip-contents.php",
+      "sha256": "88809cd65e901fce558f719516564ca07121027243be8ddee8357455327e9642"
+    },
+    {
+      "path": "includes/packages/class-zip-inspector.php",
+      "sha256": "92d35a1c8239b4b11b980e965e8d156444a56586580d8a6b6bd7f50fc8626867"
+    },
+    {
+      "path": "includes/registry/class-installed-plugins.php",
+      "sha256": "633e39a6fc8709c8dd290962436ec377bc6c97e1b46540a54d1d1aa564107e38"
+    },
+    {
+      "path": "includes/registry/class-managed-plugins.php",
+      "sha256": "e7abc78c7520ce1e4128a6882362f41b58dca030374df93008c87c27d0d84e35"
+    },
+    {
+      "path": "includes/registry/class-option-storage.php",
+      "sha256": "7d18fa8faa877f0c7fdf91a1e1b435043427bea96feb12f9f1ffd509d0321b37"
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "sha256": "3db195fe3b387d430095cce9b46a393fcaf0ef22b68d13d25a6d458c2d791387"
+    },
+    {
+      "path": "includes/registry/class-registry-lock.php",
+      "sha256": "8e708e60d919c120bcb3e4dda9a5c4fc5bb7f15af792f8636878832abbab2dc5"
+    },
+    {
+      "path": "includes/registry/class-registry.php",
+      "sha256": "156df94ae00c811cc6af00f1e84a6c7aa4d4bb080cf284915f35478894e77ee5"
+    },
+    {
+      "path": "includes/registry/class-self-registration.php",
+      "sha256": "b3c2e0e4296cbb0ee841d41d0538517d60c599802f141f2e67a3815b8f3c3eb7"
+    },
+    {
+      "path": "includes/registry/class-update-uri.php",
+      "sha256": "137dd5adcc9b50b38d6c7b68ce375278d264dbe81ea51ecf914b425c779e0e73"
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "sha256": "99265074dde3da5f177eede01665c93856dc1ede1e445f7bf8b5ba0e3ebfd86c"
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "sha256": "302cdb37696c3aa6e51a536573d3fdc257b4a23e18712a007d5c0148ce80a75b"
+    },
+    {
+      "path": "includes/updates/class-plugin-information.php",
+      "sha256": "775705851e904d75da931506a9cff06e78a437761b149ab3ddb103b7fed4fd11"
+    },
+    {
+      "path": "includes/updates/class-request-handoff.php",
+      "sha256": "3d3c93e39220b0e51947b31a22f62d1d5d6cdb2af4f7a1791055244a342b2786"
+    },
+    {
+      "path": "includes/updates/class-self-update-metadata.php",
+      "sha256": "6f32ab73967f49f4d5d81560529761e70f2b5d2afcc445b486fd1f21f5ef2b7c"
+    },
+    {
+      "path": "includes/updates/class-session-upgrader.php",
+      "sha256": "4ed372a83257fe6b0c466ac81bd0c24bdbb7f10e64cc05497fec04db444d95a3"
+    },
+    {
+      "path": "includes/updates/class-update-metadata.php",
+      "sha256": "24b3b023a98d2a29c6cf8d2e08446d855a6b7fb00d98514f8a4dad2c5f15c58a"
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "sha256": "eaa259c7026527347dc66b68dc0f99763204db3c44b8aeecc51b49242b9d682c"
+    },
+    {
+      "path": "includes/updates/class-upgrade-lock.php",
+      "sha256": "be74077025502e8c1a7e18c60028251525beb33946a5ccf3f047fab593942563"
+    },
+    {
+      "path": "includes/updates/class-validated-handoff.php",
+      "sha256": "e4a6f06de7b1309c32234d13dab24782a7ecf0b246f24b6d5c009434946262b1"
+    },
+    {
+      "path": "wordpress-github-updater.php",
+      "sha256": "7147cd1fd2f4b3aaea5a4f81ea88f3304daf2a62a8005d6137a428ba685b9c1d"
+    }
+  ],
+  "evidence": {
+    "directory": "/tmp/10t-security-20261213-first",
+    "top_level_results": 126,
+    "standalone_per_php": 46,
+    "native_parser_pairs": 4,
+    "native_scenarios_per_pair": {
+      "manual": 8,
+      "automatic": 9,
+      "bulk": 10,
+      "install": 23
+    },
+    "self_failure_profiles_per_pair": 26,
+    "self_automatic": "opt-out and success with mocked health; no self automatic failure/rollback claim"
+  },
+  "release_certified": false
+}

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/support/http-hooks.php';
 /** Offline stable-release eligibility, pagination and ordering checks. */
 use TenT\GitHubUpdater\GitHub\Repository;
 use TenT\GitHubUpdater\GitHub\Stable_Releases;

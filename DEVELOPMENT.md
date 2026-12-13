@@ -16,7 +16,7 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 | Registry administration | Native single-site handlers/rendering/nonce/persistence checks and user-reported manual verification; real two-network management/shared-registry SQL flow | Authenticated browser/accessibility, persistent caches and contention/router variants |
 | Metadata and ZIP gates |25 focused failure suites on PHP8.2.36/8.5.13; actual malicious ZIP fixtures, bounded-memory/missing-zlib subprocesses; native active-state stale-offer API/schema denial and cooldown retry suppression on WordPress6.6/local7.1.5 | Alternate runtime/extractor/cache/DB configurations; source review alone is not runtime evidence |
 | Public updating | Actual public test v1.0.0 → v1.0.1 in an isolated native copy; every installed file hash matched ZIP payload; actual current plugin left unchanged | Real browser update interaction and live public self-update releases |
-| Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline and browser/automatic/Multisite self updates |
+| Self-updating | Complete packaged active manual and automatic replacement from synthetic0.0.9 to0.1.0, automatic opt-out/mocked health, exact bytes, SQL/choice preservation, fresh bootstrap and26 native failure/absence/recovery cases on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 | Public/historical baseline, browser/Multisite self updates, automatic self-update failure/rollback and real HTTP health |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Manual, automatic and bulk updates | Four native manual replacement/failure cases, nine automatic policy/rollback and ten mixed-source bulk cases on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5; exact bytes/choices/resources checked, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
 | New installation | Eight focused suites on PHP8.2.36/8.5.13; all23 native install/admin scenarios plus fresh-request Network Admin review/confirmation on each PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pair; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage |
@@ -152,6 +152,31 @@ The registration audit checks15 rejected submissions per pair with SQL/file snap
 
 All76 top-level results passed on 2026-12-13:50 focused runner executions,124 explicit native manual/install scenario executions and12 persistent registration phases across the four pairs. Pre-bootstrap option guards remain installed; registry/activation/automatic/cron/email state and owned resources are checked, and containers/networks are removed. These are native single-site APIs with mocked HTTP and process-local activation/cache views, not real network throttling, authenticated browser/active HTTP health, concurrent writers, alternate persistent caches/DB routers or successful Multisite replacement/rollback. No production PHP or actual installed plugin version/choice changed. Existing real Multisite registration evidence remains separate.
 
+## Self-update release audit
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-self-update-new-run \
+  --self-update-only --php 8.2 8.5
+```
+
+The harness builds a fresh development ZIP, derives its tag from the source header, and starts with an inactive parent installation to avoid loading duplicate source/installed classes. Five focused suites per PHP branch cover self identity/routing, packaged-plugin gates, validated handoff and native routing. Each core/runtime pair then verifies complete release inventory/hashes, archive/header/runtime gates, native extraction/staged files/fresh packaged bootstrap and the native self-metadata adapter.
+
+The existing native self fixture runs all26 unavailable/invalid/empty-release scenarios, a fresh recovery offer, full active manual replacement from a synthetic0.0.9 baseline and a separate fresh process that loads the installed target and reports native `no_update`. The report requires every expected failure-profile name exactly once. The installed tree must exactly match the ZIP, including removal of an obsolete baseline file. An unrelated real SQL registration remains unchanged, with no persisted self record.
+
+An added `automatic` fixture mode checks native `WP_Automatic_Updater`: opt-out must deny both eligibility and execution without a package download; eligible opt-in must perform full active self-replacement. The mocked health request requires maintenance mode, the original backup and physical/registry lock ownership. Native deferred backup callbacks must also retain ownership, then release locks and clean maintenance/temp/backup files. A fresh worker loads the replacement, proves the baseline marker/obsolete file are gone, and verifies unchanged unrelated registration and activation/auto choices. Option views and actors are process-local; canonical SQL/source snapshots remain unchanged through pre-bootstrap write guards.
+
+All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-12-13:104 failure/absence profile executions, four manual replacements, four automatic replacements and fresh target bootstrap after each. All32 top-level results passed, including10 focused runner executions; owned SQL options/trees/containers/network were cleaned. The target is a newly built development0.1.0ZIP, not a published v1 artifact or historical release. Metadata/download/health HTTP is mocked. Browser interaction, live public/historical baselines, automatic self-update failure/rollback, Multisite self replacement, persistent caches/DB routers and crash/failover remain release checks. No installed host plugin version or preference was changed, and no external version bump was needed.
+
+## Security-sensitive path review
+
+The 2026-12-13 trust-boundary review found and fixed SR-001: an encoded GitHub metadata response could expand in bundled Requests before the client's response-size check. A request-scoped pre-parse guard now rejects unsupported encoded bodies while retaining status/retry guidance; identity responses remain supported. Native parser negative controls and guarded16MiB subprocesses verify the fix on WordPress6.6/local7.1.5 and PHP8.2.36/8.5.13. This does not establish that a full WordPress site runs in16MiB.
+
+See the source-repository [review report](tools/SECURITY-REVIEW.md) and [exact runtime hash inventory](tools/security-review.json) for reviewed boundaries, evidence and limits. These are developer artifacts excluded from release ZIPs. All46 standalone suites per branch and critical native install/manual/automatic/bulk/self-update paths passed after the change. The full runtime coding-standard audit remains0/0; its current catalog has70 line-local explanations (the original68 plus two exact native Requests hook-name exceptions). No security rule families were disabled.
+
+The initial source inspection and source-hashed regression review are complete, but the remaining browser/live HTTP/cron/Multisite replacement/cache/router/crash/failover and final-release gaps above remain open. The release acceptance criteria are not certified by this review.
+
 ## Contribution workflow
 
 Use explicit requires, the `TenT\GitHubUpdater` namespace, WordPress-style filenames and readable components. Production must not require Composer. Keep changes scoped and run tests appropriate to the component; use the existing fixture environments for offline logic and mock HTTP failures. Integration harnesses require explicit disposable single-site roots and should run sequentially because registry locks intentionally coordinate participating processes.
@@ -172,7 +197,7 @@ php tools/vendor/bin/phpcs --standard=.phpcs.xml.dist --report=json --report-fil
 
 The ruleset scans the bootstrap and all shipped PHP under `includes/` using the full `WordPress` standard, the plugin text domain and minimum WordPress6.6. Tests, packaging scripts and vendor files are outside this runtime audit. The lock pins WordPressCS3.4.1, PHP_CodeSniffer3.13.6, PHPCSExtra1.5.1, PHPCSUtils1.2.3 and the Composer installer1.2.1. Tool vendor/cache paths are ignored in Git; local planning exclusions remain in `.git/info/exclude`. The release builder excludes tooling/dependency files.
 
-The initial full scan on PHP8.5.4 found **991 errors and244 warnings across53 runtime files**, with620 automatic-fix candidates and514 documentation findings. Remediation now passes the full ruleset with **zero errors and zero warnings**. `tools/phpcs-audit.json` records the current per-file hashes, original totals and68 documented line-local exceptions. It does not grandfather findings or disable rule families. A full security-sensitive-code review remains a separate release task.
+The initial full scan on PHP8.5.4 found **991 errors and244 warnings across53 runtime files**, with620 automatic-fix candidates and514 documentation findings. Remediation now passes the full ruleset with **zero errors and zero warnings**. `tools/phpcs-audit.json` records the current per-file hashes, original totals and70 documented line-local exceptions. It does not grandfather findings or disable rule families. A full security-sensitive-code review remains a separate release task.
 
 Sensitive alerts were traced manually:
 

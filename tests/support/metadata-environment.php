@@ -8,6 +8,8 @@ namespace TenT\GitHubUpdater\GitHub {
 	function time(): int { return $GLOBALS['matrix_now']; }
 }
 namespace {
+require_once __DIR__ . '/http-hooks.php';
+
 	use TenT\GitHubUpdater\GitHub\Api_Client;
 	use TenT\GitHubUpdater\GitHub\Cached_Releases;
 	use TenT\GitHubUpdater\GitHub\Check_State;

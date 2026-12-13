@@ -76,22 +76,50 @@ final class Api_Client {
 	 * @return array<mixed>|WP_Error
 	 */
 	private function request( Repository $repository, string $suffix, bool $require_list ): array|WP_Error {
-		$url      = 'https://api.github.com/repos/' . rawurlencode( $repository->owner ) . '/' . rawurlencode( $repository->name ) . $suffix;
-		$response = wp_safe_remote_get(
-			$url,
-			array(
-				'timeout'             => self::REQUEST_TIMEOUT,
-				'redirection'         => 0,
-				'sslverify'           => true,
-				'limit_response_size' => self::MAX_RESPONSE_BYTES + 1,
-				'user-agent'          => '10T-GitHub-Updater',
-				'headers'             => array(
-					'Accept'               => 'application/vnd.github+json',
-					'Accept-Encoding'      => 'identity',
-					'X-GitHub-Api-Version' => self::API_VERSION,
-				),
-			)
-		);
+		$url = 'https://api.github.com/repos/' . rawurlencode( $repository->owner ) . '/' . rawurlencode( $repository->name ) . $suffix;
+		// Requests may inflate after its transport byte limit, even with decompress=false.
+		// Strip unsupported encoded bodies before parsing; retain status/retry headers.
+		$encoded = false;
+		$guard   = static function ( &$raw, $response_url ) use ( $url, &$encoded ): void {
+			if ( $response_url !== $url || ! is_string( $raw ) ) {
+				return;
+			}
+			$end = strpos( $raw, "\r\n\r\n" );
+			if ( false === $end ) {
+				return;
+			}
+			$headers = preg_replace( '/\n[ \t]/', ' ', str_replace( "\r\n", "\n", substr( $raw, 0, $end ) ) );
+			preg_match_all( '/(?:\A|\n)content-encoding[ \t]*:([^\n]*)/i', $headers, $values );
+			foreach ( $values[1] as $value ) {
+				if ( 'identity' !== strtolower( trim( $value ) ) ) {
+					$encoded = true;
+					$headers = preg_replace( '/\n(?:content-encoding|transfer-encoding|content-length)[ \t]*:[^\n]*/i', '', $headers );
+					$raw     = str_replace( "\n", "\r\n", $headers ) . "\r\n\r\n";
+					break;
+				}
+			}
+		};
+		add_filter( 'requests-requests.before_parse', $guard, PHP_INT_MAX, 2 ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Exact native WP_HTTP_Requests_Hooks bridge name; request-scoped action callback prevents unbounded parser inflation.
+		try {
+			$response = wp_safe_remote_get(
+				$url,
+				array(
+					'timeout'             => self::REQUEST_TIMEOUT,
+					'redirection'         => 0,
+					'decompress'          => false,
+					'sslverify'           => true,
+					'limit_response_size' => self::MAX_RESPONSE_BYTES + 1,
+					'user-agent'          => '10T-GitHub-Updater',
+					'headers'             => array(
+						'Accept'               => 'application/vnd.github+json',
+						'Accept-Encoding'      => 'identity',
+						'X-GitHub-Api-Version' => self::API_VERSION,
+					),
+				)
+			);
+		} finally {
+			remove_filter( 'requests-requests.before_parse', $guard, PHP_INT_MAX ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Remove the exact native Requests bridge callback in every exit path.
+		}
 		if ( $response instanceof WP_Error ) {
 			return $this->transport_error( $response );
 		}
@@ -113,6 +141,10 @@ final class Api_Client {
 			return $this->http_error( $response, $status );
 		}
 
+		$encoding = wp_remote_retrieve_header( $response, 'content-encoding' );
+		if ( $encoded || ! is_string( $encoding ) || ! in_array( strtolower( trim( $encoding ) ), array( '', 'identity' ), true ) ) {
+			return $this->invalid_response();
+		}
 		$type = wp_remote_retrieve_header( $response, 'content-type' );
 		$body = wp_remote_retrieve_body( $response );
 		if ( ! is_string( $body ) || ! is_string( $type ) || ! preg_match( '/\Aapplication\/(?:json|[a-z0-9.+-]+\+json)(?:\s*;|\z)/i', $type ) ) {

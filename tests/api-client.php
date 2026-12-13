@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/support/http-hooks.php';
 /** Offline GitHub HTTP boundary tests; no network or WordPress installation. */
 use TenT\GitHubUpdater\GitHub\Api_Client;
 use TenT\GitHubUpdater\GitHub\Repository;
@@ -94,4 +95,8 @@ foreach (array(
     $response = api_response($body);
     api_error($client->get_repository($repository),$code);
 }
+
+
+foreach(array('gzip','deflate','br','identity, gzip',array('identity'))as$encoding){$response=api_response('{"full_name":"owner/repository","private":false}',200,array('content-encoding'=>$encoding));api_error($client->get_repository($repository),'github_updater_api_invalid_response');}
+$response=api_response('{"full_name":"owner/repository","private":false}',200,array('content-encoding'=>'identity'));check_api(is_array($client->get_repository($repository)),'Identity metadata remains valid');
 echo "PASS: fixed-origin GitHub HTTP requests, pagination, limits, redirects, JSON/identity validation and bounded errors\n";

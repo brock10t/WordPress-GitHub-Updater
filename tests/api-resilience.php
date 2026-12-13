@@ -2,6 +2,8 @@
 /** Deterministic HTTP failure, timeout and retry-header handling checks. */
 namespace TenT\GitHubUpdater\GitHub { function time(): int { return $GLOBALS['now']; } }
 namespace {
+require_once __DIR__ . '/support/http-hooks.php';
+
 use TenT\GitHubUpdater\GitHub\Api_Client;
 use TenT\GitHubUpdater\GitHub\Repository;
 define('ABSPATH','/unused/');

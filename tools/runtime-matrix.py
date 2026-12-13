@@ -118,10 +118,11 @@ def main():
     parser.add_argument('--updates-only', action='store_true', help='Audit manual, automatic and mixed-source bulk native updates.')
     parser.add_argument('--failures-only', action='store_true', help='Audit malformed packages, API failures, stale offers and registration conflicts.')
     parser.add_argument('--self-update-only', action='store_true', help='Audit packaged self-update identity, manual failure/recovery and automatic native replacement.')
+    parser.add_argument('--security-review-only', action='store_true', help='Verify all standalone checks, native HTTP parser bounds and critical install/update/self-update paths.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -199,6 +200,29 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.security_review_only:
+                for suite in sorted((ROOT / 'tests').glob('*.php')):
+                    argv = ['php','-d','error_reporting=32767','tests/'+suite.name]
+                    if suite.name == 'unsupported-environment.php':
+                        argv.append('wordpress')
+                    execute(container,'php'+php+'-'+suite.stem,argv,'PASS:')
+                tag = 'v' + re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)[1]
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-http-encoding',['php','tests/integration/native-http-encoding.php',core],'PASS: native Requests negative control reproduces expansion;')
+                    execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
+                    for kind in ['manual','automatic','bulk','install']:
+                        source = (ROOT / ('tests/integration/native-'+kind+'.php')).read_text()
+                        modes = re.search(r'\$modes = array\((.*?)\);',source,re.S)
+                        if modes is None:
+                            raise RuntimeError('Cannot identify security regression scenarios.')
+                        scenarios = re.findall(r"'([^']+)'",modes[1])
+                        pattern = r'^PASS: native (?:confirmed install|negative preview) ([a-z-]+),' if kind == 'install' else r'^PASS: native '+kind+r' ([a-z-]+)[:,]'
+                        execute(container,prefix+'-'+kind,['php','tests/integration/native-'+kind+'.php',core,'all'],'PASS:',scenarios=scenarios,scenario_pattern=pattern)
+                    execute(container,prefix+'-self-failures',['php','tests/integration/native-self-update.php',core,'/workspace/wordpress-github-updater.zip',tag,'failures'],'PASS: phase fresh complete')
+                    execute(container,prefix+'-self-automatic',['php','tests/integration/native-self-update.php',core,'/workspace/wordpress-github-updater.zip',tag,'automatic'],'PASS: automatic eligible self replacement')
+                continue
             if args.self_update_only:
                 version = re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)
                 if version is None:

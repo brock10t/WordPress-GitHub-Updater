@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/http-hooks.php';
 /** Scoped ownership + real package validation and lock-loss tests. @package TenTGitHubUpdater */
 use TenT\GitHubUpdater\GitHub\Release_Candidate;
 use TenT\GitHubUpdater\GitHub\Release_Selector;

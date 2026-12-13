@@ -19,7 +19,7 @@ function get_option( ...$args ) { throw new RuntimeException( 'Unexpected regist
 function get_site_option( ...$args ) { throw new RuntimeException( 'Unexpected registry network option read.' ); }
 function update_option( ...$args ) { throw new RuntimeException( 'Unexpected option write.' ); }
 function update_site_option( ...$args ) { throw new RuntimeException( 'Unexpected network option write.' ); }
-function add_filter( ...$args ) { throw new RuntimeException( 'Unexpected native offer hook.' ); }
+function add_filter( $hook, $callback, $priority = 10, $accepted = 1 ) { if ( 'requests-requests.before_parse' !== $hook ) { throw new RuntimeException( 'Unexpected native offer hook.' ); } $GLOBALS['http_test_hooks'][$hook][$priority][] = $callback; }
 function add_action( ...$args ) { throw new RuntimeException( 'Unexpected native action hook.' ); }
 $wpdb = new Lock_Database_Double();
 $reader = new Self_Update_Metadata();

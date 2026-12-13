@@ -4,6 +4,8 @@ namespace TenT\GitHubUpdater\GitHub {
     function time(): int { return $GLOBALS['now']; }
 }
 namespace {
+require_once __DIR__ . '/support/http-hooks.php';
+
 use TenT\GitHubUpdater\GitHub\Cached_Releases;
 use TenT\GitHubUpdater\GitHub\Repository;
 use TenT\GitHubUpdater\GitHub\Stable_Releases;

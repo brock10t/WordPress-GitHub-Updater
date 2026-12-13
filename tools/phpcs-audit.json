@@ -56,7 +56,7 @@
     },
     {
       "path": "includes/github/class-api-client.php",
-      "sha256": "72f29f8d6aa0a65c9e1b1c0831b2658592c6d6d20a8cbd9ec80a22dd6fe69fe1",
+      "sha256": "50630ae26b53069cb7ced08a1fb2eb9aacb6fb017eb35970e1a6eb0d548126ac",
       "errors": 0,
       "warnings": 0
     },
@@ -347,6 +347,94 @@
   },
   "exceptions": [
     {
+      "path": "includes/admin/class-install-page.php",
+      "line": 104,
+      "sources": [
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/admin/class-install-page.php",
+      "line": 105,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects."
+    },
+    {
+      "path": "includes/admin/class-install-page.php",
+      "line": 197,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing",
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/admin/class-manual-check.php",
+      "line": 70,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 229,
+      "sources": [
+        "WordPress.Security.NonceVerification.Missing",
+        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
+        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
+      ],
+      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 359,
+      "sources": [
+        "WordPress.Security.EscapeOutput.OutputNotEscaped"
+      ],
+      "reason": "Each fixed anchor already escapes its URL and translated label before joining the markup."
+    },
+    {
+      "path": "includes/admin/class-registry-page.php",
+      "line": 426,
+      "sources": [
+        "WordPress.Security.EscapeOutput.OutputNotEscaped"
+      ],
+      "reason": "Native escaped nonce markup with escaped replacement ID."
+    },
+    {
+      "path": "includes/github/class-api-client.php",
+      "line": 102,
+      "sources": [
+        "WordPress.NamingConventions.ValidHookName.UseUnderscores"
+      ],
+      "reason": "Exact native WP_HTTP_Requests_Hooks bridge name; request-scoped action callback prevents unbounded parser inflation."
+    },
+    {
+      "path": "includes/github/class-api-client.php",
+      "line": 121,
+      "sources": [
+        "WordPress.NamingConventions.ValidHookName.UseUnderscores"
+      ],
+      "reason": "Remove the exact native Requests bridge callback in every exit path."
+    },
+    {
+      "path": "includes/github/class-cached-releases.php",
+      "line": 377,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+    },
+    {
       "path": "includes/installation/class-destination-check.php",
       "line": 72,
       "sources": [
@@ -385,14 +473,6 @@
         "WordPress.PHP.NoSilencedErrors.Discouraged"
       ],
       "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
-    },
-    {
-      "path": "includes/installation/class-review-service.php",
-      "line": 118,
-      "sources": [
-        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
-      ],
-      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
     },
     {
       "path": "includes/installation/class-install-session.php",
@@ -453,264 +533,37 @@
       "reason": "Only the bounded owned local tree is removed after node-identity checks."
     },
     {
-      "path": "includes/admin/class-manual-check.php",
-      "line": 70,
-      "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.Found",
-        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
-      ],
-      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
-    },
-    {
-      "path": "includes/admin/class-registry-page.php",
-      "line": 229,
-      "sources": [
-        "WordPress.Security.NonceVerification.Missing",
-        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
-        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
-      ],
-      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
-    },
-    {
-      "path": "includes/admin/class-registry-page.php",
-      "line": 359,
-      "sources": [
-        "WordPress.Security.EscapeOutput.OutputNotEscaped"
-      ],
-      "reason": "Each fixed anchor already escapes its URL and translated label before joining the markup."
-    },
-    {
-      "path": "includes/admin/class-registry-page.php",
-      "line": 426,
-      "sources": [
-        "WordPress.Security.EscapeOutput.OutputNotEscaped"
-      ],
-      "reason": "Native escaped nonce markup with escaped replacement ID."
-    },
-    {
-      "path": "includes/admin/class-install-page.php",
-      "line": 104,
-      "sources": [
-        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
-        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
-      ],
-      "reason": "Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
-    },
-    {
-      "path": "includes/admin/class-install-page.php",
-      "line": 105,
-      "sources": [
-        "WordPress.Security.NonceVerification.Missing"
-      ],
-      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects."
-    },
-    {
-      "path": "includes/admin/class-install-page.php",
-      "line": 197,
-      "sources": [
-        "WordPress.Security.NonceVerification.Missing",
-        "WordPress.Security.ValidatedSanitizedInput.MissingUnslash",
-        "WordPress.Security.ValidatedSanitizedInput.InputNotSanitized"
-      ],
-      "reason": "process_request validates context, capabilities, scalars, unslashing and the scoped nonce before effects. Raw transport is passed to strict process_request validation; never normalize an invalid method or identity."
-    },
-    {
-      "path": "includes/registry/class-registry-lock.php",
-      "line": 102,
-      "sources": [
-        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
-        "WordPress.DB.DirectDatabaseQuery.NoCaching",
-        "WordPress.DB.PreparedSQL.NotPrepared"
-      ],
-      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
-    },
-    {
-      "path": "includes/registry/class-registration.php",
-      "line": 108,
-      "sources": [
-        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
-      ],
-      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
-    },
-    {
-      "path": "includes/registry/class-registration.php",
-      "line": 115,
-      "sources": [
-        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
-      ],
-      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 328,
-      "sources": [
-        "WordPress.WP.AlternativeFunctions.unlink_unlink",
-        "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir"
-      ],
-      "reason": "Unfilterable cleanup of the owned temporary node preserves the validated target path. The direct-only safety probe and owned private tree require exact local-node semantics."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 333,
-      "sources": [
-        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
-      ],
-      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 377,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 387,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged",
-        "WordPress.WP.AlternativeFunctions.unlink_unlink"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 389,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 394,
-      "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
-      ],
-      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
-    },
-    {
-      "path": "includes/updates/class-native-session.php",
-      "line": 401,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged",
-        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
-    },
-    {
-      "path": "includes/updates/class-upgrade-guard.php",
-      "line": 47,
-      "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.Found",
-        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
-      ],
-      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
-    },
-    {
-      "path": "includes/updates/class-upgrade-guard.php",
-      "line": 65,
-      "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.Found",
-        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
-      ],
-      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
-    },
-    {
-      "path": "includes/updates/class-upgrade-guard.php",
-      "line": 88,
-      "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.Found",
-        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
-      ],
-      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
-    },
-    {
-      "path": "includes/updates/class-upgrade-lock.php",
-      "line": 88,
-      "sources": [
-        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
-        "WordPress.DB.DirectDatabaseQuery.NoCaching",
-        "WordPress.DB.PreparedSQL.NotPrepared"
-      ],
-      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
-    },
-    {
-      "path": "includes/updates/class-native-router.php",
-      "line": 151,
-      "sources": [
-        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
-      ],
-      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
-    },
-    {
-      "path": "includes/updates/class-native-router.php",
-      "line": 177,
+      "path": "includes/installation/class-review-service.php",
+      "line": 118,
       "sources": [
         "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
       ],
       "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
     },
     {
-      "path": "includes/updates/class-native-router.php",
-      "line": 330,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
-    },
-    {
-      "path": "includes/updates/class-native-router.php",
-      "line": 336,
+      "path": "includes/packages/class-asset-downloader.php",
+      "line": 48,
       "sources": [
         "WordPress.PHP.NoSilencedErrors.Discouraged",
-        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
       ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Protected local temporary files require an exact private mode before their bytes are trusted."
     },
     {
-      "path": "includes/updates/class-native-router.php",
-      "line": 337,
+      "path": "includes/packages/class-asset-downloader.php",
+      "line": 88,
       "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged"
+        "WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents"
       ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+      "reason": "Truncate only the owned download stream between explicitly validated HTTP hops."
     },
     {
-      "path": "includes/updates/class-native-router.php",
-      "line": 342,
+      "path": "includes/packages/class-packaged-plugin.php",
+      "line": 91,
       "sources": [
-        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+        "WordPress.WP.CapitalPDangit.MisspelledInText"
       ],
-      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
-    },
-    {
-      "path": "includes/updates/class-native-router.php",
-      "line": 349,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged",
-        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
-    },
-    {
-      "path": "includes/updates/class-update-metadata.php",
-      "line": 53,
-      "sources": [
-        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
-      ],
-      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
-    },
-    {
-      "path": "includes/github/class-cached-releases.php",
-      "line": 377,
-      "sources": [
-        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
-        "WordPress.DB.DirectDatabaseQuery.NoCaching",
-        "WordPress.DB.PreparedSQL.NotPrepared"
-      ],
-      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+      "reason": "This lowercase suffix is part of the stable machine error code, not display text."
     },
     {
       "path": "includes/packages/class-replacement-check.php",
@@ -760,23 +613,6 @@
         "WordPress.PHP.NoSilencedErrors.Discouraged"
       ],
       "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
-    },
-    {
-      "path": "includes/packages/class-asset-downloader.php",
-      "line": 48,
-      "sources": [
-        "WordPress.PHP.NoSilencedErrors.Discouraged",
-        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
-      ],
-      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Protected local temporary files require an exact private mode before their bytes are trusted."
-    },
-    {
-      "path": "includes/packages/class-asset-downloader.php",
-      "line": 88,
-      "sources": [
-        "WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents"
-      ],
-      "reason": "Truncate only the owned download stream between explicitly validated HTTP hops."
     },
     {
       "path": "includes/packages/class-staged-files.php",
@@ -852,14 +688,6 @@
       "reason": "Close the owned validation stream in its guaranteed cleanup scope."
     },
     {
-      "path": "includes/packages/class-packaged-plugin.php",
-      "line": 91,
-      "sources": [
-        "WordPress.WP.CapitalPDangit.MisspelledInText"
-      ],
-      "reason": "This lowercase suffix is part of the stable machine error code, not display text."
-    },
-    {
       "path": "includes/packages/class-zip-contents.php",
       "line": 156,
       "sources": [
@@ -915,6 +743,194 @@
         "WordPress.WP.AlternativeFunctions.file_system_operations_fread"
       ],
       "reason": "Bounded same-handle ZIP/file validation needs streams rather than whole-file filesystem helpers."
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "line": 108,
+      "sources": [
+        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
+      ],
+      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
+    },
+    {
+      "path": "includes/registry/class-registration.php",
+      "line": 115,
+      "sources": [
+        "WordPress.Security.EscapeOutput.ExceptionNotEscaped"
+      ],
+      "reason": "The field name comes from the fixed internal schema; keep model exceptions plain and escape at rendering."
+    },
+    {
+      "path": "includes/registry/class-registry-lock.php",
+      "line": 102,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 151,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
+      ],
+      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 177,
+      "sources": [
+        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
+      ],
+      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 330,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 336,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 337,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 342,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/updates/class-native-router.php",
+      "line": 349,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 328,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.unlink_unlink",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_mkdir"
+      ],
+      "reason": "Unfilterable cleanup of the owned temporary node preserves the validated target path. The direct-only safety probe and owned private tree require exact local-node semantics."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 333,
+      "sources": [
+        "WordPress.WP.AlternativeFunctions.file_system_operations_chmod"
+      ],
+      "reason": "Protected local temporary files require an exact private mode before their bytes are trusted."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 377,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 387,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.unlink_unlink"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Unfilterable cleanup of the owned temporary node preserves the validated target path."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 389,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 394,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.FoundInWhileCondition"
+      ],
+      "reason": "Bind each observed read exactly once beside its fail-closed loop predicate."
+    },
+    {
+      "path": "includes/updates/class-native-session.php",
+      "line": 401,
+      "sources": [
+        "WordPress.PHP.NoSilencedErrors.Discouraged",
+        "WordPress.WP.AlternativeFunctions.file_system_operations_rmdir"
+      ],
+      "reason": "Filesystem failures are checked explicitly; suppress path-bearing warnings from transient local races. Only the bounded owned local tree is removed after node-identity checks."
+    },
+    {
+      "path": "includes/updates/class-update-metadata.php",
+      "line": 53,
+      "sources": [
+        "Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed"
+      ],
+      "reason": "Retain the native/shared callback signature; this stage does not consume this argument."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 47,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 65,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-guard.php",
+      "line": 88,
+      "sources": [
+        "Generic.CodeAnalysis.AssignmentInCondition.Found",
+        "Squiz.PHP.DisallowMultipleAssignments.FoundInControlStructure"
+      ],
+      "reason": "Bind each observed value exactly once beside its fail-closed predicate. Keep observed values bound to the short-circuit validation that consumes them."
+    },
+    {
+      "path": "includes/updates/class-upgrade-lock.php",
+      "line": 88,
+      "sources": [
+        "WordPress.DB.DirectDatabaseQuery.DirectQuery",
+        "WordPress.DB.DirectDatabaseQuery.NoCaching",
+        "WordPress.DB.PreparedSQL.NotPrepared"
+      ],
+      "reason": "Private callers prepare every query; lock ownership must be read uncached from the primary connection."
     }
   ]
 }
