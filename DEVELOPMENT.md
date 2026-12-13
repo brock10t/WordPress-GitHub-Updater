@@ -19,7 +19,7 @@ Milestones 1–7 are complete under their recorded acceptance scopes. This is no
 | Self-updating | Complete packaged active native replacement from a synthetic0.0.9 baseline to0.1.0, exact installed bytes, SQL registry preservation, fresh bootstrap and26 native unavailable/invalid/empty release/recovery scenarios | Public/historical baseline and browser/automatic/Multisite self updates |
 | Native presentation | Actual server-rendered update row and full version-details dialog with public metadata | Browser/JavaScript/HTTP administration interaction |
 | Automatic and bulk updates | Nine native automatic policy/rollback scenarios and ten native mixed-source bulk scenarios, all HTTP mocked | Real active-plugin HTTP health checks, browser toggle persistence, cron scheduling/email aggregation and real Multisite |
-| New installation | Offline package/review/conflict coverage,23 isolated native install/admin scenarios and a protected native Network Admin install; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage |
+| New installation | Eight focused suites on PHP8.2.36/8.5.13; all23 native install/admin scenarios plus fresh-request Network Admin review/confirmation on each PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pair; user-reported public URL inspection, accepted review, installation, automatic registration and separate activation in /var/www/wordpress.develop | Broader browser/accessibility/negative interaction checks, additional Multisite update/rollback coverage |
 
 The CLI selected FTP on the actual development installation, and its real plugins root is not writable by that CLI user. Read-only native tests confirmed those restrictions; they did not change filesystem configuration or permissions. Successful native replacement fixtures explicitly use direct access in owned temporary trees. The user subsequently reported successful web installation in a separate installation; its filesystem configuration and runtime versions were not supplied.
 
@@ -98,6 +98,23 @@ The actual non-autoloaded schema envelope is read directly from SQL. A separate 
 Each runtime/core pair also reruns the existing real Multisite `--management` flow: two networks/three sites, native network handlers/nonces/303 redirects/notices, shared per-network SQL registry, independent network scope and nonce rejection, role/context denial, fresh reads and explicit removal. Its HTTP is mocked and it includes the existing install-preview/review regression; that does not complete the separate M8 GitHub-installation audit.
 
 All four PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pairs passed on 2026-12-13. All38 owned Multisite tables per pair and disposable containers/networks were cleaned. This is native API/CLI evidence with process-local actors, not authenticated browser sessions. Host installations and their managed plugin choices are untouched. No shipped PHP changed.
+
+## GitHub-based installation audit
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-github-install-new-run \
+  --github-install-only --php 8.2 8.5
+```
+
+This mode runs the eight existing focused suites for release/package discovery, destination checks, registry coordination, review records/storage/service and installation administration with `E_ALL` on each selected PHP branch. For each WordPress core it then runs all native single-site installation scenarios and the real two-network/three-site Network Admin management/install flow. The report saves both the expected native scenario names, read from the fixture, and the observed explicit completion lines. Missing, duplicate or unexpected scenario results fail the audit even when the runner exits zero.
+
+On 2026-12-13, all23 scenarios passed on each PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5 pair (92 native scenario executions). They cover confirmed success/admin rendering, strict automatic registration without activation, installed/empty/case/registered destination conflicts, malformed preview and confirmation packages, post-copy/partial-copy failures, registration or cache-clear failure, changed/tampered content, replay, fresh filesystem checks, exceptions and ownership-safe cleanup or conservative retention. Focused review tests additionally cover expiration, identity/destination changes, capabilities/nonces/context and cooldown enforcement.
+
+The Network Admin flow independently proves protected inspection, a persisted network/user-scoped review, rejection of confirmation in another network without consuming the original review, fresh-request confirmation, exact installed bytes, automatic registration, consumed review, separate native Network Activate link and no activation or temporary-file leak. Its existing shared-registry and permissions checks also pass. All38 private tables per pair and the owned containers/network were cleaned; real development installations and their activation/update choices are untouched.
+
+GitHub HTTP is mocked and package bytes are synthetic valid/invalid test fixtures; no new live public repository or authenticated browser execution is claimed. Earlier user-reported public inspection/review/install/registration/separate activation evidence remains separate, with its originally unspecified runtime/browser details. Native activation links and server rendering do not establish browser/accessibility conformance. The future final v1 artifact, alternate filesystems/caches and broader release gaps remain open. No shipped PHP changed for this audit.
 
 ## Contribution workflow
 

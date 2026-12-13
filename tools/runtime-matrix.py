@@ -114,10 +114,11 @@ def main():
     parser.add_argument('--normal-install-only', action='store_true', help='Audit native ZIP installation/activation/deactivation on supported single-site pairs only.')
     parser.add_argument('--multisite-install-only', action='store_true', help='Audit native ZIP installation and network lifecycle on disposable Multisite.')
     parser.add_argument('--registration-only', action='store_true', help='Audit persistent existing-plugin registration and native Network Admin workflow.')
+    parser.add_argument('--github-install-only', action='store_true', help='Audit composed GitHub installation, all native single-site cases and Network Admin review/confirmation.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -132,13 +133,18 @@ def main():
     report = {'run_id':run_id,'context':args.context,'status':'running','cores':{},'images':{},'results':[],'cleanup_complete':False}
     def save():
         (output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
-    def execute(container, label, argv, marker=None):
+    def execute(container, label, argv, marker=None, scenarios=None):
         result = command(docker + ['exec','--workdir','/workspace/wordpress-github-updater',container,*argv], required=False)
         text = result.stdout.decode(errors='replace')
         errors = result.stderr.decode(errors='replace')
         (output / (label + '.log')).write_text(text + errors)
         ok = result.returncode == 0 and not errors and (marker is None or marker in text)
-        report['results'].append({'label':label,'passed':ok,'exit_code':result.returncode})
+        entry = {'label':label,'passed':ok,'exit_code':result.returncode}
+        if scenarios is not None:
+            observed = re.findall(r'^PASS: native (?:confirmed install|negative preview) ([a-z-]+),', text, re.M)
+            ok = ok and len(observed) == len(scenarios) and set(observed) == set(scenarios)
+            entry.update({'passed':ok,'expected_scenarios':scenarios,'completed_scenarios':observed})
+        report['results'].append(entry)
         save()
         if not ok:
             raise RuntimeError('Matrix case failed: ' + label + '\n' + (errors or text)[-1800:])
@@ -190,6 +196,24 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.github_install_only:
+                suites = ['install-destination','install-package-discovery','install-page','install-registry-coordination','install-release-discovery','install-review-record','install-review-service','install-review-storage']
+                for suite in suites:
+                    execute(container,'php'+php+'-'+suite,['php','-d','error_reporting=32767','tests/'+suite+'.php'],'PASS:')
+                install_source = (ROOT / 'tests/integration/native-install.php').read_text()
+                modes = re.search(r'\$modes = array\((.*?)\);', install_source, re.S)
+                if modes is None:
+                    raise RuntimeError('Cannot identify expected native install scenarios.')
+                scenarios = re.findall(r"'([^']+)'", modes[1])
+                if not scenarios or len(scenarios) != len(set(scenarios)):
+                    raise RuntimeError('Invalid native install scenario list.')
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/runtime-matrix-worker.php',core,'install'],'PASS: matrix phase install complete')
+                    execute(container,prefix+'-github-install',['php','tests/integration/native-install.php',core,'all'],'PASS:',scenarios=scenarios)
+                    execute(container,prefix+'-network-github-install',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--management'],'PASS: fresh-request native network installation/strict registration, consumed network review, separate Network activate link and no activation/temp leak.')
+                continue
             if args.registration_only:
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key
