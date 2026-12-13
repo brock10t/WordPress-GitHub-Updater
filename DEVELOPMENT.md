@@ -179,13 +179,32 @@ The initial source inspection and source-hashed regression review are complete, 
 
 ## User documentation and packaged guide
 
-The README is the short product/setup entry point. [USER-GUIDE.md](USER-GUIDE.md) owns detailed registration/pending/orphan handling, installation/review/activation, metadata checks, native updates/self-updates, Multisite administration and troubleshooting/recovery. Architecture and Design retain component/design history; this document owns verification and developer tooling. The publisher packaging/publishing guide remains the next documentation task.
+The README is the short product/setup entry point. [USER-GUIDE.md](USER-GUIDE.md) owns detailed registration/pending/orphan handling, installation/review/activation, metadata checks, native updates/self-updates, Multisite administration and troubleshooting/recovery. Architecture and Design retain component/design history; this document owns verification and developer tooling. The publisher packaging/publishing guide is now [PUBLISHING.md](PUBLISHING.md).
 
 `USER-GUIDE.md` is a required public release input alongside the existing four Markdown files; the builder retains its tracked-input and complete runtime-inventory requirements. The runtime harness copies it into review inputs, and the native release check expects it. The normal-install audit now also validates the complete release/extraction/staged tree and fresh packaged bootstrap before installing.
 
 The 2026-12-13 documentation checkpoint passed six packaging tests and all22 native audit results on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5. The58-file development ZIP includes the new guide and excludes planning/tests/tooling. README/User Guide links and anchors were checked against the repository; controls/copy/behavior were checked against the implemented admin and package paths. This does not add authenticated browser or accessibility evidence.
 
 New required documentation must be tracked before the strict builder can use the working checkout, including `--allow-dirty`. Before that, verification can use an isolated `/tmp` source snapshot with its own staged index, without committing or modifying the working repository index. This checkpoint used `/tmp/10t-user-docs-review-source-20261213` and `/tmp/10t-user-docs-20261213-final`; the review artifact precedes the bookkeeping notes in this section and is not the final v1 release. Run Python packaging checks with `PYTHONDONTWRITEBYTECODE=1` to avoid regenerating tracked bytecode artifacts. Shipped PHP and the runtime security/standards hash inventories are unchanged.
+
+## Compatible-release publishing documentation
+
+[PUBLISHING.md](PUBLISHING.md) owns author-facing header/tag/asset/root rules, the generic curated ZIP example, current limits, GitHub publishing and post-publication verification. README links to it; the User Guide keeps administrator workflows separate. The updater-specific builder remains strict and is not presented as a universal plugin builder. The guide is now the sixth required public Markdown release input; it must be tracked before normal strict builds, and no release gate was relaxed.
+
+Reproduce the executable documentation check with:
+
+```sh
+python3 tools/runtime-matrix.py \
+  --current-wordpress /absolute/path/to/development-wordpress \
+  --output /tmp/10t-publishing-new-run \
+  --publishing-only --php 8.2 8.5
+```
+
+The harness extracts the exact Python/header code blocks from the guide, creates a synthetic curated plugin, builds its ZIP and copies it into disposable containers. `native-publishing-example.php` composes production stable-release/unknown-main/package gates and verifies native exact-byte inactive installation, separate activation and cleanup. Each core also receives the updater's complete59-file development documentation ZIP and the normal package/bootstrap/install/activation/deactivation checks.
+
+On 2026-12-13, all26 native audit results passed on PHP8.2.36/8.5.13 × WordPress6.6/local7.1.5, and all six packaging tests passed. Rerunning the exact example preserved the existing ZIP and failed with FileExistsError as documented. Guide/README/User Guide links and anchors resolve. The artifact's Python/header blocks match the final guide; surrounding prose received spacing polish after the snapshot, and this bookkeeping section follows it. Shipped PHP and runtime audit hashes are unchanged.
+
+Evidence is `/tmp/10t-publishing-20261213-first`; its source is an isolated staged `/tmp/10t-publishing-review-source-20261213` snapshot, with no commits or working-index changes. The reviewed ZIP is development0.1.0, not the next v1.0.0 release. No tags, pushes, uploads, published releases or live post-publication checks were performed. [GitHub's official release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) were checked for the documented web workflow; plugin compatibility policy comes from this repository's implementation. Remaining release gaps and the currently absent tracked license require review before actual publication.
 
 ## Contribution workflow
 

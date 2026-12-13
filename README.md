@@ -21,6 +21,7 @@ Only public repositories and directory-based plugins with compatible stable rele
 ## Documentation
 
 - [User guide](USER-GUIDE.md): registration, pending entries, installation reviews, updates, Multisite and troubleshooting.
+- [Publishing guide](PUBLISHING.md): compatible headers, tags, ZIP assets and release verification.
 - [Architecture](ARCHITECTURE.md): components, package rules and security boundaries.
 - [Development](DEVELOPMENT.md): verification coverage, release gaps, tests and build tooling.
 - [Design](DESIGN.md): installation design and implementation history.

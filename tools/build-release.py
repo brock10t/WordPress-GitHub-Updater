@@ -11,7 +11,7 @@ import sys
 import zipfile
 
 SLUG = "wordpress-github-updater"
-DOCS = {"USER-GUIDE.md", "README.md", "ARCHITECTURE.md", "DEVELOPMENT.md", "DESIGN.md"}
+DOCS = {"PUBLISHING.md", "USER-GUIDE.md", "README.md", "ARCHITECTURE.md", "DEVELOPMENT.md", "DESIGN.md"}
 ROOT_FILES = DOCS | {SLUG + ".php"}
 OPTIONAL_FILES = {"LICENSE", "LICENSE.md", "LICENSE.txt"}
 

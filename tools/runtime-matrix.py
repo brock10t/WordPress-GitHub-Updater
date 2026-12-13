@@ -66,16 +66,18 @@ def add_bytes(archive, name, data):
     archive.addfile(info, io.BytesIO(data))
 
 
-def input_archive(path, cores, current, package):
+def input_archive(path, cores, current, package, example=None):
     project_files = [ROOT / 'wordpress-github-updater.php']
     project_files += list((ROOT / 'includes').rglob('*.php')) + list((ROOT / 'tests').rglob('*.php'))
-    project_files += [ROOT / name for name in ['README.md','USER-GUIDE.md','ARCHITECTURE.md','DEVELOPMENT.md','DESIGN.md']]
+    project_files += [ROOT / name for name in ['README.md','USER-GUIDE.md','PUBLISHING.md','ARCHITECTURE.md','DEVELOPMENT.md','DESIGN.md']]
     with tarfile.open(path, 'w:gz') as archive:
         for file in sorted(set(project_files)):
             if file.is_symlink() or not file.is_file():
                 raise ValueError('Matrix inputs must be regular files.')
             add_bytes(archive, 'wordpress-github-updater/' + file.relative_to(ROOT).as_posix(), file.read_bytes())
         add_bytes(archive, 'wordpress-github-updater.zip', package.read_bytes())
+        if example is not None:
+            add_bytes(archive, 'publishing-example.zip', example.read_bytes())
         for version in ['6.6','6.5']:
             with zipfile.ZipFile(cores / ('wordpress-' + version + '.zip')) as source:
                 for entry in source.infolist():
@@ -119,10 +121,11 @@ def main():
     parser.add_argument('--failures-only', action='store_true', help='Audit malformed packages, API failures, stale offers and registration conflicts.')
     parser.add_argument('--self-update-only', action='store_true', help='Audit packaged self-update identity, manual failure/recovery and automatic native replacement.')
     parser.add_argument('--security-review-only', action='store_true', help='Verify all standalone checks, native HTTP parser bounds and critical install/update/self-update paths.')
+    parser.add_argument('--publishing-only', action='store_true', help='Verify the documented generic package example and the updater documentation ZIP.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -162,7 +165,27 @@ def main():
         package = output / 'wordpress-github-updater.zip'
         command(['python3',str(ROOT / 'tools/build-release.py'),'--allow-dirty','--output',str(package)])
         payload = output / 'input.tar.gz'
-        input_archive(payload, args.core_cache, current, package)
+        example = None
+        if args.publishing_only:
+            guide = (ROOT / 'PUBLISHING.md').read_text()
+            scripts = re.findall(r'```python\n(.*?)```', guide, re.S)
+            headers = re.findall(r'```php\n(.*?)```', guide, re.S)
+            if len(scripts) != 1 or len(headers) != 1:
+                raise RuntimeError('Expected one documented packaging script and main header example.')
+            workspace = output / 'example-source'
+            stage = workspace / 'build/example-plugin'
+            (stage / 'includes').mkdir(parents=True)
+            (stage / 'assets').mkdir()
+            (stage / 'main.php').write_text(headers[0])
+            (stage / 'includes/library.php').write_text('<?php /* Runtime fixture library. */')
+            (stage / 'assets/style.css').write_text('.example { display: block; }')
+            (stage / 'README.md').write_text('Public example runtime package.')
+            result = subprocess.run(['python3','-c',scripts[0]],cwd=workspace,capture_output=True)
+            if result.returncode:
+                raise RuntimeError('Documented packaging example failed: ' + result.stderr.decode(errors='replace')[-1200:])
+            example = workspace / 'dist/example-plugin.zip'
+            report['publishing_example'] = {'sha256':hashlib.sha256(example.read_bytes()).hexdigest(),'source':'Exact Python/header blocks from PUBLISHING.md; synthetic fixture, no publication.'}
+        input_archive(payload, args.core_cache, current, package, example)
         report['input_sha256'] = hashlib.sha256(payload.read_bytes()).hexdigest()
         save()
         command(docker + ['network','create','--internal','--label',LABEL+'='+run_id,network])
@@ -313,7 +336,7 @@ def main():
                     execute(container,prefix+'-normal-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
                     execute(container,prefix+'-multisite-install',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--zip-install'],'PASS: removed ')
                 continue
-            if args.normal_install_only:
+            if args.normal_install_only or args.publishing_only:
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key
                     prefix = 'php' + php + '-' + key
@@ -322,6 +345,8 @@ def main():
                             tag = 'v' + re.search(r'^ \* Version: ([^\r\n]+)$',(ROOT / 'wordpress-github-updater.php').read_text(),re.M)[1]
                             execute(container,prefix+'-packaged-bootstrap',['php','tests/integration/native-release-package.php',core,'/workspace/wordpress-github-updater.zip',tag],'PASS: complete release inventory/SHA256')
                         execute(container,prefix+'-normal-'+phase,['php','tests/integration/native-normal-install.php',core,phase],'PASS: normal installation phase '+phase)
+                    if args.publishing_only:
+                        execute(container,prefix+'-publishing-example',['php','tests/integration/native-publishing-example.php',core],'PASS: documented publishing example')
                 continue
             if php != '8.1':
                 php_test = '$files=glob("tests/*.php");sort($files);foreach($files as$file){$args=escapeshellarg(PHP_BINARY)." -d error_reporting=32767 ".escapeshellarg($file).(basename($file)==="unsupported-environment.php"?" wordpress":"");passthru($args,$status);if($status){exit($status);}}echo "PASS: all ".count($files)." standalone runners\\n";'
