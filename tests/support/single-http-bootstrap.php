@@ -1,0 +1,20 @@
+<?php
+/** Shared private single-site bootstrap for CLI worker and actual HTTP listener. */
+if(!function_exists('single_http_assert')){function single_http_assert($ok,$message){if(!$ok){throw new RuntimeException($message);}}}
+$web='cli-server'===PHP_SAPI;
+if($web){$fixture=getenv('TEN_T_SINGLE_HTTP_FIXTURE');if('1'!==getenv('TEN_T_RUNTIME_MATRIX')||!is_string($fixture)||!preg_match('#\A/tmp/10t-http-single-[a-f0-9]{12}\z#',$fixture)||realpath($fixture)!==$fixture){http_response_code(403);exit;}$state=json_decode(file_get_contents($fixture.'/state.json'),true,512,JSON_THROW_ON_ERROR);if(!isset($_GET['wp_scrape_key'],$_GET['wp_scrape_nonce'])){http_response_code(403);exit;}$phase='web';ini_set('error_log',$fixture.'/server-errors.log');ini_set('display_errors','0');}
+define('ABSPATH',$fixture.'/core/');define('WP_CONTENT_DIR',$fixture.'/content');define('WP_PLUGIN_DIR',WP_CONTENT_DIR.'/plugins');define('WP_LANG_DIR',WP_CONTENT_DIR.'/languages');define('WP_TEMP_DIR',$fixture.'/temp');define('DISABLE_WP_CRON',true);define('FS_METHOD','direct');define('WP_ADMIN',!$web);define('TEN_T_SINGLE_HTTP_FATAL',$web&&'1'===getenv('TEN_T_SINGLE_HTTP_FATAL'));
+$_SERVER['HTTP_HOST']='single-http.invalid';$_SERVER['SERVER_NAME']='single-http.invalid';$_SERVER['REMOTE_ADDR']='127.0.0.1';if(!$web){$_SERVER['REQUEST_URI']='/';$_SERVER['REQUEST_METHOD']='GET';$_SERVER['PHP_SELF']='/wp-admin/plugins.php';}
+if(in_array($phase,array('install','cleanup'),true)){define('WP_INSTALLING',true);}
+$GLOBALS['wp_filter']['pre_http_request'][10][]=array('function'=>static function($pre,$args,$url){if(isset($GLOBALS['single_http_mock'])){return ($GLOBALS['single_http_mock'])($pre,$args,$url);}return new WP_Error('fixture_no_http','Outbound HTTP blocked.');},'accepted_args'=>3);
+$GLOBALS['wp_filter']['pre_wp_mail'][10][]=array('function'=>static fn()=>true,'accepted_args'=>2);
+foreach(array('cron','auto_plugin_theme_update_emails')as$name){$GLOBALS['wp_filter']['pre_update_option_'.$name][PHP_INT_MAX][]=array('function'=>static fn($new,$old)=>$old,'accepted_args'=>2);}
+if(!in_array($phase,array('install','register','cleanup'),true)){foreach(array('active_plugins','auto_update_plugins','wordpress_github_updater_registry')as$name){$GLOBALS['wp_filter']['pre_update_option_'.$name][PHP_INT_MAX][]=array('function'=>static function($new,$old){single_http_assert($new===$old,'Unexpected canonical preference mutation.');return $old;},'accepted_args'=>2);}}
+if($web){
+ register_shutdown_function(static function()use($fixture){global $wpdb;$error=error_get_last();$row=array('scraping'=>defined('WP_SANDBOX_SCRAPING')&&WP_SANDBOX_SCRAPING,'fatal_type'=>$error['type']??null,'managed_executed'=>$GLOBALS['single_http_version']??null,'updater_loaded'=>class_exists('TenT\\GitHubUpdater\\Plugin',false),'maintenance'=>is_file(ABSPATH.'.maintenance'),'backup'=>is_file(WP_CONTENT_DIR.'/upgrade-temp-backup/plugins/http-managed/main.php'));if(isset($wpdb)){$names=array('10t-gu-upgrade:'.substr(hash('sha256',realpath(WP_PLUGIN_DIR)),0,48),'10t-gu:'.substr(hash('sha256',DB_NAME.':'.$wpdb->options.':0:wordpress_github_updater_registry'),0,56));$row['leases']=array();foreach($names as$name){$owner=$wpdb->get_var($wpdb->prepare('SELECT IS_USED_LOCK(%s)',$name));$row['leases'][]=null!==$owner&&(string)$owner!==(string)$wpdb->get_var('SELECT CONNECTION_ID()');}}file_put_contents($fixture.'/evidence.jsonl',json_encode($row,JSON_THROW_ON_ERROR)."\n",FILE_APPEND|LOCK_EX);});
+}
+require $state['core'].'/wp-load.php';
+if($web){echo 'Private single-site WordPress plugin bootstrap completed.';return;}
+single_http_assert(!is_multisite()&&!wp_using_ext_object_cache(),'Single-site default object cache required.');global $wpdb;single_http_assert($wpdb->prefix===$state['prefix'],'Private SQL prefix mismatch.');
+require_once ABSPATH.'wp-admin/includes/plugin.php';require_once ABSPATH.'wp-admin/includes/file.php';require_once ABSPATH.'wp-admin/includes/update.php';require_once ABSPATH.'wp-admin/includes/class-wp-upgrader.php';single_http_assert(WP_Filesystem(),'Direct filesystem required.');
+if(isset($state['admin'])){wp_set_current_user($state['admin']);}
