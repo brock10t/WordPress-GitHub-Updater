@@ -1,7 +1,7 @@
 <?php
 /**
  * Opt-in real disposable Multisite activation checks, using an existing core/DB connection.
- * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install|--updates|--self-updates]
+ * Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install|--updates|--self-updates|--http-self-updates]
  * --zip-install and --updates are restricted to the private runtime-matrix container.
  * Creates/drops ONLY a random private table prefix; never converts the supplied install.
  * Mail/HTTP are suppressed. Requires standard single-site config and CREATE/DROP privileges.
@@ -20,12 +20,12 @@ function ms_fixture_done(string $fixture,string $phase,array $state): never {
 function ms_fixture_save(string $fixture,array $state): void { file_put_contents($fixture.'/state.json',json_encode($state,JSON_THROW_ON_ERROR));chmod($fixture.'/state.json',0600); }
 if('--worker'!==($argv[1]??'')) {
  $core=isset($argv[1])?realpath($argv[1]):false;
- if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')||(isset($argv[3])&&!in_array($argv[3],array('--management','--lifecycle','--zip-install','--updates','--self-updates'),true))){
-  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install|--updates|--self-updates]\n");exit(2);
+ if(false===$core||!is_file($core.'/wp-config.php')||!is_file($core.'/wp-load.php')||'--create-disposable-network'!==($argv[2]??'')||(isset($argv[3])&&!in_array($argv[3],array('--management','--lifecycle','--zip-install','--updates','--self-updates','--http-self-updates'),true))){
+  fwrite(STDERR,"Usage: php tests/integration/native-multisite-activation.php /absolute/wordpress/root --create-disposable-network [--management|--lifecycle|--zip-install|--updates|--self-updates|--http-self-updates]\n");exit(2);
  }
- if(in_array($argv[3]??'',array('--zip-install','--updates','--self-updates'),true)){ms_fixture_assert('1'===getenv('TEN_T_RUNTIME_MATRIX')&&str_starts_with($core,'/workspace/cores/')&&is_file('/workspace/wordpress-github-updater.zip'),'ZIP installation audit requires private runtime container.');}
+ if(in_array($argv[3]??'',array('--zip-install','--updates','--self-updates','--http-self-updates'),true)){ms_fixture_assert('1'===getenv('TEN_T_RUNTIME_MATRIX')&&str_starts_with($core,'/workspace/cores/')&&is_file('/workspace/wordpress-github-updater.zip'),'ZIP installation audit requires private runtime container.');}
  $id=bin2hex(random_bytes(6));$fixture=sys_get_temp_dir().'/10t-multisite-'.$id;mkdir($fixture,0700);
- $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false,'management'=>in_array($argv[3]??'',array('--management','--lifecycle'),true),'updates'=>in_array($argv[3]??'',array('--updates','--self-updates'),true),'self_updates'=>('--self-updates'===($argv[3]??'')),'zip_install'=>in_array($argv[3]??'',array('--zip-install','--updates','--self-updates'),true),'lifecycle'=>('--lifecycle'===($argv[3]??'')));
+ $state=array('core'=>$core,'prefix'=>'10t_ms_'.$id.'_','domain'=>'10t-'.$id.'.invalid','owns_tables'=>false,'management'=>in_array($argv[3]??'',array('--management','--lifecycle'),true),'updates'=>in_array($argv[3]??'',array('--updates','--self-updates','--http-self-updates'),true),'self_updates'=>in_array($argv[3]??'',array('--self-updates','--http-self-updates'),true),'live_health'=>('--http-self-updates'===($argv[3]??'')),'zip_install'=>in_array($argv[3]??'',array('--zip-install','--updates','--self-updates','--http-self-updates'),true),'lifecycle'=>('--lifecycle'===($argv[3]??'')));
  ms_fixture_save($fixture,$state);
  foreach(array('/core','/content','/content/plugins','/content/languages','/temp','/cleanup-plugins')as$dir){mkdir($fixture.$dir,0700);}
  foreach(array('wp-admin','wp-includes','index.php')as$name){symlink($core.'/'.$name,$fixture.'/core/'.$name);}
@@ -55,7 +55,7 @@ if('--worker'!==($argv[1]??'')) {
   }
   if($state['self_updates']){
    $phases=array('install','zip-install','activate','network-boot','updates-self-prepare');
-   foreach(array('manual','automatic','fatal','loopback','postinstall')as$case){$phases[]='updates-self-baseline-'.$case;$phases[]='updates-self-run-'.$case;if(in_array($case,array('fatal','loopback','postinstall'),true)){$phases[]='updates-self-freshrollback-'.$case;$phases[]='updates-self-recovery-'.$case;}$phases[]='updates-self-fresh-'.$case;}
+   foreach((!empty($state['live_health'])?array('automatic','fatal'):array('manual','automatic','fatal','loopback','postinstall'))as$case){$phases[]='updates-self-baseline-'.$case;$phases[]='updates-self-run-'.$case;if(in_array($case,array('fatal','loopback','postinstall'),true)){$phases[]='updates-self-freshrollback-'.$case;$phases[]='updates-self-recovery-'.$case;}$phases[]='updates-self-fresh-'.$case;}
   }
   foreach($phases as$phase){$status=$run($phase);if(0!==$status){break;}}
  }finally{
@@ -84,14 +84,14 @@ if(in_array($phase,array('install','cleanup'),true)){define('WP_INSTALLING',true
 }
 // Install guards before bootstrap; WP_Hook converts supported preinitialized hooks.
 $GLOBALS['ms_fixture_http_blocked']=0;$GLOBALS['ms_fixture_mail_blocked']=0;
-$GLOBALS['wp_filter']['pre_http_request'][10][]=array('function'=>static function($pre){if(false!==$pre){return $pre;}++$GLOBALS['ms_fixture_http_blocked'];return new WP_Error('fixture_http_disabled','Outbound HTTP disabled.');},'accepted_args'=>3);
+$GLOBALS['wp_filter']['pre_http_request'][10][]=array('function'=>static function($pre,$args,$url){if(isset($GLOBALS['ms_live_health_url'])&&$GLOBALS['ms_live_health_url']===$url){return false;}if(false!==$pre){return $pre;}++$GLOBALS['ms_fixture_http_blocked'];return new WP_Error('fixture_http_disabled','Outbound HTTP disabled.');},'accepted_args'=>3);
 $GLOBALS['wp_filter']['pre_wp_mail'][10][]=array('function'=>static function(){++$GLOBALS['ms_fixture_mail_blocked'];return true;},'accepted_args'=>2);
 if(str_starts_with($phase,'updates-')){
  foreach(array('cron','auto_plugin_theme_update_emails')as$name){$keep=static fn($new,$old)=>$old;$GLOBALS['wp_filter']['pre_update_option_'.$name][PHP_INT_MAX][]=array('function'=>$keep,'accepted_args'=>2);$GLOBALS['wp_filter']['pre_update_site_option_'.$name][PHP_INT_MAX][]=array('function'=>$keep,'accepted_args'=>2);}
  if('updates-prepare'!==$phase){foreach(array('active_plugins','active_sitewide_plugins','auto_update_plugins','wordpress_github_updater_registry')as$name){$deny=static function($new,$old){if(empty($GLOBALS['ms_updates_setup'])&&$new!==$old){throw new RuntimeException('Unexpected native Multisite update preference mutation.');}return $new;};foreach(array('pre_update_option_','pre_update_site_option_')as$prefix){$GLOBALS['wp_filter'][$prefix.$name][PHP_INT_MAX][]=array('function'=>$deny,'accepted_args'=>2);}}}
 }
 require $state['core'].'/wp-load.php';
-wp_using_ext_object_cache(str_starts_with($phase,'management-')||str_starts_with($phase,'lifecycle-')||$other_network?false:true);
+wp_using_ext_object_cache(!empty($state['live_health'])?false:((str_starts_with($phase,'management-')||str_starts_with($phase,'lifecycle-')||$other_network)?false:true));
 global $wpdb;
 ms_fixture_assert($wpdb->base_prefix===$state['prefix']&&str_starts_with($wpdb->users,$state['prefix'])&&str_starts_with($wpdb->usermeta,$state['prefix']),'Database isolation mismatch.');
 $tables=static fn()=>$wpdb->get_col($wpdb->prepare('SHOW TABLES LIKE %s',$wpdb->esc_like($state['prefix']).'%'));

@@ -96,6 +96,36 @@
       "status": "passed",
       "cleanup_complete": true,
       "results": 5
+    },
+    "real_http_multisite_self_health": {
+      "report": "/tmp/10t-http-health-20261213-final/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "phases": 36,
+      "real_http_requests": 12,
+      "healthy_bootstraps": 8,
+      "actual_php_fatals": 4,
+      "native_rollbacks": 4,
+      "healthy_recoveries": 4,
+      "fresh_second_site_checks": 12,
+      "scope": "Network-active synthetic-baseline self-update; real loopback WordPress bootstrap/scraping, not theme rendering",
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "metadata_download_http": "mocked",
+      "health_http": "real container loopback"
+    },
+    "real_http_shared_fixture_control": {
+      "report": "/tmp/10t-http-health-self-control-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 5
     }
   },
   "blockers": [
@@ -117,7 +147,10 @@
     {
       "id": "health-cron",
       "state": "open",
-      "detail": "Live active-plugin HTTP health, full scheduled cron/email behavior remain unverified."
+      "detail": "Real container-loopback network-active self-update bootstrap health/fatal/rollback/recovery now passes. Broader single-site ordinary-plugin HTTP health, full theme/front-page rendering, production transport configurations and scheduled cron/email remain unverified.",
+      "verified_components": [
+        "12 actual WordPress HTTP requests across4runtime pairs:8 healthy active-plugin bootstraps and4 actual PHP fatal results/native rollbacks, followed by4 healthy recoveries; real cross-process scrape nonce/SQL transient validation."
+      ]
     },
     {
       "id": "multisite-updates",
@@ -454,14 +487,14 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 229,
+    "top_level_results": 244,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
-    "fresh_self_replacements": 48,
+    "fresh_self_replacements": 66,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 9,
+    "byte_identical_builds": 11,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
     "self_automatic_success_controls": 4,
@@ -472,7 +505,11 @@
     "multisite_self_recovery_successes": 12,
     "multisite_self_successful_replacements": 20,
     "multisite_self_fresh_site_checks": 32,
-    "multisite_self_phase_completions": 88
+    "multisite_self_phase_completions": 88,
+    "real_http_health_requests": 12,
+    "real_http_healthy_bootstraps": 8,
+    "real_http_fatal_rollbacks": 4,
+    "real_http_recoveries": 4
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
@@ -480,6 +517,7 @@
     "runtime_php_unchanged": true,
     "public_docs_frozen_at_candidate_checkpoint": true,
     "multisite_updates": "tools/MULTISITE-UPDATES.md",
-    "multisite_self_updates": "tools/MULTISITE-SELF-UPDATES.md"
+    "multisite_self_updates": "tools/MULTISITE-SELF-UPDATES.md",
+    "real_http_health": "tools/HTTP-HEALTH.md"
   }
 }
