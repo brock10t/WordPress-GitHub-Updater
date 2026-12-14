@@ -150,6 +150,41 @@
         "7.2"
       ],
       "scope": "Ordinary registered plugins; actual single-site SQL/bootstrap/HTTP/rollback; synthetic releases and mocked metadata/downloads"
+    },
+    "single_site_frontend_http_health": {
+      "report": "/tmp/10t-frontend-http-20261213-second/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "phases": 80,
+      "native_health_attempts": 28,
+      "actual_http_responses": 24,
+      "complete_front_page_renders": 16,
+      "template_fatals": 4,
+      "early_plugin_fatals": 4,
+      "connection_refusals": 4,
+      "native_rollbacks": 12,
+      "healthy_recoveries": 12,
+      "fresh_code_checks": 28,
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "theme": "Private minimal classic theme with native query/loop/head/footer",
+      "limitations": [
+        "No Multisite frontend/block/third-party theme or production transport certification.",
+        "PHP8.5/WP6.6 healthy records retain nonfatal E_DEPRECATED; origin not retained, no deprecation-free claim."
+      ]
+    },
+    "frontend_shared_bootstrap_control": {
+      "report": "/tmp/10t-frontend-http-bootstrap-control-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 5
     }
   },
   "blockers": [
@@ -171,10 +206,11 @@
     {
       "id": "health-cron",
       "state": "open",
-      "detail": "Real loopback ordinary single-site and network-active self-update bootstrap health/fatal/rollback/recovery now pass, including actual single-site connection refusal. Full theme/front-page rendering, other transport/context combinations, production transport configurations and scheduled cron/email remain unverified.",
+      "detail": "Single-site ordinary updates now pass real native query/classic-theme/front-page rendering, early plugin and late theme fatal rollback, transport refusal and recovery. Network-active self bootstrap health also passes. Multisite frontend and wider theme/transport configurations, production DNS/TLS/proxies and complete scheduled cron/email remain unverified.",
       "verified_components": [
         "12 actual WordPress HTTP requests across4runtime pairs:8 healthy active-plugin bootstraps and4 actual PHP fatal results/native rollbacks, followed by4 healthy recoveries; real cross-process scrape nonce/SQL transient validation.",
-        "Single-site ordinary plugin:20 native health attempts across4runtime pairs;12 healthy bootstraps,4 actual updated-plugin PHP fatals,4 actual connection refusals,8 exact rollbacks/healthy recoveries and20 fresh code checks; owned SQL tables/source-state preservation."
+        "Single-site ordinary plugin:20 native health attempts across4runtime pairs;12 healthy bootstraps,4 actual updated-plugin PHP fatals,4 actual connection refusals,8 exact rollbacks/healthy recoveries and20 fresh code checks; owned SQL tables/source-state preservation.",
+        "Single-site native wp-blog-header/wp/template-loader plus minimal classic theme:16 complete page renders,4 actual late-template fatals,4 early plugin fatals,4 refused connections;12 exact native rollbacks/recoveries and28 fresh code checks on4runtime pairs."
       ]
     },
     {
@@ -512,14 +548,14 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 254,
+    "top_level_results": 269,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
     "fresh_self_replacements": 66,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 12,
+    "byte_identical_builds": 14,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
     "self_automatic_success_controls": 4,
@@ -531,15 +567,18 @@
     "multisite_self_successful_replacements": 20,
     "multisite_self_fresh_site_checks": 32,
     "multisite_self_phase_completions": 88,
-    "real_http_health_requests": 32,
-    "real_http_healthy_bootstraps": 20,
-    "real_http_fatal_rollbacks": 8,
-    "real_http_recoveries": 12,
-    "real_http_health_responses": 28,
-    "real_http_transport_rollbacks": 4,
+    "real_http_health_requests": 70,
+    "real_http_healthy_bootstraps": 42,
+    "real_http_fatal_rollbacks": 18,
+    "real_http_recoveries": 28,
+    "real_http_health_responses": 60,
+    "real_http_transport_rollbacks": 10,
     "single_site_http_phase_completions": 60,
     "single_site_http_rollbacks": 8,
-    "single_site_http_recoveries": 8
+    "single_site_http_recoveries": 8,
+    "frontend_complete_renders": 16,
+    "frontend_template_fatal_rollbacks": 4,
+    "frontend_phase_completions": 80
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
@@ -549,6 +588,7 @@
     "multisite_updates": "tools/MULTISITE-UPDATES.md",
     "multisite_self_updates": "tools/MULTISITE-SELF-UPDATES.md",
     "real_http_health": "tools/HTTP-HEALTH.md",
-    "single_site_real_http_health": "tools/SINGLE-SITE-HTTP-HEALTH.md"
+    "single_site_real_http_health": "tools/SINGLE-SITE-HTTP-HEALTH.md",
+    "frontend_http_health": "tools/FRONTEND-HTTP-HEALTH.md"
   }
 }
