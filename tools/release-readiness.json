@@ -292,6 +292,40 @@
       "status": "passed",
       "cleanup_complete": true,
       "results": 5
+    },
+    "multisite_mixed_notifications_uncached": {
+      "report": "/tmp/10t-ms-mixed-20261213-uncached/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "named_mixed_phases": 52,
+      "native_cron_runs": 16,
+      "attempted_updates": 32,
+      "successful_items": 20,
+      "restored_postinstall_failures": 12,
+      "captured_notifications": 12,
+      "mixed_notices": 8,
+      "success_notices": 4,
+      "notification_optouts": 4,
+      "actual_http_bootstrap_probes": 20,
+      "fresh_secondary_site_workers": 16,
+      "fresh_plugin_code_checks": 32,
+      "listener_opcache": "explicitly disabled; verified inactive in every HTTP record",
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "scope": "One network/two network-active managed plugins; native mixed mail to distinct network admin, recovery; no cache-enabled acceptance"
+    },
+    "multisite_mixed_current_scheduled_control": {
+      "report": "/tmp/10t-ms-mixed-current-control-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 5
     }
   },
   "blockers": [
@@ -313,14 +347,15 @@
     {
       "id": "health-cron",
       "state": "open",
-      "detail": "Single-site mixed-result native cron/email aggregation now passes with two registered plugins, both item-order outcomes, restored post-install failures, notification opt-out and healthy recovery. Multisite mixed notices, scheduled self/second-network contexts, visit/OS spawning, real SMTP and wider frontend/transport configurations remain unverified.",
+      "detail": "Single-site and Multisite mixed-result native notifications now pass within recorded scopes; Multisite multi-item passing audit uses an explicitly uncached listener. Cache-enabled maintenance503 remains separately open. Scheduled self/second-network contexts, visit/OS spawning, SMTP and wider frontend/transport configurations remain unverified.",
       "verified_components": [
         "12 actual WordPress HTTP requests across4runtime pairs:8 healthy active-plugin bootstraps and4 actual PHP fatal results/native rollbacks, followed by4 healthy recoveries; real cross-process scrape nonce/SQL transient validation.",
         "Single-site ordinary plugin:20 native health attempts across4runtime pairs;12 healthy bootstraps,4 actual updated-plugin PHP fatals,4 actual connection refusals,8 exact rollbacks/healthy recoveries and20 fresh code checks; owned SQL tables/source-state preservation.",
         "Single-site native wp-blog-header/wp/template-loader plus minimal classic theme:16 complete page renders,4 actual late-template fatals,4 early plugin fatals,4 refused connections;12 exact native rollbacks/recoveries and28 fresh code checks on4runtime pairs.",
         "40 actual single-site recurring cron runs/108 phases across4runtime pairs;36 update attempts,20 successes,8 health rollbacks,8 invalid-package rejections,4 automatic opt-outs,28 intercepted native notices, repeated preinstall suppression/notification opt-out/history preservation; unauthenticated core run and SQL cron/auto lock release verified.",
         "24 real Multisite cron dispatches/72 named phases across4runtime pairs:16 update attempts,12 successes,4 callback-fatal rollbacks/recoveries,4 network opt-outs/4 secondary-site skips,12 captured network-admin notices/4 notification opt-outs; shared SQL choices/history scope and24 fresh secondary-site loads preserved.",
-        "16 single-site mixed cron runs/32 attempts across4runtime pairs:20 successes/12 restored post-install failures,8 mixed+4 success captured notices,4 notification opt-outs,20 real full-frontend probes and32 fresh per-plugin code checks; native per-plugin grouping/history/order verified."
+        "16 single-site mixed cron runs/32 attempts across4runtime pairs:20 successes/12 restored post-install failures,8 mixed+4 success captured notices,4 notification opt-outs,20 real full-frontend probes and32 fresh per-plugin code checks; native per-plugin grouping/history/order verified.",
+        "Multisite with uncached listener:16 cron runs/32 item results,20 successes/12 restored post-install failures,8 mixed+4 success captured network-admin notices,4 notification opt-outs,20 actual HTTP bootstraps and32 fresh secondary-site per-plugin code checks."
       ]
     },
     {
@@ -345,6 +380,23 @@
       "id": "deployment-variants",
       "state": "open",
       "detail": "Persistent caches, alternate filesystem/DB routing, concurrency/crash/failover require recorded validation or explicit support-scope review."
+    },
+    {
+      "id": "maintenance-health-cache",
+      "state": "open",
+      "detail": "Default-cache private PHP8.5 HTTP listener returned maintenance503 before bootstrap on multi-item recovery. Native request nonce matched raw .maintenance bytes but interpreted timestamp differed. Consistent with stale dynamic-script execution; cause/production impact not established. Uncached-listener success is not cache-enabled validation or a production fix.",
+      "failed_reports": [
+        "/tmp/10t-ms-mixed-20261213-first/report.json",
+        "/tmp/10t-ms-mixed-20261213-diagnostic/report.json",
+        "/tmp/10t-ms-mixed-20261213-maintenance/report.json"
+      ],
+      "observed_evidence": {
+        "status": 503,
+        "request_nonce_matches_disk": true,
+        "interpreted_timestamp_matches_disk": false,
+        "scraping_started": false
+      },
+      "next": "Investigate/reproduce cache-enabled maintenance interpretation and compare actual web/cron configurations before accepting that deployment scope."
     }
   ],
   "public_preflight": {
@@ -659,14 +711,14 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 314,
+    "top_level_results": 329,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
     "fresh_self_replacements": 66,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 20,
+    "byte_identical_builds": 22,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
     "self_automatic_success_controls": 4,
@@ -678,11 +730,11 @@
     "multisite_self_successful_replacements": 20,
     "multisite_self_fresh_site_checks": 32,
     "multisite_self_phase_completions": 88,
-    "real_http_health_requests": 174,
-    "real_http_healthy_bootstraps": 124,
-    "real_http_fatal_rollbacks": 38,
-    "real_http_recoveries": 60,
-    "real_http_health_responses": 162,
+    "real_http_health_requests": 202,
+    "real_http_healthy_bootstraps": 150,
+    "real_http_fatal_rollbacks": 40,
+    "real_http_recoveries": 66,
+    "real_http_health_responses": 190,
     "real_http_transport_rollbacks": 12,
     "single_site_http_phase_completions": 60,
     "single_site_http_rollbacks": 8,
@@ -690,15 +742,17 @@
     "frontend_complete_renders": 86,
     "frontend_template_fatal_rollbacks": 4,
     "frontend_phase_completions": 80,
-    "scheduled_cron_runs": 100,
-    "scheduled_phase_completions": 298,
-    "scheduled_native_notifications_captured": 66,
+    "scheduled_cron_runs": 128,
+    "scheduled_phase_completions": 386,
+    "scheduled_native_notifications_captured": 84,
     "scheduled_preinstall_duplicate_notices_suppressed": 4,
     "multisite_scheduled_cron_dispatches": 24,
     "multisite_scheduled_secondary_site_skips": 4,
     "multisite_scheduled_network_notices": 12,
     "mixed_single_site_notices": 8,
-    "mixed_single_site_restored_postinstall_failures": 12
+    "mixed_single_site_restored_postinstall_failures": 12,
+    "multisite_mixed_notices_uncached": 8,
+    "multisite_mixed_restored_postinstall_failures": 12
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
@@ -712,6 +766,7 @@
     "frontend_http_health": "tools/FRONTEND-HTTP-HEALTH.md",
     "scheduled_updates": "tools/SCHEDULED-UPDATES.md",
     "multisite_scheduled_updates": "tools/MULTISITE-SCHEDULED-UPDATES.md",
-    "mixed_notifications": "tools/MIXED-NOTIFICATIONS.md"
+    "mixed_notifications": "tools/MIXED-NOTIFICATIONS.md",
+    "multisite_mixed_notifications": "tools/MULTISITE-MIXED-NOTIFICATIONS.md"
   }
 }

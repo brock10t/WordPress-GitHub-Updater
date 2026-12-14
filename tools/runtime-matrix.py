@@ -131,10 +131,11 @@ def main():
     parser.add_argument('--scheduled-updates-only', action='store_true', help='Verify actual recurring wp-cron automatic runs and captured native notification/dedup behavior.')
     parser.add_argument('--multisite-scheduled-only', action='store_true', help='Verify real native Multisite cron main-site policy, network notification recipient and rollback/recovery.')
     parser.add_argument('--mixed-notifications-only', action='store_true', help='Verify native scheduled mixed plugin results, aggregate mail and per-plugin history.')
+    parser.add_argument('--multisite-mixed-only', action='store_true', help='Verify native Multisite two-plugin mixed scheduled results, network aggregate mail and recovery.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only, args.mixed_notifications_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only, args.mixed_notifications_only, args.multisite_mixed_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only or args.mixed_notifications_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only or args.mixed_notifications_only or args.multisite_mixed_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -237,6 +238,16 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.multisite_mixed_only:
+                steps = ['prepare']
+                for case in ['successfirst','failurefirst','disabled','recovery']:
+                    steps.extend(['baseline-'+case,'run-'+case,'verify-'+case])
+                for key in ['wp66','current']:
+                    core = '/workspace/cores/' + key
+                    prefix = 'php' + php + '-' + key
+                    execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
+                    execute(container,prefix+'-multisite-mixed',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--mixed-updates'],'PASS: removed ',scenarios=steps,scenario_pattern=r'^PASS: Multisite mixed ([a-z-]+),')
+                continue
             if args.multisite_scheduled_only:
                 steps = ['prepare']
                 for case in ['healthy','fatal','recovery','disabled','optout','secondary']:
