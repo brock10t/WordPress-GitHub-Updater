@@ -326,6 +326,53 @@
       "status": "passed",
       "cleanup_complete": true,
       "results": 5
+    },
+    "isolated_native_maintenance_cache": {
+      "report": "/tmp/10t-maintenance-isolation-20261213-second/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 6,
+      "actual_http_requests": 36,
+      "runtime_pairs": 4,
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "default_cache_negative_controls": 4,
+      "immediate_revalidation_controls": 4,
+      "cache_disabled_controls": 4,
+      "scope": "Actual native wp_is_maintenance_mode without updater or DB bootstrap; deliberately aged initial file primes cache; rapid rewrite reproduces stale timestamp at revalidate_freq=2, settles after3.1s; explicit zero/off controls current."
+    },
+    "multisite_mixed_notifications_opcache_revalidate_zero": {
+      "report": "/tmp/10t-ms-mixed-revalidate0-20261213-reused/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "named_mixed_phases": 52,
+      "native_cron_runs": 16,
+      "attempted_updates": 32,
+      "successful_items": 20,
+      "restored_postinstall_failures": 12,
+      "mixed_notices": 8,
+      "success_notices": 4,
+      "notification_optouts": 4,
+      "actual_http_bootstrap_probes": 20,
+      "fresh_secondary_site_workers": 16,
+      "fresh_plugin_code_checks": 32,
+      "listener_opcache": "Enabled; revalidate_freq=0; active/current raw+interpreted+nonce state verified on all20 HTTP rows",
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "scope": "One network/two managed network-active plugins; native cron/mixed mail/rollback/recovery; mocked metadata/downloads, mail intercepted. Does not certify default revalidation interval or actual Apache/FastCGI/shared-worker contexts."
     }
   },
   "blockers": [
@@ -384,7 +431,7 @@
     {
       "id": "maintenance-health-cache",
       "state": "open",
-      "detail": "Default-cache private PHP8.5 HTTP listener returned maintenance503 before bootstrap on multi-item recovery. Native request nonce matched raw .maintenance bytes but interpreted timestamp differed. Consistent with stale dynamic-script execution; cause/production impact not established. Uncached-listener success is not cache-enabled validation or a production fix.",
+      "detail": "Isolated unchanged native core maintenance check reproduces stale interpreted .maintenance timestamps at OPcache revalidate_freq=2 without updater/DB bootstrap. Immediate-revalidation and cache-off controls pass; full mixed Multisite flow passes with cache enabled/revalidate_freq=0. Default-interval failures remain failed; actual Apache/FastCGI/shared web/cron deployment behavior and appropriate mitigation remain unverified.",
       "failed_reports": [
         "/tmp/10t-ms-mixed-20261213-first/report.json",
         "/tmp/10t-ms-mixed-20261213-diagnostic/report.json",
@@ -396,7 +443,8 @@
         "interpreted_timestamp_matches_disk": false,
         "scraping_started": false
       },
-      "next": "Investigate/reproduce cache-enabled maintenance interpretation and compare actual web/cron configurations before accepting that deployment scope."
+      "next": "Verify native health behavior in actual Apache/FastCGI/shared web/cron cache contexts and assess mitigation before accepting default-interval deployment scope.",
+      "investigation": "tools/MAINTENANCE-CACHE.md"
     }
   ],
   "public_preflight": {
@@ -711,14 +759,14 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 329,
+    "top_level_results": 345,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
     "fresh_self_replacements": 66,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 22,
+    "byte_identical_builds": 24,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
     "self_automatic_success_controls": 4,
@@ -752,7 +800,9 @@
     "mixed_single_site_notices": 8,
     "mixed_single_site_restored_postinstall_failures": 12,
     "multisite_mixed_notices_uncached": 8,
-    "multisite_mixed_restored_postinstall_failures": 12
+    "multisite_mixed_restored_postinstall_failures": 12,
+    "isolated_maintenance_http_requests": 36,
+    "multisite_mixed_opcache_zero_http_probes": 20
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
@@ -767,6 +817,7 @@
     "scheduled_updates": "tools/SCHEDULED-UPDATES.md",
     "multisite_scheduled_updates": "tools/MULTISITE-SCHEDULED-UPDATES.md",
     "mixed_notifications": "tools/MIXED-NOTIFICATIONS.md",
-    "multisite_mixed_notifications": "tools/MULTISITE-MIXED-NOTIFICATIONS.md"
+    "multisite_mixed_notifications": "tools/MULTISITE-MIXED-NOTIFICATIONS.md",
+    "native_maintenance_cache": "tools/MAINTENANCE-CACHE.md"
   }
 }

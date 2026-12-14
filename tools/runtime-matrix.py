@@ -132,11 +132,15 @@ def main():
     parser.add_argument('--multisite-scheduled-only', action='store_true', help='Verify real native Multisite cron main-site policy, network notification recipient and rollback/recovery.')
     parser.add_argument('--mixed-notifications-only', action='store_true', help='Verify native scheduled mixed plugin results, aggregate mail and per-plugin history.')
     parser.add_argument('--multisite-mixed-only', action='store_true', help='Verify native Multisite two-plugin mixed scheduled results, network aggregate mail and recovery.')
+    parser.add_argument('--maintenance-cache-only', action='store_true', help='Isolate native maintenance PHP include caching without updater or database bootstrap.')
+    parser.add_argument('--mixed-listener-opcache', choices=['off','always-revalidate','default'], default='off', help='Explicit private Multisite mixed HTTP listener cache configuration.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only, args.mixed_notifications_only, args.multisite_mixed_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only, args.mixed_notifications_only, args.multisite_mixed_only, args.maintenance_cache_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only or args.mixed_notifications_only or args.multisite_mixed_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only or args.mixed_notifications_only or args.multisite_mixed_only or args.maintenance_cache_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
+    if args.mixed_listener_opcache != 'off' and not args.multisite_mixed_only:
+        parser.error('Listener cache overrides require --multisite-mixed-only.')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
     args.core_cache.mkdir(parents=True, exist_ok=True)
@@ -177,6 +181,7 @@ def main():
             raise RuntimeError('Cannot identify packaged release version.')
         release_tag = 'v' + release_version[1]
         report['release_version'] = release_version[1]
+        report['mixed_listener_opcache'] = args.mixed_listener_opcache
         package = output / 'wordpress-github-updater.zip'
         command(['python3',str(ROOT / 'tools/build-release.py'),'--allow-dirty','--output',str(package)])
         payload = output / 'input.tar.gz'
@@ -230,7 +235,7 @@ def main():
         for php in args.php:
             container = run_id + '-php' + php.replace('.','')
             runtime_image = image('wordpress:php'+php+'-apache')
-            command(docker + ['run','--detach','--name',container,'--label',LABEL+'='+run_id,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777','--tmpfs','/workspace:rw,mode=0755','--tmpfs','/var/www/html:rw,mode=0755','--env','TEN_T_RUNTIME_MATRIX=1','--env','TEN_T_DB_HOST=database','--env','TEN_T_DB_NAME=wgu','--env','TEN_T_DB_USER=wgu','--env','TEN_T_DB_PASSWORD='+password,'--env','MATRIX_SECRET='+secret,'--env','MATRIX_PHP='+php,'--entrypoint','sleep',runtime_image,'infinity'])
+            command(docker + ['run','--detach','--name',container,'--label',LABEL+'='+run_id,'--network',network,'--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777','--tmpfs','/workspace:rw,mode=0755','--tmpfs','/var/www/html:rw,mode=0755','--env','TEN_T_RUNTIME_MATRIX=1','--env','TEN_T_DB_HOST=database','--env','TEN_T_DB_NAME=wgu','--env','TEN_T_DB_USER=wgu','--env','TEN_T_DB_PASSWORD='+password,'--env','MATRIX_SECRET='+secret,'--env','MATRIX_PHP='+php,'--env','TEN_T_MS_MIXED_CACHE='+args.mixed_listener_opcache,'--entrypoint','sleep',runtime_image,'infinity'])
             owned.append(('container',container))
             command(docker + ['exec','-i',container,'tar','--no-same-owner','-xzf','-','-C','/workspace'], input_data=payload.read_bytes())
             info = execute(container,'php'+php+'-runtime',['php','-r','echo json_encode(array("php"=>PHP_VERSION,"int_size"=>PHP_INT_SIZE,"mysqli"=>extension_loaded("mysqli"),"zlib"=>function_exists("inflate_init"),"ziparchive"=>class_exists("ZipArchive")));'])
@@ -238,6 +243,10 @@ def main():
             runtime = json.loads(info)
             if not runtime['php'].startswith(php+'.') or runtime['int_size'] != 8 or not runtime['mysqli'] or not runtime['zlib']:
                 raise RuntimeError('Unexpected runtime capabilities.')
+            if args.maintenance_cache_only:
+                for key in ['wp66','current']:
+                    execute(container,'php'+php+'-'+key+'-maintenance-cache',['php','tests/integration/native-maintenance-cache.php','/workspace/cores/'+key],'PASS: isolated native maintenance cache comparison complete.')
+                continue
             if args.multisite_mixed_only:
                 steps = ['prepare']
                 for case in ['successfirst','failurefirst','disabled','recovery']:
