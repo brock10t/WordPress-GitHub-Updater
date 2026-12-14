@@ -130,10 +130,11 @@ def main():
     parser.add_argument('--frontend-health-only', action='store_true', help='Verify full native front-page/theme HTTP rendering and theme-fatal rollback/recovery.')
     parser.add_argument('--scheduled-updates-only', action='store_true', help='Verify actual recurring wp-cron automatic runs and captured native notification/dedup behavior.')
     parser.add_argument('--multisite-scheduled-only', action='store_true', help='Verify real native Multisite cron main-site policy, network notification recipient and rollback/recovery.')
+    parser.add_argument('--mixed-notifications-only', action='store_true', help='Verify native scheduled mixed plugin results, aggregate mail and per-plugin history.')
     args = parser.parse_args()
-    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only]) > 1:
+    if sum([args.normal_install_only, args.multisite_install_only, args.registration_only, args.github_install_only, args.updates_only, args.failures_only, args.self_update_only, args.security_review_only, args.publishing_only, args.self_rollback_only, args.multisite_updates_only, args.multisite_self_updates_only, args.http_health_only, args.single_http_health_only, args.frontend_health_only, args.scheduled_updates_only, args.multisite_scheduled_only, args.mixed_notifications_only]) > 1:
         parser.error('Choose one installation audit mode.')
-    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only) and '8.1' in args.php:
+    if (args.normal_install_only or args.multisite_install_only or args.registration_only or args.github_install_only or args.updates_only or args.failures_only or args.self_update_only or args.security_review_only or args.publishing_only or args.self_rollback_only or args.multisite_updates_only or args.multisite_self_updates_only or args.http_health_only or args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.multisite_scheduled_only or args.mixed_notifications_only) and '8.1' in args.php:
         parser.error('Installation audit modes require explicitly supported --php branches')
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -248,17 +249,22 @@ def main():
                     execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
                     execute(container,prefix+'-multisite-scheduled',['php','tests/integration/native-multisite-activation.php',core,'--create-disposable-network','--scheduled-updates'],'PASS: removed ',scenarios=steps,scenario_pattern=r'^PASS: Multisite cron ([a-z-]+),')
                 continue
-            if args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only:
+            if args.single_http_health_only or args.frontend_health_only or args.scheduled_updates_only or args.mixed_notifications_only:
                 phases = ['install','register','healthy','fresh-healthy','reset-fatal','fatal','fresh-rollback-fatal','recovery-fatal','fresh-recovery-fatal','reset-transport','transport','fresh-rollback-transport','recovery-transport','fresh-recovery-transport','cleanup']
                 if args.frontend_health_only:
                     phases[-1:-1] = ['reset-themefatal','themefatal','fresh-rollback-themefatal','recovery-themefatal','fresh-recovery-themefatal']
                 if args.scheduled_updates_only:
                     phases = ['install','register','healthy','fresh-healthy','reset-fatal','fatal','fresh-rollback-fatal','repeatfatal','fresh-rollback-repeatfatal','recovery-fatal','fresh-recovery-fatal','reset-package','package','fresh-rollback-package','repeatpackage','fresh-rollback-repeatpackage','recovery-package','fresh-recovery-package','reset-silent','silent','fresh-silent','reset-optout','optout','fresh-rollback-optout','recovery-optout','fresh-recovery-optout','cleanup']
+                if args.mixed_notifications_only:
+                    phases = ['install','register','mixed-prepare']
+                    for case in ['successfirst','failurefirst','disabled','recovery']:
+                        phases.extend(['reset-'+case,'run-'+case,'fresh-'+case])
+                    phases.append('cleanup')
                 for key in ['wp66','current']:
                     core = '/workspace/cores/' + key
                     prefix = 'php' + php + '-' + key
                     execute(container,prefix+'-setup',['php','tests/integration/native-normal-install.php',core,'setup'],'PASS: normal installation phase setup')
-                    execute(container,prefix+('-scheduled-updates' if args.scheduled_updates_only else '-frontend-health' if args.frontend_health_only else '-single-http-health'),['php','tests/integration/native-http-single.php',core]+(['--scheduled'] if args.scheduled_updates_only else ['--frontend'] if args.frontend_health_only else []),'PASS: single HTTP phase cleanup,',scenarios=phases,scenario_pattern=r'^PASS: single HTTP phase ([a-z-]+),')
+                    execute(container,prefix+('-mixed-notifications' if args.mixed_notifications_only else '-scheduled-updates' if args.scheduled_updates_only else '-frontend-health' if args.frontend_health_only else '-single-http-health'),['php','tests/integration/native-http-single.php',core]+(['--mixed'] if args.mixed_notifications_only else ['--scheduled'] if args.scheduled_updates_only else ['--frontend'] if args.frontend_health_only else []),'PASS: single HTTP phase cleanup,',scenarios=phases,scenario_pattern=r'^PASS: single HTTP phase ([a-z-]+),')
                 continue
             if args.multisite_self_updates_only or args.http_health_only:
                 for key in ['wp66','current']:
