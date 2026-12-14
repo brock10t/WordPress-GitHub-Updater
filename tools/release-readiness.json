@@ -185,6 +185,45 @@
       "status": "passed",
       "cleanup_complete": true,
       "results": 5
+    },
+    "single_site_scheduled_updates": {
+      "report": "/tmp/10t-scheduled-updates-20261213-third/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 10,
+      "phases": 108,
+      "native_cron_runs": 40,
+      "attempted_updates": 36,
+      "successful_replacements": 20,
+      "health_rollbacks": 8,
+      "package_rejections": 8,
+      "automatic_optouts": 4,
+      "healthy_recoveries": 12,
+      "fresh_code_checks": 40,
+      "captured_native_mails": 28,
+      "success_mails": 16,
+      "failure_mails": 12,
+      "duplicate_preinstall_notices_suppressed": 4,
+      "notification_optouts": 4,
+      "actual_http_requests": 36,
+      "complete_front_page_renders": 28,
+      "baseline_health_probes_after_rejection": 8,
+      "php": [
+        "8.2.36",
+        "8.5.13"
+      ],
+      "wordpress": [
+        "6.6",
+        "7.2"
+      ],
+      "mail_delivery": "intercepted before SMTP; simulated wp_mail success",
+      "scheduler": "persisted due recurring event through actual core wp-cron.php; direct entrypoint invocation, no visit/OS trigger proof"
+    },
+    "scheduled_shared_frontend_control": {
+      "report": "/tmp/10t-scheduled-frontend-final-control-20261213/report.json",
+      "status": "passed",
+      "cleanup_complete": true,
+      "results": 5
     }
   },
   "blockers": [
@@ -206,11 +245,12 @@
     {
       "id": "health-cron",
       "state": "open",
-      "detail": "Single-site ordinary updates now pass real native query/classic-theme/front-page rendering, early plugin and late theme fatal rollback, transport refusal and recovery. Network-active self bootstrap health also passes. Multisite frontend and wider theme/transport configurations, production DNS/TLS/proxies and complete scheduled cron/email remain unverified.",
+      "detail": "Single-site ordinary updates now pass full native recurring cron dispatch/run, real frontend health/rollback and captured native notification/history/suppression behavior. Multisite scheduled/network notification flows, mixed-result notices, actual spawn/OS scheduling/SMTP delivery and wider frontend/production transport configurations remain unverified.",
       "verified_components": [
         "12 actual WordPress HTTP requests across4runtime pairs:8 healthy active-plugin bootstraps and4 actual PHP fatal results/native rollbacks, followed by4 healthy recoveries; real cross-process scrape nonce/SQL transient validation.",
         "Single-site ordinary plugin:20 native health attempts across4runtime pairs;12 healthy bootstraps,4 actual updated-plugin PHP fatals,4 actual connection refusals,8 exact rollbacks/healthy recoveries and20 fresh code checks; owned SQL tables/source-state preservation.",
-        "Single-site native wp-blog-header/wp/template-loader plus minimal classic theme:16 complete page renders,4 actual late-template fatals,4 early plugin fatals,4 refused connections;12 exact native rollbacks/recoveries and28 fresh code checks on4runtime pairs."
+        "Single-site native wp-blog-header/wp/template-loader plus minimal classic theme:16 complete page renders,4 actual late-template fatals,4 early plugin fatals,4 refused connections;12 exact native rollbacks/recoveries and28 fresh code checks on4runtime pairs.",
+        "40 actual single-site recurring cron runs/108 phases across4runtime pairs;36 update attempts,20 successes,8 health rollbacks,8 invalid-package rejections,4 automatic opt-outs,28 intercepted native notices, repeated preinstall suppression/notification opt-out/history preservation; unauthenticated core run and SQL cron/auto lock release verified."
       ]
     },
     {
@@ -548,14 +588,14 @@
     }
   ],
   "verification_totals": {
-    "top_level_results": 269,
+    "top_level_results": 284,
     "native_scenario_completions": 200,
     "self_failure_profiles": 156,
     "fresh_self_replacements": 66,
     "packaging_tests": 6,
     "wordpresscs_errors": 0,
     "wordpresscs_warnings": 0,
-    "byte_identical_builds": 14,
+    "byte_identical_builds": 16,
     "self_automatic_rollback_cases": 12,
     "self_automatic_recovery_successes": 12,
     "self_automatic_success_controls": 4,
@@ -567,18 +607,22 @@
     "multisite_self_successful_replacements": 20,
     "multisite_self_fresh_site_checks": 32,
     "multisite_self_phase_completions": 88,
-    "real_http_health_requests": 70,
-    "real_http_healthy_bootstraps": 42,
-    "real_http_fatal_rollbacks": 18,
-    "real_http_recoveries": 28,
-    "real_http_health_responses": 60,
-    "real_http_transport_rollbacks": 10,
+    "real_http_health_requests": 120,
+    "real_http_healthy_bootstraps": 78,
+    "real_http_fatal_rollbacks": 30,
+    "real_http_recoveries": 46,
+    "real_http_health_responses": 108,
+    "real_http_transport_rollbacks": 12,
     "single_site_http_phase_completions": 60,
     "single_site_http_rollbacks": 8,
     "single_site_http_recoveries": 8,
-    "frontend_complete_renders": 16,
+    "frontend_complete_renders": 52,
     "frontend_template_fatal_rollbacks": 4,
-    "frontend_phase_completions": 80
+    "frontend_phase_completions": 80,
+    "scheduled_cron_runs": 40,
+    "scheduled_phase_completions": 108,
+    "scheduled_native_notifications_captured": 28,
+    "scheduled_preinstall_duplicate_notices_suppressed": 4
   },
   "follow_up_evidence": {
     "self_automatic_rollback": "tools/SELF-UPDATE-ROLLBACK.md",
@@ -589,6 +633,7 @@
     "multisite_self_updates": "tools/MULTISITE-SELF-UPDATES.md",
     "real_http_health": "tools/HTTP-HEALTH.md",
     "single_site_real_http_health": "tools/SINGLE-SITE-HTTP-HEALTH.md",
-    "frontend_http_health": "tools/FRONTEND-HTTP-HEALTH.md"
+    "frontend_http_health": "tools/FRONTEND-HTTP-HEALTH.md",
+    "scheduled_updates": "tools/SCHEDULED-UPDATES.md"
   }
 }
